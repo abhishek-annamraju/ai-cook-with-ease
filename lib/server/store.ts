@@ -6,14 +6,24 @@ import type { Recipe } from "@/lib/types";
  * Global recipe cache + logs. Postgres when DATABASE_URL is set; otherwise an in-memory map per server
  * instance (fine for local dev and demos; documented in docs/RISKS.md).
  */
-const mem = {
+type Mem = {
+  recipes: Map<string, Recipe>;
+  hidden: Set<string>;
+  costs: CostRow[];
+  corrections: Map<string, number>;
+  feedback: Array<{ at: string; recipeKey: string | null; kind: string; message: string | null }>;
+  takedowns: Array<{ at: string; url: string; contact: string; reason: string | null }>;
+};
+// Kept on globalThis so dev hot-reloads don't wipe it.
+const g = globalThis as unknown as { __gkMem?: Mem };
+const mem: Mem = (g.__gkMem ??= {
   recipes: new Map<string, Recipe>(),
   hidden: new Set<string>(),
   costs: [] as CostRow[],
   corrections: new Map<string, number>(),
   feedback: [] as Array<{ at: string; recipeKey: string | null; kind: string; message: string | null }>,
   takedowns: [] as Array<{ at: string; url: string; contact: string; reason: string | null }>,
-};
+});
 
 export interface CostRow {
   at?: string;

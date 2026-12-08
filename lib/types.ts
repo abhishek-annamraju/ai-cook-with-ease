@@ -41,6 +41,8 @@ export interface Ingredient {
   evidence?: Evidence | null;
   optional?: boolean;
   note?: string | null; // e.g. "a katori is 100–200 ml; we used 150 ml"
+  modifiedBy?: string | null; // modifier id when a personal modifier changed this (original is kept)
+  removed?: boolean;
 }
 
 export interface Section {
@@ -81,6 +83,8 @@ export interface Step {
   confidence: number;
   evidence?: Evidence | null;
   prepAhead?: string | null; // "soak rajma overnight"
+  modifiedBy?: string | null;
+  textHi?: string | null; // helper view translation (numbers restored by code)
 }
 
 export interface TadkaItem {
