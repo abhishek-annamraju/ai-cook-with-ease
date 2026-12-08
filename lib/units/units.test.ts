@@ -107,3 +107,11 @@ describe("glossary", () => {
   ])("%s → %s", (name, canonical) => expect(findGlossary(name)?.canonical).toBe(canonical));
   it("returns null for unknowns", () => expect(findGlossary("dragonfruit")).toBeNull());
 });
+
+describe("regressions", () => {
+  it("tiny amounts don't display as 0", () => expect(formatQty(0.0625)).toBe("1/16"));
+  it("no quantity → no unit invented", () => {
+    const n = normaliseQuantity({ qtyRaw: null, unitRaw: null, name: "dhaniya", aiSource: "creator_said" });
+    expect(n.unit).toBeNull();
+  });
+});

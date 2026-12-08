@@ -1,0 +1,193 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import clsx from "clsx";
+import { classifyLink } from "@/lib/youtube";
+import { fileToBase64, streamExtract, type ExtractBody } from "@/lib/client/extract";
+import { useLibrary } from "@/lib/client/library";
+import { Dadi, type DadiMood } from "@/components/ui/Dadi";
+import type { ErrorEvent, StreamEvent } from "@/lib/types";
+
+type Tab = "link" | "text" | "photo";
+
+const ERROR_MOOD: Record<string, DadiMood> = { not_cooking: "playful", instagram_soon: "happy", quota: "playful" };
+
+export function ImportBox({ initialUrl }: { initialUrl?: string }) {
+  const router = useRouter();
+  const remember = useLibrary((s) => s.remember);
+  const [tab, setTab] = useState<Tab>("link");
+  const [url, setUrl] = useState(initialUrl ?? "");
+  const [text, setText] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
+  const [creatorName, setCreatorName] = useState("");
+  const [own, setOwn] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [lines, setLines] = useState<string[]>([]);
+  const [error, setError] = useState<ErrorEvent | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  const started = useRef(false);
+
+  async function run(body: ExtractBody) {
+    setBusy(true);
+    setError(null);
+    setFieldError(null);
+    setLines([]);
+    abort.current = new AbortController();
+    let finished = false;
+    await streamExtract(
+      body,
+      (e: StreamEvent) => {
+        if (e.type === "progress") setLines((l) => [...l, e.message]);
+        else if (e.type === "error") {
+          finished = true;
+          setError(e);
+          if (e.code === "instagram_soon") {
+            setTab("text");
+            setSourceUrl(url);
+          }
+        } else if (e.type === "done") {
+          finished = true;
+          remember(e.recipe);
+          sessionStorage.setItem(`gk-last-${e.recipe.id}`, JSON.stringify({ lowConfidence: e.lowConfidence, cached: e.cached }));
+          router.push(`/r/${e.recipe.id}`);
+        }
+      },
+      abort.current.signal,
+    );
+    if (!finished) setError({ type: "error", code: "internal", message: "The connection dropped before I finished.", hint: "Tap the button again — I'll pick it up." });
+    setBusy(false);
+  }
+
+  useEffect(() => {
+    if (initialUrl && !started.current) {
+      started.current = true;
+      void run({ url: initialUrl });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialUrl]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (tab === "link") {
+      const k = classifyLink(url);
+      if (k.kind === "invalid") return setFieldError(k.reason);
+      return run({ url });
+    }
+    if (tab === "text") {
+      if (text.trim().length < 40) return setFieldError("Paste the full recipe — ingredients and method.");
+      if (!own && (!creatorName.trim() || !sourceUrl.trim())) return setFieldError("Add who made it and where it came from (or tick “my own recipe”).");
+      return run({ text, sourceUrl: sourceUrl || undefined, creatorName: creatorName || undefined, ownRecipe: own });
+    }
+    if (!file) return setFieldError("Choose a photo or screenshot first.");
+    if (!own && (!creatorName.trim() || !sourceUrl.trim())) return setFieldError("Add who made it and where it came from (or tick “my own recipe”).");
+    try {
+      const img = await fileToBase64(file);
+      return run({ imageBase64: img.base64, mediaType: img.mediaType, sourceUrl: sourceUrl || undefined, creatorName: creatorName || undefined, ownRecipe: own });
+    } catch {
+      setFieldError("I couldn't open that photo. Try a JPG or PNG.");
+    }
+  }
+
+  const retryable = error && ["internal", "no_attribution", "ai_down", "rate_limited"].includes(error.code);
+
+  return (
+    <section aria-labelledby="import-title" className="card p-4 sm:p-6">
+      <h2 id="import-title" className="sr-only">Add a recipe</h2>
+      <div role="tablist" aria-label="How to add a recipe" className="mb-4 flex gap-2 overflow-x-auto no-scrollbar">
+        {([
+          ["link", "🔗 Video or recipe link"],
+          ["text", "📝 Paste text"],
+          ["photo", "📷 Photo"],
+        ] as const).map(([id, label]) => (
+          <button key={id} role="tab" type="button" aria-selected={tab === id} aria-controls={`panel-${id}`} id={`tab-${id}`} onClick={() => { setTab(id); setFieldError(null); }}
+            className={clsx("chip whitespace-nowrap", tab === id && "!bg-foreground !text-surface !border-foreground")}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <form onSubmit={submit} noValidate>
+        {tab === "link" && (
+          <div role="tabpanel" id="panel-link" aria-labelledby="tab-link">
+            <label htmlFor="url" className="mb-1 block font-semibold">Paste a YouTube recipe link</label>
+            <input id="url" inputMode="url" autoComplete="off" placeholder="https://youtube.com/watch?v=…  or a Shorts link" value={url} onChange={(e) => setUrl(e.target.value)}
+              aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? "import-err" : "url-help"} disabled={busy} />
+            <p id="url-help" className="mt-1 text-sm text-muted">YouTube videos, Shorts and recipe blogs work. Instagram is coming soon.</p>
+          </div>
+        )}
+        {tab !== "link" && (
+          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-3">
+            {tab === "text" ? (
+              <div>
+                <label htmlFor="text" className="mb-1 block font-semibold">Paste the recipe (caption, description or notes)</label>
+                <textarea id="text" rows={6} value={text} onChange={(e) => setText(e.target.value)} disabled={busy} placeholder={"Ingredients:\n1 katori toor dal\n…\nMethod:\n1. …"} />
+              </div>
+            ) : (
+              <div>
+                <label htmlFor="photo" className="mb-1 block font-semibold">A photo or screenshot of a recipe</label>
+                <input id="photo" type="file" accept="image/*" capture="environment" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={busy} />
+                <p className="mt-1 text-sm text-muted">The photo is read once and not kept.</p>
+              </div>
+            )}
+            <fieldset className="grid gap-3 sm:grid-cols-2" disabled={busy || own}>
+              <legend className="sr-only">Who made it</legend>
+              <div>
+                <label htmlFor="creator" className="mb-1 block text-sm font-semibold">Creator&rsquo;s name or @handle</label>
+                <input id="creator" value={creatorName} onChange={(e) => setCreatorName(e.target.value)} placeholder="@dadiskitchen" />
+              </div>
+              <div>
+                <label htmlFor="src" className="mb-1 block text-sm font-semibold">Where it came from (link)</label>
+                <input id="src" inputMode="url" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} placeholder="https://instagram.com/reel/…" />
+              </div>
+            </fieldset>
+            <label className="flex min-h-[44px] items-center gap-2 text-sm">
+              <input type="checkbox" className="!min-h-0 !w-5 h-5" checked={own} onChange={(e) => setOwn(e.target.checked)} disabled={busy} />
+              It&rsquo;s my own / my family&rsquo;s recipe
+            </label>
+          </div>
+        )}
+
+        {fieldError && <p id="import-err" role="alert" className="mt-2 font-semibold text-chilli">⚠️ {fieldError}</p>}
+
+        <button type="submit" className="btn btn-primary mt-4 w-full text-lg" disabled={busy}>
+          {busy ? "Dadi is on it…" : "Make it cookable"}
+        </button>
+      </form>
+
+      {(busy || lines.length > 0) && !error && (
+        <div className="mt-4 flex items-start gap-3" aria-live="polite">
+          <Dadi mood={busy ? "thinking" : "proud"} size={52} />
+          <ol className="space-y-1 text-[0.98rem]">
+            {lines.map((l, i) => (
+              <li key={i} className={clsx(i === lines.length - 1 && busy ? "font-semibold" : "text-muted")}>
+                {i === lines.length - 1 && busy ? "⏳ " : "✓ "}
+                {l}
+              </li>
+            ))}
+            {busy && !lines.length && <li className="font-semibold">⏳ Getting my glasses…</li>}
+          </ol>
+        </div>
+      )}
+
+      {error && (
+        <div role="alert" className="mt-4 rounded-2xl border border-border bg-surface-2 p-4">
+          <div className="flex items-start gap-3">
+            <Dadi mood={ERROR_MOOD[error.code] ?? "concerned"} size={52} />
+            <div>
+              <p className="font-bold">{error.message}</p>
+              {error.hint && <p className="mt-1 text-muted">{error.hint}</p>}
+              {retryable && (
+                <button type="button" className="btn btn-ghost btn-sm mt-3" onClick={submit as unknown as () => void}>
+                  Try again
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

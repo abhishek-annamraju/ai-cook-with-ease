@@ -87,7 +87,7 @@ export async function recordCost(row: CostRow) {
 }
 
 export async function listCosts(limit = 500): Promise<CostRow[]> {
-  return db(
+  return db<CostRow[]>(
     async () => {
       const r = await getPool().query(
         `select at, scope, recipe_key, label, provider, model, tokens_in, tokens_out, cost_usd, ms, ok

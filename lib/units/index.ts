@@ -185,14 +185,15 @@ export function normaliseQuantity(input: {
     };
   }
 
-  const unit = resolveUnit(unitRaw) ?? (unitRaw ? null : "piece");
   if (parsed.value == null) {
+    const unit = resolveUnit(unitRaw) ?? unitRaw ?? null;
     if (aiSource === "ai_estimated" && input.aiRange) {
-      return { ...base, qty: (input.aiRange[0] + input.aiRange[1]) / 2, qtyRange: input.aiRange, unit: unit ?? unitRaw ?? null, source: "ai_estimated" };
+      return { ...base, qty: (input.aiRange[0] + input.aiRange[1]) / 2, qtyRange: input.aiRange, unit, source: "ai_estimated" };
     }
-    return { ...base, unit: unit ?? unitRaw ?? null, source: aiSource === "creator_said" || aiSource === "on_screen" ? aiSource : "unknown", gap: `Quantity of ${name} wasn't stated.` };
+    return { ...base, unit, source: aiSource === "creator_said" || aiSource === "on_screen" ? aiSource : "unknown", gap: `Quantity of ${name} wasn't stated.` };
   }
 
+  const unit = resolveUnit(unitRaw) ?? (unitRaw ? null : "piece");
   if (!unit) {
     // A number with a unit we don't know — keep the words, don't guess.
     return { ...base, qty: parsed.value, qtyRange: parsed.range, unit: unitRaw ?? null, note: `We kept “${unitRaw}” as said.` };
@@ -220,6 +221,7 @@ export function normaliseQuantity(input: {
 export function formatQty(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return "";
   if (n >= 10) return String(Math.round(n));
+  if (n > 0 && n < 0.1) return "1/16";
   const whole = Math.floor(n + 1e-9);
   const frac = n - whole;
   const table: Array<[number, string]> = [[0, ""], [0.125, "⅛"], [0.25, "¼"], [1 / 3, "⅓"], [0.5, "½"], [2 / 3, "⅔"], [0.75, "¾"], [1, ""]];
