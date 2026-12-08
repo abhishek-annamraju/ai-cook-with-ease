@@ -1,0 +1,612 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import clsx from "clsx";
+import { useHydrated } from "@/lib/client/useHydrated";
+import { useLibrary } from "@/lib/client/library";
+import { usePrefs } from "@/lib/client/prefs";
+import { loadActive, useRecipe } from "@/lib/client/useRecipe";
+import { useWakeLock } from "@/lib/client/wakelock";
+import { chime, recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
+import { matchIngredient, parseCommand } from "@/lib/voice";
+import { annotateTemperatures, scaleFactor } from "@/lib/units";
+import { Dadi, DadiSays, type DadiMood } from "@/components/ui/Dadi";
+import { Dialog } from "@/components/ui/Dialog";
+import { Qty, qtyText } from "@/components/recipe/Qty";
+import { VideoEmbed, type VideoHandle } from "@/components/recipe/VideoEmbed";
+import { VisualCue } from "./VisualCue";
+import { fmt, remaining, useTimers, type KitchenTimer } from "./useTimers";
+import { askDadi, DadiChat, type ChatMsg } from "./DadiChat";
+import { Rescue } from "./Rescue";
+import type { Ingredient, Recipe } from "@/lib/types";
+
+const AWAY_RECAP_MS = 3 * 60_000; // came back after a phone call / doorbell
+const RESUME_RECAP_MS = 20 * 60_000; // opened the recipe again later
+
+export function CookMode({ id, initial }: { id: string; initial: Recipe | null }) {
+  const hydrated = useHydrated();
+  const { recipe: original, status } = useRecipe(id, initial);
+  if (!hydrated || status === "loading") {
+    return (
+      <main className="mx-auto max-w-xl px-4 py-10" aria-busy="true">
+        <DadiSays mood="thinking">Getting the kitchen ready…</DadiSays>
+      </main>
+    );
+  }
+  if (!original) {
+    return (
+      <main className="mx-auto max-w-xl space-y-4 px-4 py-10">
+        <DadiSays mood="concerned">I can&rsquo;t find this recipe in my book, beta.</DadiSays>
+        <Link className="btn btn-primary" href="/">Add a recipe</Link>
+      </main>
+    );
+  }
+  return <CookSession id={id} original={original} />;
+}
+
+function CookSession({ id, original }: { id: string; original: Recipe }) {
+  const prefs = usePrefs();
+  const progress = useLibrary((s) => s.progress[id]);
+  const setProgress = useLibrary((s) => s.setProgress);
+  const clearProgress = useLibrary((s) => s.clearProgress);
+  const markCooked = useLibrary((s) => s.markCooked);
+  const rate = useLibrary((s) => s.rate);
+  const saved = useLibrary((s) => s.items[id]);
+
+  const [active] = useState(() => loadActive(id));
+  const recipe = active?.recipe ?? original;
+  const steps = recipe.steps;
+  const ingredients = useMemo(() => recipe.ingredients.filter((i) => !i.removed), [recipe.ingredients]);
+  const byId = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
+  const servings = progress?.servings ?? original.servings ?? null;
+  const factor = original.servings && servings ? scaleFactor(original.servings, servings) : 1;
+
+  const [stepIdx, setStepIdx] = useState(() => Math.min(progress?.stepIdx ?? 0, steps.length));
+  const [started, setStarted] = useState(false);
+  const [recap, setRecap] = useState<"resume" | "away" | null>(() =>
+    progress && progress.stepIdx > 0 && Date.now() - progress.updatedAt > RESUME_RECAP_MS ? "resume" : null,
+  );
+  const [caption, setCaption] = useState<{ text: string; mood: DadiMood } | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+  const [creatorWords, setCreatorWords] = useState(!prefs.simpleSteps);
+  const [panel, setPanel] = useState<null | "dadi" | "rescue" | "ingredients" | "video">(null);
+  const [chat, setChat] = useState<ChatMsg[]>([]);
+  const [chatBusy, setChatBusy] = useState(false);
+  const [whistles, setWhistles] = useState(0);
+  const [checkIn, setCheckIn] = useState<string | null>(null);
+
+  const wake = useWakeLock(started);
+
+  const step = steps[stepIdx] ?? null;
+  const done = stepIdx >= steps.length;
+  const section = step?.sectionId ? recipe.sections.find((s) => s.id === step.sectionId) : null;
+  const stepIngredients = (step?.ingredientIds ?? []).map((i) => byId.get(i)).filter(Boolean) as Ingredient[];
+  const stepText = step ? annotateTemperatures(!creatorWords && step.eli5Text ? step.eli5Text : step.text) : "";
+  // Show the tadka order on the step where the tempering starts (not on every step of a "Tadka" section).
+  const tadkaIds = new Set((recipe.tadka ?? []).map((t) => t.ingredientId).filter(Boolean));
+  const isTadkaStep = !!step && !!recipe.tadka?.length && (step.visualCueId === "tadka_splutter" || /tadka|tempering|chhaunk|baghar/i.test(step.text) || step.ingredientIds.some((i) => tadkaIds.has(i)));
+
+  /* ---------- speaking + captions ---------- */
+  const say = useCallback(
+    (text: string, mood: DadiMood = "happy") => {
+      setCaption({ text, mood });
+      if (!usePrefs.getState().voiceOn || !speechSupported()) return;
+      setSpeaking(true);
+      speak(text, usePrefs.getState().language, { onEnd: () => setSpeaking(false) });
+    },
+    [],
+  );
+
+  const stepSpeech = useCallback(
+    (i: number) => {
+      const s = steps[i];
+      if (!s) return "";
+      const p = usePrefs.getState();
+      const text = annotateTemperatures(p.simpleSteps && s.eli5Text ? s.eli5Text : s.text);
+      if (p.talkLess) return `Step ${i + 1}. ${text}`;
+      const ings = s.ingredientIds.map((x) => byId.get(x)).filter(Boolean) as Ingredient[];
+      const need = ings.length ? ` You need: ${ings.map((g) => `${qtyText(g, factor, p.measure)} ${g.name}`).join(", ")}.` : "";
+      const t = s.timerSec ? ` About ${Math.round(s.timerSec / 60) || 1} minutes.` : s.whistles ? ` ${s.whistles} whistles.` : "";
+      return `Step ${i + 1}. ${text.replace(/[.!।\s]+$/, "")}.${need}${t}`;
+    },
+    [steps, byId, factor],
+  );
+
+  /* ---------- navigation ---------- */
+  const goTo = useCallback(
+    (i: number, speakIt = true) => {
+      const next = Math.max(0, Math.min(steps.length, i));
+      setStepIdx(next);
+      setWhistles(0);
+      setCheckIn(null);
+      setProgress(id, { stepIdx: Math.min(next, steps.length - 1) });
+      if (next >= steps.length) say("Khana taiyaar hai! Well done, beta.", "proud");
+      else if (speakIt) say(stepSpeech(next));
+    },
+    [steps.length, id, setProgress, say, stepSpeech],
+  );
+
+  /* ---------- timers + proactive check-ins ---------- */
+  const onTimerDone = useCallback(
+    (t: KitchenTimer) => {
+      chime();
+      const s = steps[t.stepIdx];
+      const msg = s?.doneness ? `Time's up for step ${t.stepIdx + 1}. Check: ${s.doneness}.` : `Time's up for step ${t.stepIdx + 1}. Have a look, beta.`;
+      setCheckIn(msg);
+      say(msg, "listening");
+    },
+    [steps, say],
+  );
+  const timers = useTimers(onTimerDone);
+  const startStepTimer = useCallback(() => {
+    if (!step?.timerSec) return false;
+    timers.start(`Step ${step.idx + 1}`, step.timerSec * 1000, step.idx);
+    return true;
+  }, [step, timers]);
+
+  /* ---------- Dadi chat ---------- */
+  const sendToDadi = useCallback(
+    async (q: string) => {
+      setPanel("dadi");
+      const msgs: ChatMsg[] = [...chat, { role: "user", content: q }];
+      setChat(msgs);
+      setChatBusy(true);
+      const { reply, mood } = await askDadi(recipe, Math.min(stepIdx, steps.length - 1), msgs);
+      setChat([...msgs, { role: "assistant", content: reply }]);
+      setChatBusy(false);
+      say(reply, mood);
+    },
+    [chat, recipe, stepIdx, steps.length, say],
+  );
+
+  /* ---------- voice commands ---------- */
+  const onPhrase = useCallback(
+    (heard: string) => {
+      const c = parseCommand(heard);
+      switch (c.type) {
+        case "next":
+          return goTo(stepIdx + 1);
+        case "back":
+          return goTo(stepIdx - 1);
+        case "repeat":
+          return say(stepSpeech(stepIdx));
+        case "howMuch": {
+          const hit = matchIngredient(c.query, stepIngredients) ?? matchIngredient(c.query, ingredients);
+          if (hit) return say(`${hit.name}: ${qtyText(hit, factor, prefs.measure)}.`);
+          if (stepIngredients.length) return say(stepIngredients.map((g) => `${qtyText(g, factor, prefs.measure)} ${g.name}`).join(", "));
+          return say("This step doesn't add anything new, beta.", "thinking");
+        }
+        case "ingredients":
+          return setPanel("ingredients");
+        case "timerStart":
+          if (timers.timers.some((t) => !t.endsAt && !t.done)) return timers.resume();
+          return startStepTimer() ? say("Timer started.") : say("This step has no time, beta. Say 'add 5 minutes' to set one.", "thinking");
+        case "timerPause":
+          timers.pause();
+          return say("Paused.");
+        case "timerAdd":
+          if (!timers.timers.some((t) => !t.done)) timers.start(`Step ${stepIdx + 1}`, c.minutes * 60_000, Math.min(stepIdx, steps.length - 1));
+          else timers.add(c.minutes * 60_000);
+          return say(`Added ${c.minutes} minute${c.minutes === 1 ? "" : "s"}.`);
+        case "rescue":
+          return setPanel("rescue");
+        case "ask":
+          return void sendToDadi(c.question);
+        case "stopListening":
+          return prefs.set({ handsFree: false });
+        default:
+          return;
+      }
+    },
+    [goTo, stepIdx, say, stepSpeech, stepIngredients, ingredients, factor, prefs, timers, startStepTimer, sendToDadi, steps.length],
+  );
+  const listener = useListener({ enabled: started && prefs.handsFree && !done, paused: speaking || panel === "dadi", lang: prefs.language, onPhrase });
+
+  /* ---------- keyboard + interruptions ---------- */
+  useEffect(() => {
+    if (!started) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (panel || (e.target as HTMLElement)?.closest("input, textarea, select")) return;
+      if (e.key === "ArrowRight" || e.key === " ") {
+        e.preventDefault();
+        goTo(stepIdx + 1);
+      } else if (e.key === "ArrowLeft") goTo(stepIdx - 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [started, panel, goTo, stepIdx]);
+
+  const hiddenAt = useRef<number | null>(null);
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt.current = Date.now();
+        stopSpeaking();
+      } else if (hiddenAt.current && Date.now() - hiddenAt.current > AWAY_RECAP_MS && stepIdx < steps.length) {
+        setRecap("away");
+        hiddenAt.current = null;
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [stepIdx, steps.length]);
+
+  useEffect(() => () => stopSpeaking(), []);
+
+  function begin() {
+    setStarted(true);
+    setRecap(null);
+    if (!prefs.cookCoachSeen) prefs.set({ cookCoachSeen: true });
+    say(stepSpeech(stepIdx));
+  }
+
+  /* ---------- render ---------- */
+  if (!started || recap) {
+    return (
+      <StartCard
+        recipe={recipe}
+        stepIdx={stepIdx}
+        recap={recap}
+        modName={active?.summary ?? null}
+        firstTime={!prefs.cookCoachSeen}
+        onBegin={begin}
+        onRestart={() => {
+          goTo(0, false);
+          setRecap(null);
+        }}
+      />
+    );
+  }
+
+  if (done) {
+    return (
+      <Finish
+        recipe={recipe}
+        cookedCount={saved?.cookedCount ?? 0}
+        rating={saved?.rating ?? null}
+        onRate={(n) => rate(id, n)}
+        onBack={() => goTo(steps.length - 1)}
+        onCooked={(photo) => {
+          markCooked(id, photo);
+          clearProgress(id);
+        }}
+      />
+    );
+  }
+
+  const progressPct = ((stepIdx + 1) / steps.length) * 100;
+  const liveTimers = timers.timers;
+
+  return (
+    <div className="flex h-[100dvh] flex-col bg-background">
+      {/* top bar */}
+      <header className="border-b border-border bg-surface px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <div className="flex items-center gap-2">
+          <Link href={`/r/${id}`} className="btn btn-ghost btn-sm !px-3" aria-label="Leave cook mode">✕</Link>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold">{recipe.title}</p>
+            <p className="text-xs text-muted">
+              Step {stepIdx + 1} of {steps.length}
+              {section ? ` · ${section.title}` : ""}
+              {wake.active ? " · screen stays on" : ""}
+            </p>
+          </div>
+          <button
+            className="chip"
+            aria-pressed={prefs.voiceOn}
+            onClick={() => {
+              if (prefs.voiceOn) stopSpeaking();
+              prefs.set({ voiceOn: !prefs.voiceOn });
+            }}
+          >
+            <span aria-hidden>{prefs.voiceOn ? "🔊" : "🔇"}</span>
+            <span className="sr-only sm:not-sr-only">Read aloud</span>
+          </button>
+          {recognitionSupported() && (
+            <button className="chip" aria-pressed={prefs.handsFree} onClick={() => prefs.set({ handsFree: !prefs.handsFree })}>
+              <span aria-hidden>🎙️</span>
+              <span className="sr-only sm:not-sr-only">Hands-free</span>
+            </button>
+          )}
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={stepIdx + 1} aria-label="Recipe progress">
+          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${progressPct}%` }} />
+        </div>
+      </header>
+
+      {/* step */}
+      <main className="flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+        <div className="mx-auto max-w-2xl space-y-4">
+          {step?.flame && (
+            <p className={clsx("inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold", step.flame === "high" ? "bg-chilli-soft text-chilli" : step.flame === "medium" ? "bg-haldi-soft" : "bg-sky-soft")}>
+              <span aria-hidden>🔥</span> {step.flame} flame
+            </p>
+          )}
+          <h1 className="font-display font-bold leading-snug" style={{ fontSize: "clamp(1.5rem, 6vw, 2.4rem)" }} aria-live="polite">
+            {stepText}
+          </h1>
+          {step?.modifiedBy && <p className="text-sm font-semibold text-estimate">Changed for your “{active?.summary ?? step.modifiedBy}” version</p>}
+          {step?.eli5Text && step.eli5Text !== step.text && (
+            <button className="text-sm font-semibold text-primary underline" onClick={() => setCreatorWords((v) => !v)}>
+              {creatorWords ? "Show simple words" : "Show the creator's exact words"}
+            </button>
+          )}
+
+          {stepIngredients.length > 0 && (
+            <ul className="grid gap-2 sm:grid-cols-2" aria-label="Add in this step">
+              {stepIngredients.map((g) => (
+                <li key={g.id} className="card flex items-center gap-3 px-4 py-3 text-xl">
+                  <span aria-hidden className="text-2xl">{g.icon ?? "•"}</span>
+                  <Qty ing={g} factor={factor} system={prefs.measure} className="text-xl" />
+                  <span className="min-w-0 flex-1 font-semibold">{g.name}{g.prep ? <span className="block text-sm font-normal text-muted">{g.prep}</span> : null}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {isTadkaStep && recipe.tadka && (
+            <section className="card border-haldi bg-haldi-soft p-4" aria-labelledby="tadka-h">
+              <h2 id="tadka-h" className="mb-2 font-display text-lg font-bold">Tadka order — keep everything ready, it&rsquo;s fast!</h2>
+              <ol className="space-y-1.5">
+                {recipe.tadka.map((t, i) => {
+                  const ing = t.ingredientId ? byId.get(t.ingredientId) : null;
+                  return (
+                    <li key={i} className="flex flex-wrap items-baseline gap-2">
+                      <span className="grid h-7 w-7 place-items-center rounded-full bg-foreground text-sm font-bold text-surface">{i + 1}</span>
+                      <span className="font-bold">{t.name}</span>
+                      {ing && <Qty ing={ing} factor={factor} system={prefs.measure} />}
+                      <span className="text-muted">— {t.cue}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+
+          {(step?.visualCueId || step?.doneness) && (
+            <section className="card flex flex-col items-center gap-2 p-4 sm:flex-row sm:items-center">
+              <VisualCue id={step.visualCueId} />
+              {step.doneness && (
+                <p className="text-lg">
+                  <span className="font-bold">It&rsquo;s ready when: </span>
+                  {step.doneness}
+                </p>
+              )}
+            </section>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            {step?.timerSec ? (
+              <button className="btn btn-primary" onClick={startStepTimer}>
+                ⏱ Start {fmt(step.timerSec * 1000)} timer
+              </button>
+            ) : null}
+            {step?.whistles ? (
+              <button
+                className="btn btn-ghost"
+                onClick={() => {
+                  const n = whistles + 1;
+                  setWhistles(n);
+                  if (n >= (step.whistles ?? 0)) say("That's all the whistles. Turn off the flame and let the pressure drop on its own — don't open it yet.", "concerned");
+                }}
+                aria-label={`Count a whistle. ${whistles} of ${step.whistles} heard`}
+              >
+                🔔 Whistle {whistles}/{step.whistles}
+              </button>
+            ) : null}
+            {recipe.videoId && step?.timestampSec != null && (
+              <button className="btn btn-ghost" onClick={() => setPanel("video")}>▶ Watch this bit</button>
+            )}
+            <button className="btn btn-ghost" onClick={() => say(stepSpeech(stepIdx))}>↻ Repeat</button>
+          </div>
+        </div>
+      </main>
+
+      {/* Dadi caption + check-ins */}
+      {(caption || checkIn || listener.state === "listening") && (
+        <div className="border-t border-border bg-surface px-3 py-2" aria-live="polite">
+          <div className="mx-auto flex max-w-2xl items-center gap-2">
+            <Dadi size={36} mood={listener.state === "listening" && !speaking ? "listening" : caption?.mood ?? "happy"} />
+            <p className="line-clamp-2 flex-1 text-sm">{checkIn ?? caption?.text ?? "I'm listening — say “agla”, “dobara”, or “kitna jeera?”"}</p>
+            {listener.state === "listening" && <span className="text-xs font-bold text-leaf">● listening</span>}
+            {listener.state === "denied" && <span className="text-xs font-bold text-chilli">mic blocked</span>}
+          </div>
+        </div>
+      )}
+
+      {/* timers */}
+      {liveTimers.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto border-t border-border bg-surface-2 px-3 py-2" aria-label="Timers">
+          {liveTimers.map((t) => {
+            const left = remaining(t, timers.now);
+            return (
+              <div key={t.id} className={clsx("card flex shrink-0 items-center gap-1.5 px-2 py-1", t.done && "border-chilli bg-chilli-soft")} role="timer" aria-label={`${t.label}: ${t.done ? "done" : fmt(left)}`}>
+                <span className="text-xs font-semibold text-muted">{t.label}</span>
+                <span className="min-w-[3.5ch] font-mono text-xl font-bold tabular-nums">{t.done ? "Done" : fmt(left)}</span>
+                {!t.done && (
+                  <>
+                    <button className="btn btn-ghost btn-sm !min-h-[36px] !px-2" onClick={() => timers.add(-60_000, t.id)} aria-label="One minute less">−1</button>
+                    <button className="btn btn-ghost btn-sm !min-h-[36px] !px-2" onClick={() => timers.add(60_000, t.id)} aria-label="One minute more">+1</button>
+                    <button className="btn btn-ghost btn-sm !min-h-[36px] !px-2" onClick={() => (t.endsAt ? timers.pause(t.id) : timers.resume(t.id))} aria-label={t.endsAt ? "Pause" : "Resume"}>
+                      {t.endsAt ? "❚❚" : "▶"}
+                    </button>
+                  </>
+                )}
+                <button className="btn btn-ghost btn-sm !min-h-[36px] !px-2" onClick={() => timers.dismiss(t.id)} aria-label="Remove timer">✕</button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* help row */}
+      <div className="flex gap-2 border-t border-border bg-surface px-3 py-2">
+        <button className="btn btn-ghost btn-sm flex-1" onClick={() => setPanel("dadi")}>💬 Ask Dadi</button>
+        <button className="btn btn-ghost btn-sm flex-1" onClick={() => setPanel("ingredients")}>🧺 All items</button>
+        <button className="btn btn-ghost btn-sm flex-1 !text-chilli" onClick={() => setPanel("rescue")}>🆘 Help!</button>
+      </div>
+
+      {/* big tap zones for messy hands */}
+      <nav className="grid grid-cols-[1fr_2fr] gap-2 bg-surface px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1" aria-label="Steps">
+        <button className="btn btn-ghost !rounded-2xl text-xl" style={{ minHeight: "min(22vh, 160px)" }} onClick={() => goTo(stepIdx - 1)} disabled={stepIdx === 0}>
+          ← Back
+        </button>
+        <button className="btn btn-primary !rounded-2xl text-2xl" style={{ minHeight: "min(22vh, 160px)" }} onClick={() => goTo(stepIdx + 1)}>
+          {stepIdx === steps.length - 1 ? "Finish ✓" : "Next →"}
+        </button>
+      </nav>
+
+      <Dialog open={panel === "dadi"} onClose={() => setPanel(null)} title="Ask Dadi">
+        <DadiChat recipe={recipe} stepIdx={stepIdx} messages={chat} busy={chatBusy} onSend={(q) => void sendToDadi(q)} />
+      </Dialog>
+      <Dialog open={panel === "rescue"} onClose={() => setPanel(null)} title="Something went wrong?">
+        <Rescue recipe={recipe} stepIdx={stepIdx} onSpeak={(t) => say(t, "concerned")} />
+      </Dialog>
+      <Dialog open={panel === "ingredients"} onClose={() => setPanel(null)} title="Everything you need">
+        <ul className="divide-y divide-border">
+          {ingredients.map((g) => (
+            <li key={g.id} className="flex items-baseline gap-2 py-2">
+              <span aria-hidden>{g.icon ?? "•"}</span>
+              <span className="flex-1 font-semibold">{g.name}</span>
+              <Qty ing={g} factor={factor} system={prefs.measure} />
+            </li>
+          ))}
+        </ul>
+      </Dialog>
+      <Dialog open={panel === "video"} onClose={() => setPanel(null)} title={`Step ${stepIdx + 1} in the video`} wide>
+        {recipe.videoId && <VideoEmbedAt videoId={recipe.videoId} title={recipe.title} start={step?.timestampSec ?? 0} />}
+        <p className="mt-2 text-sm text-muted">Video by {recipe.creator.name}, played from YouTube.</p>
+      </Dialog>
+    </div>
+  );
+}
+
+function VideoEmbedAt({ videoId, title, start }: { videoId: string; title: string; start: number }) {
+  const ref = useRef<VideoHandle>(null);
+  useEffect(() => {
+    ref.current?.playAt(start);
+  }, [start]);
+  return <VideoEmbed ref={ref} videoId={videoId} title={title} />;
+}
+
+/* ---------------- start / recap ---------------- */
+
+function StartCard({ recipe, stepIdx, recap, modName, firstTime, onBegin, onRestart }: { recipe: Recipe; stepIdx: number; recap: "resume" | "away" | null; modName: string | null; firstTime: boolean; onBegin: () => void; onRestart: () => void }) {
+  const prev = recipe.steps[stepIdx - 1];
+  const cur = recipe.steps[stepIdx];
+  const canListen = recognitionSupported();
+  return (
+    <main className="mx-auto flex min-h-[100dvh] max-w-xl flex-col justify-center gap-5 px-4 py-8">
+      {recap ? (
+        <DadiSays mood="happy" size={72}>
+          <p className="font-bold">{recap === "away" ? "Welcome back, beta!" : "Let's pick up where you left off."}</p>
+          {prev && <p className="mt-1 text-muted">Last done: <span className="text-foreground">step {stepIdx}. {prev.text}</span></p>}
+          {cur && <p className="mt-1">Now: <span className="font-semibold">step {stepIdx + 1}. {cur.text}</span></p>}
+          {recap === "away" && <p className="mt-1 text-sm text-muted">Check the pan before you go on — things may have cooked a little more.</p>}
+        </DadiSays>
+      ) : (
+        <DadiSays mood="proud" size={72}>
+          <p className="font-bold">Chalo, let&rsquo;s cook {recipe.title}!</p>
+          <p className="text-muted">
+            {recipe.steps.length} steps, by {recipe.creator.name}
+            {modName ? ` · your “${modName}” version` : ""}.
+          </p>
+        </DadiSays>
+      )}
+
+      {firstTime && (
+        <section className="card space-y-3 p-4" aria-labelledby="coach-h">
+          <h2 id="coach-h" className="font-display text-lg font-bold">How cook mode works</h2>
+          <ul className="space-y-2">
+            <li className="flex gap-3"><span aria-hidden className="text-2xl">👇</span><span><b>Big buttons at the bottom</b> — tap with a knuckle or elbow when your hands are messy.</span></li>
+            <li className="flex gap-3"><span aria-hidden className="text-2xl">🔊</span><span>I <b>read each step aloud</b>, and show the words at the bottom too.</span></li>
+            {canListen && <li className="flex gap-3"><span aria-hidden className="text-2xl">🎙️</span><span>Turn on <b>hands-free</b> and say “agla / next”, “dobara / repeat”, “kitna jeera?”, “timer shuru”, “2 minute aur”. Your voice isn&rsquo;t recorded or saved.</span></li>}
+            <li className="flex gap-3"><span aria-hidden className="text-2xl">🆘</span><span><b>Help!</b> if something goes wrong — too salty, burning, too watery.</span></li>
+            <li className="flex gap-3"><span aria-hidden className="text-2xl">💡</span><span>The screen stays on while you cook.</span></li>
+          </ul>
+        </section>
+      )}
+
+      <button className="btn btn-primary w-full text-xl" style={{ minHeight: 72 }} onClick={onBegin} autoFocus>
+        {recap || stepIdx > 0 ? `Continue from step ${stepIdx + 1}` : "Let's cook"} →
+      </button>
+      {(recap || stepIdx > 0) && (
+        <button className="btn btn-ghost w-full" onClick={onRestart}>Start again from step 1</button>
+      )}
+      <Link className="text-center font-semibold text-primary underline" href={`/r/${recipe.id}`}>Back to the recipe</Link>
+    </main>
+  );
+}
+
+/* ---------------- finish ---------------- */
+
+function Finish({ recipe, cookedCount, rating, onRate, onCooked, onBack }: { recipe: Recipe; cookedCount: number; rating: number | null; onRate: (n: number) => void; onCooked: (photo: string | null) => void; onBack: () => void }) {
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [savedIt, setSavedIt] = useState(false);
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setPhoto(await shrink(file));
+  }
+  return (
+    <main className="mx-auto flex min-h-[100dvh] max-w-xl flex-col justify-center gap-5 px-4 py-8 text-center">
+      <Dadi mood="proud" size={120} className="mx-auto" label="Dadi, proud of you" />
+      <h1 className="font-display text-3xl font-bold">Khana taiyaar hai!</h1>
+      <p className="text-lg">You cooked {recipe.title}. Dadi is proud of you, beta.</p>
+      {savedIt ? (
+        <p className="card p-4 font-bold text-leaf">🏅 Cooked it{cookedCount > 1 ? ` — ${cookedCount} times now!` : "!"} Saved in your kitchen notebook.</p>
+      ) : (
+        <>
+          <div className="card space-y-3 p-4">
+            <p className="font-semibold">How did it turn out?</p>
+            <div className="flex justify-center gap-1" role="radiogroup" aria-label="Your rating">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} className="h-12 w-12 text-3xl" onClick={() => onRate(n)}>
+                  {rating != null && n <= rating ? "★" : "☆"}
+                </button>
+              ))}
+            </div>
+            <label className="btn btn-ghost w-full cursor-pointer">
+              📷 {photo ? "Change photo" : "Add a photo (stays on this phone)"}
+              <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => void pick(e.target.files?.[0])} />
+            </label>
+            {photo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={photo} alt="Your dish" className="mx-auto max-h-48 rounded-xl" />
+            )}
+          </div>
+          <button
+            className="btn btn-primary w-full text-xl"
+            style={{ minHeight: 64 }}
+            onClick={() => {
+              onCooked(photo);
+              setSavedIt(true);
+            }}
+          >
+            Mark as cooked ✓
+          </button>
+        </>
+      )}
+      <div className="flex flex-col gap-2">
+        <Link href={`/r/${recipe.id}`} className="btn btn-ghost">Back to the recipe</Link>
+        {!savedIt && <button className="text-sm font-semibold text-primary underline" onClick={onBack}>Oops, I&rsquo;m not done — go back a step</button>}
+        <Link href="/" className="text-sm font-semibold text-primary underline">Cook something else</Link>
+      </div>
+      <p className="text-sm text-muted">Recipe by {recipe.creator.name}. Say thank you on their video!</p>
+    </main>
+  );
+}
+
+/** Shrinks a photo to a small JPEG data URL so it fits in on-device storage. Never uploaded. */
+async function shrink(file: File): Promise<string | null> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 480 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale);
+    c.height = Math.round(bmp.height * scale);
+    c.getContext("2d")?.drawImage(bmp, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.7);
+  } catch {
+    return null;
+  }
+}
