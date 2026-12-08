@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "_note": "Sensible, tested-in-Indian-kitchens swaps. 'why' is shown to the user. health/cost flags drive the Healthy-for-less chips. Never medical advice.",
+  "swaps": [
+    { "from": "cashew", "to": ["almonds", "melon seeds (magaj)", "peanuts"], "why": "Same creamy body in gravies; magaj is cheaper, peanuts cheapest (skip peanuts for allergies).", "cost": true },
+    { "from": "paneer", "to": ["boiled chana", "soya chunks", "tofu"], "why": "Soya and chana give more protein per rupee and less fat.", "health": true, "cost": true },
+    { "from": "cream", "to": ["whisked curd (add off the heat)", "milk + 1 tsp cornflour", "cashew paste"], "why": "Lighter gravy, similar richness.", "health": true, "cost": true },
+    { "from": "butter", "to": ["ghee (less)", "oil"], "why": "Use half the amount; flavour stays.", "health": true },
+    { "from": "ghee", "to": ["oil (half quantity)"], "why": "Cuts saturated fat; finish with 1 tsp ghee for aroma if you like.", "health": true },
+    { "from": "flour", "to": ["whole-wheat flour (atta)"], "why": "More fibre; texture is a little denser.", "health": true },
+    { "from": "sugar", "to": ["jaggery (gur)"], "why": "Deeper flavour. It is still sugar — use the same or less.", "health": false },
+    { "from": "amchur", "to": ["lemon juice (add at the end)", "tamarind water"], "why": "Same sourness; easy to find abroad.", "abroad": true },
+    { "from": "kasuri methi", "to": ["skip it", "a pinch of dried oregano (different, but herby)"], "why": "Nice-to-have aroma, not essential." },
+    { "from": "curd", "to": ["milk + 1 tsp lemon juice (rest 10 min)", "Greek yogurt (thin with water)"], "why": "Gives the same tang.", "abroad": true },
+    { "from": "asafoetida", "to": ["skip it", "a little onion powder (not for Jain/vrat)"], "why": "Hing adds a savoury note; most dals are fine without it." },
+    { "from": "curry leaf", "to": ["skip it", "a bay leaf"], "why": "Fresh curry leaves are hard to find abroad; the dish still works.", "abroad": true },
+    { "from": "mustard oil", "to": ["any neutral oil + a pinch of mustard seeds"], "why": "For those who don't like the sharp taste.", "abroad": true },
+    { "from": "salt", "to": ["rock salt (sendha namak)"], "why": "Needed for vrat cooking.", "vrat": true },
+    { "from": "rice", "to": ["samak (barnyard millet)"], "why": "Vrat-friendly grain substitute.", "vrat": true },
+    { "from": "wheat flour", "to": ["kuttu or singhara atta"], "why": "Vrat-friendly flours.", "vrat": true },
+    { "from": "oil", "to": ["use 1/2 the oil + a non-stick pan"], "why": "Most home recipes use more oil than they need.", "health": true }
+  ]
+}

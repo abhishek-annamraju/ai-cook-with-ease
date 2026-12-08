@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "_note": "Grams per millilitre, for converting volume to weight. Only convert when an entry exists; otherwise keep the volume and declare the gap. Values are household-measure approximations.",
+  "entries": {
+    "water":        { "gPerMl": 1.0,  "source": "physical constant" },
+    "milk":         { "gPerMl": 1.03, "source": "USDA FoodData Central household measure (1 cup = 244 g)" },
+    "curd":         { "gPerMl": 1.02, "source": "USDA FoodData Central, plain yogurt (1 cup = 245 g)" },
+    "cream":        { "gPerMl": 1.0,  "source": "USDA FoodData Central, heavy cream (1 cup = 238 g)" },
+    "oil":          { "gPerMl": 0.92, "source": "USDA FoodData Central, vegetable oil (1 tbsp = 13.6 g)" },
+    "ghee":         { "gPerMl": 0.91, "source": "USDA FoodData Central, butter oil/ghee (1 tbsp = 12.8 g)" },
+    "butter":       { "gPerMl": 0.96, "source": "USDA FoodData Central, butter (1 tbsp = 14.2 g)" },
+    "sugar":        { "gPerMl": 0.85, "source": "USDA FoodData Central, granulated sugar (1 cup = 200 g)" },
+    "salt":         { "gPerMl": 1.22, "source": "USDA FoodData Central, table salt (1 tsp = 6 g)" },
+    "honey":        { "gPerMl": 1.42, "source": "USDA FoodData Central, honey (1 tbsp = 21 g)" },
+    "wheat flour":  { "gPerMl": 0.51, "source": "USDA FoodData Central, whole-wheat flour (1 cup = 120 g)" },
+    "all-purpose flour": { "gPerMl": 0.53, "source": "USDA FoodData Central, all-purpose flour (1 cup = 125 g)" },
+    "gram flour":   { "gPerMl": 0.38, "source": "USDA FoodData Central, chickpea flour (1 cup = 92 g)" },
+    "semolina":     { "gPerMl": 0.7,  "source": "USDA FoodData Central, semolina (1 cup = 167 g)" },
+    "rice":         { "gPerMl": 0.77, "source": "USDA FoodData Central, raw long-grain rice (1 cup = 185 g)" },
+    "pigeon peas":  { "gPerMl": 0.85, "source": "USDA FoodData Central, raw pigeon peas/toor dal (1 cup = 205 g)" },
+    "lentils":      { "gPerMl": 0.8,  "source": "USDA FoodData Central, raw lentils (1 cup = 192 g)" },
+    "turmeric":     { "gPerMl": 0.61, "source": "USDA FoodData Central, ground turmeric (1 tsp = 3 g)" },
+    "chili powder": { "gPerMl": 0.54, "source": "USDA FoodData Central, chili powder (1 tsp = 2.7 g)" },
+    "cumin":        { "gPerMl": 0.43, "source": "USDA FoodData Central, cumin seed (1 tsp = 2.1 g)" },
+    "coriander powder": { "gPerMl": 0.37, "source": "USDA FoodData Central, ground coriander (1 tsp = 1.8 g)" },
+    "garam masala": { "gPerMl": 0.41, "source": "approximation from USDA ground spice blends (1 tsp ≈ 2 g)" },
+    "black pepper": { "gPerMl": 0.47, "source": "USDA FoodData Central, ground black pepper (1 tsp = 2.3 g)" },
+    "coconut":      { "gPerMl": 0.34, "source": "USDA FoodData Central, shredded coconut (1 cup = 80 g)" }
+  }
+}

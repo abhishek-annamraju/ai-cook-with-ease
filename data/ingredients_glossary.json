@@ -1,0 +1,1829 @@
+{
+ "version": 1,
+ "_note": "Pinned ingredient names (Hindi/Hinglish ↔ English). Translation uses these first; only unknown names go to the model. Diet/allergen flags drive tags; 'vratOk' follows common North-Indian Navratri practice — customs vary by family.",
+ "entries": [
+  {
+   "names": [
+    "jeera",
+    "zeera",
+    "cumin seeds",
+    "cumin"
+   ],
+   "en": "cumin seeds",
+   "hi": "जीरा",
+   "canonical": "cumin",
+   "icon": "🌱",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [],
+   "density": "cumin"
+  },
+  {
+   "names": [
+    "hing",
+    "heeng",
+    "asafoetida"
+   ],
+   "en": "asafoetida",
+   "hi": "हींग",
+   "canonical": "asafoetida",
+   "icon": "🧂",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "names": [
+    "haldi",
+    "turmeric",
+    "turmeric powder",
+    "haldi powder"
+   ],
+   "en": "turmeric powder",
+   "hi": "हल्दी",
+   "canonical": "turmeric",
+   "icon": "🟡",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [],
+   "density": "turmeric"
+  },
+  {
+   "names": [
+    "lal mirch",
+    "lal mirch powder",
+    "red chilli powder",
+    "red chili powder",
+    "chilli powder",
+    "kashmiri mirch",
+    "kashmiri lal mirch"
+   ],
+   "en": "red chilli powder",
+   "hi": "लाल मिर्च",
+   "canonical": "chili powder",
+   "icon": "🌶️",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [],
+   "density": "chili powder"
+  },
+  {
+   "names": [
+    "hari mirch",
+    "green chilli",
+    "green chillies",
+    "green chili"
+   ],
+   "en": "green chilli",
+   "hi": "हरी मिर्च",
+   "canonical": "green chili",
+   "icon": "🌶️",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "dhaniya powder",
+    "dhania powder",
+    "coriander powder"
+   ],
+   "en": "coriander powder",
+   "hi": "धनिया पाउडर",
+   "canonical": "coriander powder",
+   "icon": "🟤",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [],
+   "density": "coriander powder"
+  },
+  {
+   "names": [
+    "hara dhaniya",
+    "dhaniya",
+    "dhania",
+    "coriander leaves",
+    "cilantro",
+    "dhaniya patta"
+   ],
+   "en": "coriander leaves",
+   "hi": "हरा धनिया",
+   "canonical": "cilantro",
+   "icon": "🌿",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "garam masala"
+   ],
+   "en": "garam masala",
+   "hi": "गरम मसाला",
+   "canonical": "garam masala",
+   "icon": "🟤",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [],
+   "density": "garam masala"
+  },
+  {
+   "names": [
+    "kasuri methi",
+    "kasoori methi",
+    "dried fenugreek leaves"
+   ],
+   "en": "dried fenugreek leaves",
+   "hi": "कसूरी मेथी",
+   "canonical": "fenugreek leaf",
+   "icon": "🌿",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "methi dana",
+    "methi seeds",
+    "fenugreek seeds"
+   ],
+   "en": "fenugreek seeds",
+   "hi": "मेथी दाना",
+   "canonical": "fenugreek seed",
+   "icon": "🟤",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "rai",
+    "sarson",
+    "mustard seeds",
+    "mustard seed"
+   ],
+   "en": "mustard seeds",
+   "hi": "राई",
+   "canonical": "mustard seed",
+   "icon": "⚫",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "mustard"
+   ]
+  },
+  {
+   "names": [
+    "saunf",
+    "fennel seeds",
+    "fennel"
+   ],
+   "en": "fennel seeds",
+   "hi": "सौंफ",
+   "canonical": "fennel",
+   "icon": "🌱",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "ajwain",
+    "carom seeds",
+    "carom"
+   ],
+   "en": "carom seeds",
+   "hi": "अजवाइन",
+   "canonical": "carom",
+   "icon": "🌱",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "kalonji",
+    "nigella seeds"
+   ],
+   "en": "nigella seeds",
+   "hi": "कलौंजी",
+   "canonical": "nigella",
+   "icon": "⚫",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "til",
+    "sesame seeds",
+    "sesame"
+   ],
+   "en": "sesame seeds",
+   "hi": "तिल",
+   "canonical": "sesame",
+   "icon": "⚪",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "sesame"
+   ]
+  },
+  {
+   "names": [
+    "amchur",
+    "amchoor",
+    "dry mango powder",
+    "mango powder"
+   ],
+   "en": "dry mango powder",
+   "hi": "अमचूर",
+   "canonical": "amchur",
+   "icon": "🥭",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "kali mirch",
+    "black pepper",
+    "pepper"
+   ],
+   "en": "black pepper",
+   "hi": "काली मिर्च",
+   "canonical": "black pepper",
+   "icon": "⚫",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [],
+   "density": "black pepper"
+  },
+  {
+   "names": [
+    "laung",
+    "lavang",
+    "cloves"
+   ],
+   "en": "cloves",
+   "hi": "लौंग",
+   "canonical": "clove",
+   "icon": "🟤",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "elaichi",
+    "choti elaichi",
+    "green cardamom",
+    "cardamom"
+   ],
+   "en": "green cardamom",
+   "hi": "इलायची",
+   "canonical": "cardamom",
+   "icon": "🟢",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "badi elaichi",
+    "black cardamom"
+   ],
+   "en": "black cardamom",
+   "hi": "बड़ी इलायची",
+   "canonical": "black cardamom",
+   "icon": "🟤",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "dalchini",
+    "cinnamon"
+   ],
+   "en": "cinnamon",
+   "hi": "दालचीनी",
+   "canonical": "cinnamon",
+   "icon": "🟤",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "tej patta",
+    "bay leaf",
+    "bay leaves"
+   ],
+   "en": "bay leaf",
+   "hi": "तेज पत्ता",
+   "canonical": "bay leaf",
+   "icon": "🍃",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "kadi patta",
+    "curry patta",
+    "curry leaves",
+    "kadhi patta"
+   ],
+   "en": "curry leaves",
+   "hi": "कड़ी पत्ता",
+   "canonical": "curry leaf",
+   "icon": "🍃",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "namak",
+    "salt",
+    "table salt"
+   ],
+   "en": "salt",
+   "hi": "नमक",
+   "canonical": "salt",
+   "icon": "🧂",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [],
+   "density": "salt"
+  },
+  {
+   "names": [
+    "sendha namak",
+    "rock salt",
+    "sendha"
+   ],
+   "en": "rock salt (sendha namak)",
+   "hi": "सेंधा नमक",
+   "canonical": "rock salt",
+   "icon": "🧂",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [],
+   "density": "salt"
+  },
+  {
+   "names": [
+    "kala namak",
+    "black salt"
+   ],
+   "en": "black salt",
+   "hi": "काला नमक",
+   "canonical": "black salt",
+   "icon": "🧂",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "chini",
+    "shakkar",
+    "sugar"
+   ],
+   "en": "sugar",
+   "hi": "चीनी",
+   "canonical": "sugar",
+   "icon": "🍚",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [],
+   "density": "sugar"
+  },
+  {
+   "names": [
+    "gur",
+    "jaggery"
+   ],
+   "en": "jaggery",
+   "hi": "गुड़",
+   "canonical": "jaggery",
+   "icon": "🟫",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "pyaaz",
+    "pyaz",
+    "kanda",
+    "onion",
+    "onions"
+   ],
+   "en": "onion",
+   "hi": "प्याज़",
+   "canonical": "onion",
+   "icon": "🧅",
+   "grain": false,
+   "onionGarlic": true,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": true,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "lehsun",
+    "lahsun",
+    "garlic",
+    "garlic cloves"
+   ],
+   "en": "garlic",
+   "hi": "लहसुन",
+   "canonical": "garlic",
+   "icon": "🧄",
+   "grain": false,
+   "onionGarlic": true,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": true,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "adrak",
+    "ginger"
+   ],
+   "en": "ginger",
+   "hi": "अदरक",
+   "canonical": "ginger",
+   "icon": "🫚",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": true,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "adrak lehsun paste",
+    "ginger garlic paste",
+    "adrak lahsun paste"
+   ],
+   "en": "ginger-garlic paste",
+   "hi": "अदरक लहसुन पेस्ट",
+   "canonical": "ginger garlic paste",
+   "icon": "🧄",
+   "grain": false,
+   "onionGarlic": true,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": true,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "tamatar",
+    "tomato",
+    "tomatoes"
+   ],
+   "en": "tomato",
+   "hi": "टमाटर",
+   "canonical": "tomato",
+   "icon": "🍅",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "aloo",
+    "alu",
+    "potato",
+    "potatoes"
+   ],
+   "en": "potato",
+   "hi": "आलू",
+   "canonical": "potato",
+   "icon": "🥔",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": true,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "shakarkandi",
+    "sweet potato"
+   ],
+   "en": "sweet potato",
+   "hi": "शकरकंदी",
+   "canonical": "sweet potato",
+   "icon": "🍠",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": true,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "gajar",
+    "carrot",
+    "carrots"
+   ],
+   "en": "carrot",
+   "hi": "गाजर",
+   "canonical": "carrot",
+   "icon": "🥕",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": true,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "matar",
+    "peas",
+    "green peas"
+   ],
+   "en": "green peas",
+   "hi": "मटर",
+   "canonical": "pea",
+   "icon": "🟢",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "gobhi",
+    "phool gobhi",
+    "cauliflower"
+   ],
+   "en": "cauliflower",
+   "hi": "फूलगोभी",
+   "canonical": "cauliflower",
+   "icon": "🥦",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "palak",
+    "spinach"
+   ],
+   "en": "spinach",
+   "hi": "पालक",
+   "canonical": "spinach",
+   "icon": "🥬",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "bhindi",
+    "okra",
+    "lady finger"
+   ],
+   "en": "okra",
+   "hi": "भिंडी",
+   "canonical": "okra",
+   "icon": "🫛",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "baingan",
+    "brinjal",
+    "eggplant",
+    "aubergine"
+   ],
+   "en": "brinjal",
+   "hi": "बैंगन",
+   "canonical": "eggplant",
+   "icon": "🍆",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "shimla mirch",
+    "capsicum",
+    "bell pepper"
+   ],
+   "en": "capsicum",
+   "hi": "शिमला मिर्च",
+   "canonical": "bell pepper",
+   "icon": "🫑",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "nimbu",
+    "lemon",
+    "lime",
+    "lemon juice",
+    "nimbu ras"
+   ],
+   "en": "lemon",
+   "hi": "नींबू",
+   "canonical": "lemon",
+   "icon": "🍋",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "imli",
+    "tamarind"
+   ],
+   "en": "tamarind",
+   "hi": "इमली",
+   "canonical": "tamarind",
+   "icon": "🟤",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "nariyal",
+    "coconut",
+    "grated coconut",
+    "desiccated coconut"
+   ],
+   "en": "coconut",
+   "hi": "नारियल",
+   "canonical": "coconut",
+   "icon": "🥥",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [],
+   "density": "coconut"
+  },
+  {
+   "names": [
+    "paneer",
+    "cottage cheese"
+   ],
+   "en": "paneer",
+   "hi": "पनीर",
+   "canonical": "paneer",
+   "icon": "🧀",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": true,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [
+    "milk"
+   ]
+  },
+  {
+   "names": [
+    "dahi",
+    "curd",
+    "yogurt",
+    "yoghurt"
+   ],
+   "en": "curd (yogurt)",
+   "hi": "दही",
+   "canonical": "yogurt",
+   "icon": "🥛",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": true,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [
+    "milk"
+   ],
+   "density": "curd"
+  },
+  {
+   "names": [
+    "doodh",
+    "milk"
+   ],
+   "en": "milk",
+   "hi": "दूध",
+   "canonical": "milk",
+   "icon": "🥛",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": true,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [
+    "milk"
+   ],
+   "density": "milk"
+  },
+  {
+   "names": [
+    "malai",
+    "fresh cream",
+    "cream"
+   ],
+   "en": "fresh cream",
+   "hi": "मलाई",
+   "canonical": "cream",
+   "icon": "🥛",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": true,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [
+    "milk"
+   ],
+   "density": "cream"
+  },
+  {
+   "names": [
+    "makhan",
+    "butter"
+   ],
+   "en": "butter",
+   "hi": "मक्खन",
+   "canonical": "butter",
+   "icon": "🧈",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": true,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [
+    "milk"
+   ],
+   "density": "butter"
+  },
+  {
+   "names": [
+    "ghee",
+    "desi ghee"
+   ],
+   "en": "ghee",
+   "hi": "घी",
+   "canonical": "ghee",
+   "icon": "🧈",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": true,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [
+    "milk"
+   ],
+   "density": "ghee"
+  },
+  {
+   "names": [
+    "tel",
+    "oil",
+    "cooking oil",
+    "vegetable oil",
+    "refined oil"
+   ],
+   "en": "cooking oil",
+   "hi": "तेल",
+   "canonical": "oil",
+   "icon": "🫗",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [],
+   "density": "oil"
+  },
+  {
+   "names": [
+    "sarson ka tel",
+    "mustard oil"
+   ],
+   "en": "mustard oil",
+   "hi": "सरसों का तेल",
+   "canonical": "mustard oil",
+   "icon": "🫗",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "mustard"
+   ],
+   "density": "oil"
+  },
+  {
+   "names": [
+    "paani",
+    "pani",
+    "water"
+   ],
+   "en": "water",
+   "hi": "पानी",
+   "canonical": "water",
+   "icon": "💧",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [],
+   "density": "water"
+  },
+  {
+   "names": [
+    "atta",
+    "gehun ka atta",
+    "wheat flour",
+    "whole wheat flour"
+   ],
+   "en": "whole-wheat flour",
+   "hi": "आटा",
+   "canonical": "wheat flour",
+   "icon": "🌾",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "gluten"
+   ],
+   "density": "wheat flour"
+  },
+  {
+   "names": [
+    "maida",
+    "all purpose flour",
+    "all-purpose flour",
+    "refined flour",
+    "plain flour"
+   ],
+   "en": "all-purpose flour",
+   "hi": "मैदा",
+   "canonical": "flour",
+   "icon": "🌾",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "gluten"
+   ],
+   "density": "all-purpose flour"
+  },
+  {
+   "names": [
+    "besan",
+    "gram flour",
+    "chickpea flour"
+   ],
+   "en": "gram flour",
+   "hi": "बेसन",
+   "canonical": "gram flour",
+   "icon": "🟡",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [],
+   "density": "gram flour"
+  },
+  {
+   "names": [
+    "sooji",
+    "suji",
+    "rava",
+    "rawa",
+    "semolina"
+   ],
+   "en": "semolina",
+   "hi": "सूजी",
+   "canonical": "semolina",
+   "icon": "🌾",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "gluten"
+   ],
+   "density": "semolina"
+  },
+  {
+   "names": [
+    "chawal",
+    "rice",
+    "basmati rice",
+    "basmati"
+   ],
+   "en": "rice",
+   "hi": "चावल",
+   "canonical": "rice",
+   "icon": "🍚",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [],
+   "density": "rice"
+  },
+  {
+   "names": [
+    "poha",
+    "flattened rice"
+   ],
+   "en": "flattened rice",
+   "hi": "पोहा",
+   "canonical": "poha",
+   "icon": "🍚",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "toor dal",
+    "arhar dal",
+    "tuvar dal",
+    "pigeon peas"
+   ],
+   "en": "split pigeon peas",
+   "hi": "तूर दाल",
+   "canonical": "pigeon pea",
+   "icon": "🟡",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [],
+   "density": "pigeon peas"
+  },
+  {
+   "names": [
+    "moong dal",
+    "mung dal",
+    "yellow moong"
+   ],
+   "en": "split mung lentils",
+   "hi": "मूंग दाल",
+   "canonical": "mung bean",
+   "icon": "🟡",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [],
+   "density": "lentils"
+  },
+  {
+   "names": [
+    "masoor dal",
+    "red lentils"
+   ],
+   "en": "red lentils",
+   "hi": "मसूर दाल",
+   "canonical": "red lentil",
+   "icon": "🟠",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [],
+   "density": "lentils"
+  },
+  {
+   "names": [
+    "chana dal",
+    "split chickpeas"
+   ],
+   "en": "split Bengal gram",
+   "hi": "चना दाल",
+   "canonical": "chana dal",
+   "icon": "🟡",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [],
+   "density": "lentils"
+  },
+  {
+   "names": [
+    "urad dal",
+    "black gram"
+   ],
+   "en": "split black gram",
+   "hi": "उड़द दाल",
+   "canonical": "urad dal",
+   "icon": "⚪",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [],
+   "density": "lentils"
+  },
+  {
+   "names": [
+    "kabuli chana",
+    "chole",
+    "chana",
+    "chickpeas",
+    "garbanzo"
+   ],
+   "en": "chickpeas",
+   "hi": "काबुली चना",
+   "canonical": "chickpea",
+   "icon": "🟤",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "rajma",
+    "kidney beans",
+    "red kidney beans"
+   ],
+   "en": "kidney beans",
+   "hi": "राजमा",
+   "canonical": "kidney bean",
+   "icon": "🫘",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "soya chunks",
+    "soya",
+    "nutrela",
+    "soy chunks"
+   ],
+   "en": "soya chunks",
+   "hi": "सोया चंक्स",
+   "canonical": "soy chunk",
+   "icon": "🟤",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "soy"
+   ]
+  },
+  {
+   "names": [
+    "tofu"
+   ],
+   "en": "tofu",
+   "hi": "टोफू",
+   "canonical": "tofu",
+   "icon": "⬜",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "soy"
+   ]
+  },
+  {
+   "names": [
+    "kaju",
+    "cashew",
+    "cashews",
+    "cashew nuts"
+   ],
+   "en": "cashews",
+   "hi": "काजू",
+   "canonical": "cashew",
+   "icon": "🥜",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [
+    "tree nuts"
+   ]
+  },
+  {
+   "names": [
+    "badam",
+    "almond",
+    "almonds"
+   ],
+   "en": "almonds",
+   "hi": "बादाम",
+   "canonical": "almond",
+   "icon": "🥜",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [
+    "tree nuts"
+   ]
+  },
+  {
+   "names": [
+    "moongphali",
+    "mungfali",
+    "peanuts",
+    "peanut",
+    "groundnut"
+   ],
+   "en": "peanuts",
+   "hi": "मूंगफली",
+   "canonical": "peanut",
+   "icon": "🥜",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": [
+    "peanuts"
+   ]
+  },
+  {
+   "names": [
+    "kishmish",
+    "raisins"
+   ],
+   "en": "raisins",
+   "hi": "किशमिश",
+   "canonical": "raisin",
+   "icon": "🍇",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "magaj",
+    "melon seeds",
+    "char magaz"
+   ],
+   "en": "melon seeds",
+   "hi": "मगज",
+   "canonical": "melon seed",
+   "icon": "⚪",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "sabudana",
+    "sago",
+    "tapioca pearls"
+   ],
+   "en": "sago (sabudana)",
+   "hi": "साबूदाना",
+   "canonical": "sago",
+   "icon": "⚪",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "kuttu ka atta",
+    "kuttu",
+    "buckwheat flour"
+   ],
+   "en": "buckwheat flour",
+   "hi": "कुट्टू का आटा",
+   "canonical": "buckwheat flour",
+   "icon": "🟫",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "singhara atta",
+    "singhare ka atta",
+    "water chestnut flour"
+   ],
+   "en": "water chestnut flour",
+   "hi": "सिंघाड़े का आटा",
+   "canonical": "water chestnut flour",
+   "icon": "🟫",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "samak chawal",
+    "samak",
+    "barnyard millet",
+    "sama rice"
+   ],
+   "en": "barnyard millet",
+   "hi": "सामक चावल",
+   "canonical": "barnyard millet",
+   "icon": "⚪",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "rajgira",
+    "amaranth",
+    "amaranth flour"
+   ],
+   "en": "amaranth",
+   "hi": "राजगिरा",
+   "canonical": "amaranth",
+   "icon": "🟫",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "anda",
+    "egg",
+    "eggs"
+   ],
+   "en": "egg",
+   "hi": "अंडा",
+   "canonical": "egg",
+   "icon": "🥚",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": true,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "egg"
+   ]
+  },
+  {
+   "names": [
+    "murgh",
+    "murg",
+    "chicken"
+   ],
+   "en": "chicken",
+   "hi": "मुर्ग़",
+   "canonical": "chicken",
+   "icon": "🍗",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": true,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "gosht",
+    "mutton",
+    "lamb",
+    "goat meat"
+   ],
+   "en": "mutton",
+   "hi": "गोश्त",
+   "canonical": "mutton",
+   "icon": "🍖",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": true,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "machli",
+    "machhi",
+    "fish"
+   ],
+   "en": "fish",
+   "hi": "मछली",
+   "canonical": "fish",
+   "icon": "🐟",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": true,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "fish"
+   ]
+  },
+  {
+   "names": [
+    "jhinga",
+    "prawns",
+    "shrimp"
+   ],
+   "en": "prawns",
+   "hi": "झींगा",
+   "canonical": "shrimp",
+   "icon": "🦐",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": true,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "shellfish"
+   ]
+  },
+  {
+   "names": [
+    "pudina",
+    "mint",
+    "mint leaves"
+   ],
+   "en": "mint leaves",
+   "hi": "पुदीना",
+   "canonical": "mint",
+   "icon": "🌿",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "kesar",
+    "saffron"
+   ],
+   "en": "saffron",
+   "hi": "केसर",
+   "canonical": "saffron",
+   "icon": "🟠",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": true,
+   "allergens": []
+  },
+  {
+   "names": [
+    "baking soda",
+    "meetha soda",
+    "soda"
+   ],
+   "en": "baking soda",
+   "hi": "मीठा सोडा",
+   "canonical": "baking soda",
+   "icon": "⚪",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "eno",
+    "fruit salt"
+   ],
+   "en": "fruit salt (Eno)",
+   "hi": "ईनो",
+   "canonical": "fruit salt",
+   "icon": "⚪",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": []
+  },
+  {
+   "names": [
+    "soy sauce"
+   ],
+   "en": "soy sauce",
+   "hi": "सोया सॉस",
+   "canonical": "soy sauce",
+   "icon": "🟫",
+   "grain": false,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "names": [
+    "pav",
+    "pav bread",
+    "bread",
+    "dinner rolls"
+   ],
+   "en": "pav (bread rolls)",
+   "hi": "पाव",
+   "canonical": "bread",
+   "icon": "🍞",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "names": [
+    "puri",
+    "pani puri",
+    "golgappa",
+    "puchka",
+    "phulki",
+    "fulki"
+   ],
+   "en": "puri shells",
+   "hi": "पूरी",
+   "canonical": "puri",
+   "icon": "🫓",
+   "grain": true,
+   "onionGarlic": false,
+   "dairy": false,
+   "meat": false,
+   "egg": false,
+   "rootVeg": false,
+   "vratOk": false,
+   "allergens": [
+    "gluten"
+   ]
+  }
+ ]
+}

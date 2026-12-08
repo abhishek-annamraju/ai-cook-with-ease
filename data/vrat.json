@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "_note": "Common Navratri vrat practice (North India). Families differ — the UI always says 'check your family's custom'.",
+  "avoid": ["grain", "onionGarlic", "meat", "egg"],
+  "avoidNames": ["salt", "turmeric", "asafoetida", "garam masala", "coriander powder", "mustard seed", "gram flour", "baking soda", "fruit salt", "soy sauce"],
+  "replace": { "salt": "rock salt", "rice": "barnyard millet", "wheat flour": "buckwheat flour", "flour": "buckwheat flour", "gram flour": "water chestnut flour" },
+  "allowedSpices": ["cumin", "black pepper", "green chili", "ginger", "cardamom", "rock salt", "lemon", "cilantro", "mint"]
+}

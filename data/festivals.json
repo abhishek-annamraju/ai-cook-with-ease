@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "_note": "Dates follow lunar calendars and vary by region; 'approx' dates are shown with 'around'. Check your local panchang.",
+  "festivals": [
+    { "name": "Christmas", "date": "2026-12-25", "regions": ["Kerala", "Goa", "Northeast", "diaspora"], "dishes": ["plum cake", "kulkuls", "appam and stew"] },
+    { "name": "Lohri", "date": "2027-01-13", "regions": ["Punjab", "Haryana"], "dishes": ["sarson ka saag", "makki ki roti", "gajak", "til ladoo"] },
+    { "name": "Makar Sankranti", "date": "2027-01-14", "regions": ["Maharashtra", "Gujarat", "Karnataka", "Andhra Pradesh", "Telangana"], "dishes": ["til gul ladoo", "undhiyu", "khichdi", "ellu bella"] },
+    { "name": "Pongal", "date": "2027-01-15", "regions": ["Tamil Nadu"], "dishes": ["ven pongal", "sakkarai pongal"] },
+    { "name": "Holi", "date": "2027-03-22", "approx": true, "regions": ["North India", "diaspora"], "dishes": ["gujiya", "thandai", "dahi vada"] },
+    { "name": "Chaitra Navratri", "date": "2027-04-07", "approx": true, "vrat": true, "regions": ["North India"], "dishes": ["sabudana khichdi", "kuttu puri", "samak pulao", "aloo jeera (sendha namak)"] },
+    { "name": "Sharad Navratri", "date": "2027-09-30", "approx": true, "vrat": true, "regions": ["North India", "Gujarat", "West Bengal (Durga Puja)"], "dishes": ["sabudana vada", "singhare ki puri", "makhana kheer"] },
+    { "name": "Diwali", "date": "2027-10-29", "approx": true, "regions": ["All India", "diaspora"], "dishes": ["besan ladoo", "chakli", "shakarpara", "kaju katli"] }
+  ]
+}

@@ -1,0 +1,261 @@
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+import { MODELS, fallbackProviderName, textProviderName, type TextProviderName } from "./config";
+import type { CostTracker } from "./cost";
+
+/**
+ * One interface for every AI provider: generateStructured, chat, costOf (see ./pricing).
+ *  - Claude (primary text reasoning), OpenAI (text + vision fallback), Gemini (watches YouTube URLs),
+ *    OpenRouter (stub; switch with AI_PROVIDER=openrouter for final deployment).
+ * Prompts never contain secrets; keys are read from env on the server only and never logged.
+ */
+
+export type Part =
+  | { type: "text"; text: string }
+  | { type: "image"; mediaType: string; base64: string }
+  | { type: "youtube"; url: string };
+
+export type Tier = "main" | "cheap";
+
+export interface StructuredRequest {
+  label: string; // prompt id + version, for cost logs
+  system: string;
+  parts: Part[];
+  schema: Record<string, unknown>;
+  schemaName: string;
+  tier?: Tier;
+  maxTokens?: number;
+  tracker: CostTracker;
+}
+
+export interface ChatRequest {
+  label: string;
+  system: string;
+  messages: Array<{ role: "user" | "assistant"; content: string }>;
+  tier?: Tier;
+  maxTokens?: number;
+  tracker: CostTracker;
+}
+
+export interface AIProvider {
+  name: TextProviderName | "gemini";
+  generateStructured<T>(req: StructuredRequest): Promise<T>;
+  chat(req: ChatRequest): Promise<string>;
+}
+
+export class AIUnavailableError extends Error {
+  constructor(message = "No AI provider is configured.") {
+    super(message);
+  }
+}
+
+export class AIRefusalError extends Error {}
+
+function parseJson<T>(text: string): T {
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/, "");
+  return JSON.parse(cleaned) as T;
+}
+
+// ---------------------------------------------------------------- Claude
+let anthropicClient: Anthropic | null = null;
+const anthropic = () => (anthropicClient ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 1 }));
+
+const claudeProvider: AIProvider = {
+  name: "anthropic",
+  async generateStructured<T>(req: StructuredRequest): Promise<T> {
+    const model = req.tier === "cheap" ? MODELS.claudeCheap() : MODELS.claude();
+    const started = Date.now();
+    try {
+      const res = await anthropic().messages.create({
+        model,
+        max_tokens: req.maxTokens ?? 16000,
+        system: req.system,
+        output_config: { effort: "low", format: { type: "json_schema", schema: req.schema } },
+        messages: [{ role: "user", content: req.parts.map(toClaudeBlock) }],
+      });
+      req.tracker.add({ label: req.label, provider: "anthropic", model, tokensIn: res.usage.input_tokens, tokensOut: res.usage.output_tokens, ms: Date.now() - started, ok: true });
+      if (res.stop_reason === "refusal") throw new AIRefusalError("The model declined this request.");
+      const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+      return parseJson<T>(text);
+    } catch (e) {
+      if (!(e instanceof AIRefusalError)) req.tracker.add({ label: req.label, provider: "anthropic", model, tokensIn: 0, tokensOut: 0, ms: Date.now() - started, ok: false });
+      throw e;
+    }
+  },
+  async chat(req: ChatRequest): Promise<string> {
+    const model = req.tier === "main" ? MODELS.claude() : MODELS.claudeCheap();
+    const started = Date.now();
+    const res = await anthropic().messages.create({
+      model,
+      max_tokens: req.maxTokens ?? 1200,
+      system: req.system,
+      output_config: { effort: "low" },
+      messages: req.messages,
+    });
+    req.tracker.add({ label: req.label, provider: "anthropic", model, tokensIn: res.usage.input_tokens, tokensOut: res.usage.output_tokens, ms: Date.now() - started, ok: true });
+    if (res.stop_reason === "refusal") throw new AIRefusalError("declined");
+    return res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
+  },
+};
+
+function toClaudeBlock(p: Part): Anthropic.ContentBlockParam {
+  if (p.type === "image") {
+    return { type: "image", source: { type: "base64", media_type: p.mediaType as "image/jpeg", data: p.base64 } };
+  }
+  if (p.type === "youtube") return { type: "text", text: `Video URL (not watchable here): ${p.url}` };
+  return { type: "text", text: p.text };
+}
+
+// ---------------------------------------------------------------- OpenAI-compatible (OpenAI + OpenRouter)
+function openAICompatible(name: "openai" | "openrouter"): AIProvider {
+  const base = name === "openai" ? "https://api.openai.com/v1" : "https://openrouter.ai/api/v1";
+  const key = () => (name === "openai" ? process.env.OPENAI_API_KEY : process.env.OPENROUTER_API_KEY);
+  const model = (tier?: Tier, forChat = false) => {
+    if (name === "openrouter") return MODELS.openrouter();
+    if (forChat) return tier === "main" ? MODELS.openai() : MODELS.openaiCheap();
+    return tier === "cheap" ? MODELS.openaiCheap() : MODELS.openai();
+  };
+  async function call(label: string, m: string, body: Record<string, unknown>, tracker: CostTracker) {
+    const started = Date.now();
+    const res = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key()}` },
+      body: JSON.stringify({ model: m, ...body }),
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (!res.ok) {
+      tracker.add({ label, provider: name, model: m, tokensIn: 0, tokensOut: 0, ms: Date.now() - started, ok: false });
+      throw new Error(`${name} API error ${res.status}`);
+    }
+    const json = (await res.json()) as {
+      choices: Array<{ message: { content: string | null; refusal?: string | null }; finish_reason: string }>;
+      usage?: { prompt_tokens: number; completion_tokens: number };
+    };
+    tracker.add({ label, provider: name, model: m, tokensIn: json.usage?.prompt_tokens ?? 0, tokensOut: json.usage?.completion_tokens ?? 0, ms: Date.now() - started, ok: true });
+    const msg = json.choices[0]?.message;
+    if (msg?.refusal) throw new AIRefusalError("declined");
+    return msg?.content ?? "";
+  }
+  return {
+    name,
+    async generateStructured<T>(req: StructuredRequest): Promise<T> {
+      const m = model(req.tier);
+      const content = req.parts.map((p) =>
+        p.type === "image"
+          ? { type: "image_url", image_url: { url: `data:${p.mediaType};base64,${p.base64}` } }
+          : { type: "text", text: p.type === "youtube" ? `Video URL (not watchable here): ${p.url}` : p.text },
+      );
+      const text = await call(
+        req.label,
+        m,
+        {
+          max_completion_tokens: req.maxTokens ?? 16000,
+          ...(name === "openai" ? { reasoning_effort: "low" } : {}),
+          messages: [
+            { role: "system", content: req.system },
+            { role: "user", content },
+          ],
+          response_format: { type: "json_schema", json_schema: { name: req.schemaName, strict: true, schema: req.schema } },
+        },
+        req.tracker,
+      );
+      return parseJson<T>(text);
+    },
+    async chat(req: ChatRequest): Promise<string> {
+      const m = model(req.tier, true);
+      const text = await call(
+        req.label,
+        m,
+        {
+          max_completion_tokens: req.maxTokens ?? 1200,
+          ...(name === "openai" ? { reasoning_effort: "low" } : {}),
+          messages: [{ role: "system", content: req.system }, ...req.messages],
+        },
+        req.tracker,
+      );
+      return text.trim();
+    },
+  };
+}
+
+// ---------------------------------------------------------------- Gemini (video understanding)
+/**
+ * Gemini accepts a YouTube URL directly as video input (frames + audio), so we never download or
+ * re-host video. Low media resolution first; the escalation model + default resolution on retry.
+ */
+export const geminiProvider = {
+  name: "gemini" as const,
+  async generateStructured<T>(req: StructuredRequest & { escalate?: boolean }): Promise<T> {
+    const model = req.escalate ? MODELS.geminiEscalation() : MODELS.gemini();
+    const started = Date.now();
+    const parts = req.parts.map((p) =>
+      p.type === "youtube"
+        ? { fileData: { fileUri: p.url, mimeType: "video/*" } }
+        : p.type === "image"
+          ? { inlineData: { mimeType: p.mediaType, data: p.base64 } }
+          : { text: p.text },
+    );
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: req.system }] },
+        contents: [{ role: "user", parts }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseJsonSchema: req.schema,
+          maxOutputTokens: req.maxTokens ?? 16000,
+          mediaResolution: req.escalate ? "MEDIA_RESOLUTION_MEDIUM" : "MEDIA_RESOLUTION_LOW",
+        },
+      }),
+      signal: AbortSignal.timeout(180_000),
+    });
+    if (!res.ok) {
+      req.tracker.add({ label: req.label, provider: "gemini", model, tokensIn: 0, tokensOut: 0, ms: Date.now() - started, ok: false });
+      throw new Error(`gemini API error ${res.status}`);
+    }
+    const json = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
+      usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+    };
+    req.tracker.add({
+      label: req.label,
+      provider: "gemini",
+      model,
+      tokensIn: json.usageMetadata?.promptTokenCount ?? 0,
+      tokensOut: (json.usageMetadata?.candidatesTokenCount ?? 0) + (json.usageMetadata?.thoughtsTokenCount ?? 0),
+      ms: Date.now() - started,
+      ok: true,
+    });
+    const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+    if (!text) throw new Error(`gemini returned no content (${json.candidates?.[0]?.finishReason ?? "unknown"})`);
+    return parseJson<T>(text);
+  },
+};
+
+const PROVIDERS: Record<TextProviderName, AIProvider> = {
+  anthropic: claudeProvider,
+  openai: openAICompatible("openai"),
+  openrouter: openAICompatible("openrouter"),
+};
+
+export function textProvider(): AIProvider {
+  const name = textProviderName();
+  if (!name) throw new AIUnavailableError();
+  return PROVIDERS[name];
+}
+
+/** Runs on the primary provider; on an outage (not a refusal) retries once on the fallback provider. */
+export async function withFallback<T>(fn: (p: AIProvider) => Promise<T>): Promise<T> {
+  const primaryName = textProviderName();
+  if (!primaryName) throw new AIUnavailableError();
+  try {
+    return await fn(PROVIDERS[primaryName]);
+  } catch (e) {
+    if (e instanceof AIRefusalError || e instanceof SyntaxError) throw e;
+    const fb = fallbackProviderName(primaryName);
+    if (!fb) throw e;
+    console.error(`ai: ${primaryName} failed (${e instanceof Error ? e.message.slice(0, 80) : "error"}); falling back to ${fb}`);
+    return fn(PROVIDERS[fb]);
+  }
+}

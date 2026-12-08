@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "_note": "Base units: ml for volume, g for mass. Indian kitchen measures vary by household; 'range' gives the realistic spread and the UI shows it when a katori/glass is converted.",
+  "units": {
+    "tsp":   { "kind": "volume", "toBase": 4.93, "aliases": ["tsp", "teaspoon", "teaspoons", "t", "chhota chammach", "chota chammach", "chhoti chammach", "छोटा चम्मच"] },
+    "tbsp":  { "kind": "volume", "toBase": 14.79, "aliases": ["tbsp", "tablespoon", "tablespoons", "tbs", "T", "bada chammach", "bara chammach", "badi chammach", "बड़ा चम्मच"] },
+    "chammach": { "kind": "volume", "toBase": 10, "range": [5, 15], "indian": true, "aliases": ["chammach", "chamach", "spoon", "spoons", "chamcha", "चम्मच"], "note": "An everyday 'spoon' sits between a teaspoon and a tablespoon." },
+    "cup":   { "kind": "volume", "toBase": 240, "aliases": ["cup", "cups", "c", "kap", "कप"] },
+    "katori": { "kind": "volume", "toBase": 150, "range": [100, 200], "indian": true, "aliases": ["katori", "katoris", "bowl", "vati", "wati", "कटोरी"] },
+    "glass": { "kind": "volume", "toBase": 250, "range": [200, 300], "indian": true, "aliases": ["glass", "glasses", "gilaas", "गिलास"] },
+    "ml":    { "kind": "volume", "toBase": 1, "aliases": ["ml", "milliliter", "millilitre", "milliliters", "millilitres", "mL"] },
+    "l":     { "kind": "volume", "toBase": 1000, "aliases": ["l", "liter", "litre", "liters", "litres", "ltr"] },
+    "floz":  { "kind": "volume", "toBase": 29.57, "aliases": ["fl oz", "floz", "fluid ounce", "fluid ounces"] },
+    "g":     { "kind": "mass", "toBase": 1, "aliases": ["g", "gm", "gms", "gram", "grams", "gramme", "grammes", "ग्राम"] },
+    "kg":    { "kind": "mass", "toBase": 1000, "aliases": ["kg", "kilo", "kilogram", "kilograms", "kgs", "किलो"] },
+    "oz":    { "kind": "mass", "toBase": 28.35, "aliases": ["oz", "ounce", "ounces"] },
+    "lb":    { "kind": "mass", "toBase": 453.6, "aliases": ["lb", "lbs", "pound", "pounds"] },
+    "paav":  { "kind": "mass", "toBase": 250, "indian": true, "aliases": ["paav", "pav", "pao", "paw", "पाव"], "note": "A quarter kilo, as at the sabzi market." },
+    "piece": { "kind": "count", "toBase": 1, "aliases": ["piece", "pieces", "pc", "pcs", "nos", "no", "whole", "number", "nag"] },
+    "clove": { "kind": "count", "toBase": 1, "aliases": ["clove", "cloves", "kali", "kaliyan", "pod", "pods"] },
+    "inch":  { "kind": "count", "toBase": 1, "aliases": ["inch", "inches", "\"", "inch piece"] },
+    "sprig": { "kind": "count", "toBase": 1, "aliases": ["sprig", "sprigs", "stalk", "stalks"] },
+    "leaf":  { "kind": "count", "toBase": 1, "aliases": ["leaf", "leaves", "patta", "patte"] },
+    "whistle": { "kind": "count", "toBase": 1, "aliases": ["whistle", "whistles", "seeti", "siti", "सीटी"] }
+  }
+}

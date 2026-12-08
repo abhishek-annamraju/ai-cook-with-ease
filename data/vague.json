@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "_note": "Indian 'by eye' measures. typical = a sensible starting point shown as ESTIMATED; without_quantity = we show the words, never a number.",
+  "entries": [
+    { "key": "pinch",    "phrases": ["chutki", "chutki bhar", "ek chutki", "a pinch", "pinch", "चुटकी"], "typical": { "qty": 0.0625, "unit": "tsp" }, "meaning": "as much as fits between thumb and finger" },
+    { "key": "dash",     "phrases": ["a dash", "dash", "few drops", "kuch boondein"], "typical": { "qty": 0.125, "unit": "tsp" }, "meaning": "a quick shake or a few drops" },
+    { "key": "handful",  "phrases": ["ek mutthi", "mutthi bhar", "mutthi", "a handful", "handful", "मुट्ठी"], "typical": { "qty": 0.5, "unit": "cup" }, "meaning": "one loose fistful" },
+    { "key": "splash",   "phrases": ["a splash", "splash", "chhapaka"], "typical": { "qty": 1, "unit": "tbsp" }, "meaning": "a quick pour" },
+    { "key": "to_taste", "phrases": ["andaaz se", "andaz se", "andaze se", "swaad anusaar", "swad anusar", "swaadanusaar", "to taste", "as per taste", "स्वादानुसार", "अंदाज़ से"], "without_quantity": true, "meaning": "add a little, taste, then add more" },
+    { "key": "as_needed","phrases": ["as needed", "as required", "zarurat anusaar", "jitna chahiye", "for frying", "for deep frying", "talne ke liye"], "without_quantity": true, "meaning": "use what the pan needs" },
+    { "key": "little",   "phrases": ["thoda sa", "thoda", "a little", "little", "some", "thodi si", "थोड़ा"], "without_quantity": true, "meaning": "a small amount" },
+    { "key": "few",      "phrases": ["a few", "few", "kuch", "2-3 pieces"], "without_quantity": true, "meaning": "two or three" }
+  ]
+}
