@@ -60,7 +60,8 @@ export function buildRecipe(x: ExtractOutput, meta: BuildMeta): Recipe {
       aiSource,
       aiRange,
     });
-    if (n.gap && !raw.optional) gaps.push(n.gap);
+    const mentioned = (x.unknowns ?? []).some((u) => [name, raw.nameEn].some((nm) => nm && u.toLowerCase().includes(nm.toLowerCase())));
+    if (n.gap && !raw.optional && !mentioned) gaps.push(n.gap);
     const ing: Ingredient = {
       id: `i${i + 1}`,
       name,

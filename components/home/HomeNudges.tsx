@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useHydrated } from "@/lib/client/useHydrated";
 import { useLibrary, streak } from "@/lib/client/library";
 import { usePrefs } from "@/lib/client/prefs";
 import { mealFor, pickForMeal, upcomingFestival, weatherNudge } from "@/lib/nudges";
@@ -14,9 +15,9 @@ const GREET: Record<string, { en: string; hinglish: string }> = {
 };
 
 export function HomeGreeting() {
-  const [hour, setHour] = useState<number | null>(null);
+  const hydrated = useHydrated();
+  const hour = hydrated ? new Date().getHours() : null;
   const language = usePrefs((s) => s.language);
-  useEffect(() => setHour(new Date().getHours()), []);
   const meal = mealFor(hour ?? 12);
   const g = GREET[meal];
   return (
@@ -31,13 +32,13 @@ export function HomeNudges() {
   const items = useLibrary((s) => s.items);
   const cookDays = useLibrary((s) => s.cookDays);
   const region = usePrefs((s) => s.region);
-  const [now, setNow] = useState<Date | null>(null);
+  const hydrated = useHydrated();
   const [weather, setWeather] = useState<ReturnType<typeof weatherNudge> | null>(null);
   const [wxState, setWxState] = useState<"idle" | "loading" | "denied">("idle");
-  useEffect(() => setNow(new Date()), []);
 
   const all = useMemo(() => Object.values(items).sort((a, b) => (b.lastCookedAt ?? b.savedAt).localeCompare(a.lastCookedAt ?? a.savedAt)), [items]);
-  if (!now) return null;
+  if (!hydrated) return null;
+  const now = new Date();
   const fest = upcomingFestival(now, 21, region);
   const meal = mealFor(now.getHours());
   const picks = pickForMeal(all.filter((x) => x.saved).map((x) => ({ ...x.recipe, title: x.customName ?? x.recipe.title })), meal);
