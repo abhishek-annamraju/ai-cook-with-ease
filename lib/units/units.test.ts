@@ -115,3 +115,18 @@ describe("regressions", () => {
     expect(n.unit).toBeNull();
   });
 });
+
+describe("splitQtyUnit (model packed the unit into the quantity)", () => {
+  it.each([
+    ["2 bade chammach", null, 2, "tbsp"],
+    ["1 chhota chammach", null, 1, "tsp"],
+    ["ek katori", "katori", 1, "katori"],
+    ["ek cup paani", "cup", 1, "cup"],
+    ["3 tamatar ki", null, 3, "piece"],
+    ["1", "medium", 1, "piece"],
+  ] as const)("%s | %s", (q, u, qty, unit) => {
+    const n = normaliseQuantity({ qtyRaw: q, unitRaw: u, name: "x", aiSource: "creator_said" });
+    expect(n.qty).toBe(qty);
+    expect(n.unit).toBe(unit);
+  });
+});

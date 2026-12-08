@@ -20,7 +20,7 @@ import type { Creator, Recipe, StreamEvent } from "@/lib/types";
 
 export type ExtractInput =
   | { kind: "url"; url: string; retry?: boolean }
-  | { kind: "text"; text: string; sourceUrl?: string | null; creatorName?: string | null; ownRecipe?: boolean }
+  | { kind: "text"; text: string; sourceUrl?: string | null; creatorName?: string | null; ownRecipe?: boolean; retry?: boolean }
   | { kind: "image"; base64: string; mediaType: string; sourceUrl?: string | null; creatorName?: string | null; ownRecipe?: boolean };
 
 class Stop extends Error {
@@ -256,7 +256,7 @@ async function* fromText(input: Extract<ExtractInput, { kind: "text" }>, started
   const { creator, sourceUrl } = pastedCreator(input.sourceUrl, input.creatorName, input.ownRecipe);
   const link = sourceUrl.startsWith("http") ? classifyLink(sourceUrl) : null;
   const id = `t_${hash(redactPII(text))}`;
-  const cached = await getRecipe(id);
+  const cached = input.retry ? null : await getRecipe(id);
   if (cached) {
     yield { type: "done", recipe: cached, cached: true, lowConfidence: cached.extraction.overallConfidence < confidenceThreshold() };
     return;

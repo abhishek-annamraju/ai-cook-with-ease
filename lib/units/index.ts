@@ -89,8 +89,13 @@ export function resolveUnit(raw: string | null | undefined): string | null {
   const r = raw.trim();
   if (r === "T") return "tbsp";
   if (r === "t") return "tsp";
-  const s = normaliseDigits(r.toLowerCase()).replace(/[.\s]+$/, "");
+  const s = normaliseDigits(r.toLowerCase())
+    .replace(/[.\s]+$/, "")
+    // "bade/badi chammach" → "bada chammach", "chhote/choti" → "chhota"
+    .replace(/^(bad[aei]|bar[aei])\s+/, "bada ")
+    .replace(/^(chh?ot[aei])\s+/, "chhota ");
   if (ALIAS_INDEX.has(s)) return ALIAS_INDEX.get(s)!;
+  if (/^(small|medium|large|big|bada|chhota|whole)$/.test(s)) return "piece"; // "1 medium onion"
   const singular = s.replace(/(es|s)$/, "");
   if (ALIAS_INDEX.has(singular)) return ALIAS_INDEX.get(singular)!;
   return null;
@@ -163,7 +168,8 @@ export function normaliseQuantity(input: {
   aiSource: QtySource;
   aiRange?: [number, number] | null;
 }): Normalised {
-  const { qtyRaw, unitRaw, name, aiSource } = input;
+  const { qtyRaw, unitRaw } = splitQtyUnit(input.qtyRaw, input.unitRaw);
+  const { name, aiSource } = input;
   const combined = [qtyRaw, unitRaw].filter(Boolean).join(" ").trim();
   const base: Normalised = { qty: null, unit: null, qtyRange: null, grams: null, source: aiSource, note: null, gap: null };
 
@@ -215,6 +221,37 @@ export function normaliseQuantity(input: {
     note,
     gap: null,
   };
+}
+
+/**
+ * Models often pack the unit (and even the ingredient) into the quantity: "2 bade chammach", "ek cup paani".
+ * Split the leading number off and treat what follows as the unit when we recognise it.
+ */
+export function splitQtyUnit(qtyRaw?: string | null, unitRaw?: string | null): { qtyRaw: string | null; unitRaw: string | null } {
+  let q = qtyRaw?.trim() || null;
+  let u = unitRaw?.trim() || null;
+  if (!q) return { qtyRaw: q, unitRaw: u };
+  if (u && q.toLowerCase() !== u.toLowerCase() && q.toLowerCase().includes(u.toLowerCase())) {
+    q = q.replace(new RegExp(u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), " ").replace(/\s+/g, " ").trim() || q;
+  }
+  if (parseQuantity(q).value != null || matchVague(q)) return { qtyRaw: q, unitRaw: u };
+  const words = q.split(/\s+/);
+  for (let k = words.length - 1; k >= 1; k--) {
+    const head = words.slice(0, k).join(" ");
+    if (parseQuantity(head).value == null) continue;
+    const rest = words.slice(k);
+    if (!u) {
+      for (let j = rest.length; j >= 1; j--) {
+        const cand = rest.slice(0, j).join(" ");
+        if (resolveUnit(cand)) {
+          u = cand;
+          break;
+        }
+      }
+    }
+    return { qtyRaw: head, unitRaw: u };
+  }
+  return { qtyRaw: q, unitRaw: u };
 }
 
 /** Nice fractions for display: 0.5 → "½", 1.25 → "1¼", 0.3333 → "⅓". */
