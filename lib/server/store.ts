@@ -154,11 +154,16 @@ export async function addTakedown(url: string, contact: string, reason: string |
   );
 }
 
-export async function hideRecipe(key: string) {
+export async function hideRecipe(key: string, sourceUrl = "") {
   mem.hidden.add(key);
   await db(
     async () => {
-      await getPool().query("update gk_recipes set hidden = true where key = $1", [key]);
+      // Upsert so a takedown also blocks links nobody has imported yet.
+      await getPool().query(
+        `insert into gk_recipes (key, recipe, source_url, hidden) values ($1, '{}'::jsonb, $2, true)
+         on conflict (key) do update set hidden = true`,
+        [key, sourceUrl],
+      );
     },
     () => undefined,
   );

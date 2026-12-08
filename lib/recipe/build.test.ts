@@ -61,3 +61,13 @@ describe("numbersPreserved", () => {
     expect(numbersPreserved("Stir well", "Keep stirring for 2 minutes")).toBe(false);
   });
 });
+
+describe("glossary lookup", () => {
+  it("trusts the creator's word over the model's English", () => {
+    const x = { ...DAL_EXTRACT, ingredients: DAL_EXTRACT.ingredients.map((i) => (i.name === "ghee" ? { ...i, nameEn: "butter" } : i)) };
+    const r = buildRecipe(x, { id: "g", sourceUrl: "u", platform: "text", creator: { name: "c" }, inputKind: "text" });
+    const ghee = r.ingredients.find((i) => i.name === "ghee")!;
+    expect(ghee.canonical).toBe("ghee");
+    expect(ghee.nameHi).toBe("घी");
+  });
+});

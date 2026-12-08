@@ -37,6 +37,14 @@ function spend() {
 }
 const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 
+/** The cache key a link maps to (used by takedowns too). Null for links we don't handle. */
+export function recipeKeyForUrl(raw: string): string | null {
+  const link = classifyLink(raw);
+  if (link.kind === "youtube") return `yt_${link.videoId}`;
+  if (link.kind === "web") return `w_${hash(link.url.replace(/[#?].*$/, ""))}`;
+  return null;
+}
+
 /** Runs the whole extraction and yields friendly progress lines in Dadi's voice. */
 export async function* extractRecipe(input: ExtractInput, opts: { allowCostlyWork?: () => boolean } = {}): AsyncGenerator<StreamEvent> {
   const started = Date.now();

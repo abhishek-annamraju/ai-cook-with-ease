@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useHydrated } from "@/lib/client/useHydrated";
 import clsx from "clsx";
 import { useLibrary } from "@/lib/client/library";

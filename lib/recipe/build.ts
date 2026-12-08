@@ -47,7 +47,8 @@ export function buildRecipe(x: ExtractOutput, meta: BuildMeta): Recipe {
     if (!name) continue;
     const k = key(name);
     if (seen.has(k)) continue;
-    const g = findGlossary(raw.nameEn) ?? findGlossary(name);
+    // The creator's own word wins: models sometimes 'translate' ghee as butter.
+    const g = findGlossary(name) ?? findGlossary(raw.nameEn);
     const aiSource = src(raw.source);
     const aiRange: [number, number] | null =
       aiSource === "ai_estimated" && num(raw.estimateLow) != null && num(raw.estimateHigh) != null && raw.estimateHigh! >= raw.estimateLow!
