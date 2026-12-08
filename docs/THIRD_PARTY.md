@@ -1,13 +1,13 @@
 # Third-party code, data and ideas
 
 No files were copied from any of the four reference repos in v0.1. Where the brief lists them, we
-re-implemented the *described logic* in TypeScript from scratch. Each idea is credited here.
+re-implemented the *logic as described in the brief* in TypeScript from scratch. Each idea is credited here.
 
 | Source | Licence | What we used | Where |
 |---|---|---|---|
 | Reel2Recipe (Stinocon) | MIT | Ideas: AI reports qty/unit *as said*, code converts with fixed tables; per-quantity source tags; a "by eye" vague-measure table; gaps declared not filled; translation as a separate number-free call with a pinned glossary; untrusted text in delimiters | `lib/units/`, `data/vague.json`, `data/ingredients_glossary.json`, `lib/safety.ts` |
 | social-recipes-kit (Latintzar) | MIT | Ideas: per-ingredient `confidence` + `evidence` + `unknowns` list; `canonical` single-noun names | `lib/types.ts`, `lib/ai/prompts/` |
-| Rasoi (aicodedecode) | MIT | Ideas: Hinglish voice words (agla, peeche, dobara, timer shuru, ruko) and quantity words (aadha, dedh, dhai, paav); `hi-IN`/`en-IN` speechSynthesis; wake-lock re-request on `visibilitychange`; lazy `youtube-nocookie.com` embed; tag-contradiction rule (no "vegan" with ghee). The 302-recipe library is **not yet imported** (repo was not reachable from the build session) — see DECISIONS.md | `lib/voice.ts`, `lib/units/`, `components/recipe/VideoEmbed.tsx`, `lib/recipe/tags.ts` |
+| Rasoi (aicodedecode) | MIT | Ideas: Hinglish voice words (agla, peeche, dobara, timer shuru, ruko) and quantity words (aadha, dedh, dhai, paav); `hi-IN`/`en-IN` speechSynthesis; wake-lock re-request on `visibilitychange`; lazy `youtube-nocookie.com` embed; tag-contradiction rule (no "vegan" with ghee). The 302-recipe library is **not yet imported** (repo was not reachable from the build session) — see DECISIONS.md | `lib/voice.ts`, `lib/units/`, `components/recipe/VideoEmbed.tsx`, `lib/recipe/diet.ts` |
 | ReelMeal (meni555) | AGPL-3.0 | **Ideas only, no code**: friendly progress stages; steps before ingredients in the schema; JSON-LD `Recipe` parsing for blogs; no-AI fallback for "200 g flour" lines; SSRF guard | `lib/extract/`, `lib/server/fetch-guard.ts` |
 
 Data sources: densities in `data/densities.json` cite USDA FoodData Central household measures per entry.

@@ -1,0 +1,78 @@
+# Grandma's Kitchen 🍲
+
+Paste a recipe video link. Get a recipe you can actually cook from, with Dadi beside you.
+
+Grandma's Kitchen turns a YouTube cooking video (or pasted text, a blog link, or a photo of a recipe) into step-by-step cooking notes. Every quantity says where it came from. Cook mode reads each step aloud and listens for Hinglish commands ("agla", "dobara", "kitna jeera?").
+
+**v0.1**, built for the Circle Health take-home (Senior PM – Agentic Care).
+
+## What works in v0.1
+
+| | |
+|---|---|
+| **Import** | YouTube links (incl. Shorts): captions + description first, video understanding with Gemini when a key is set. Also blog links (JSON-LD), pasted text, and photos/screenshots. PWA share target, so you can share from the YouTube app. |
+| **Honest recipe card** | Each quantity is marked *creator said* ✓, *by eye* ≈, *estimate* ≈ or *not stated* ?, with shape + colour + text. "Show me where" jumps the video to the moment. Gaps are listed, never filled in. Non-cooking videos are refused. No creator, no recipe. |
+| **Numbers by code, not AI** | The AI writes down words exactly as said ("dedh katori"). `lib/units` turns them into numbers, scales servings, converts katori/cup/grams (only with a cited density) and shows both °C/°F. |
+| **Personal versions** | Less oil, healthier, less spicy, vrat, Jain, no onion-garlic, restaurant-style, ghar-ka, "abroad" swaps, returned as a diff over the original. |
+| **Cook mode** | One step per screen with big text and huge tap zones. Read-aloud with captions, hands-free voice commands, several adjustable timers, whistle counter, screen kept on, auto-resume plus a "welcome back" recap, tadka order card, animated doneness cues, Ask Dadi, 🆘 rescue. |
+| **Cook for my cook** | A no-login `/helper/:id` page in Hindi or English, with picture ingredients and each step read aloud. Numbers are masked during translation so they can't change. |
+| **My recipes** | On-device library: search in any spelling/language, "what can I cook with what I have", ratings, notes, cooked-it streak. |
+| **Ops** | Per-recipe AI cost tracking + `/admin/costs`, rate limits + daily quota, creator `/takedown`, privacy/terms, secrets pre-commit hook. |
+
+## Run it
+
+```bash
+npm install
+```
+
+```bash
+cp .env.local.example .env.local   # add at least one AI key (see below)
+```
+
+```bash
+npm run dev
+```
+
+Keys (env vars only, never commit them):
+
+| Variable | Needed for |
+|---|---|
+| `ANTHROPIC_API_KEY` and/or `OPENAI_API_KEY` | Text work: extraction from captions/text/photos, Dadi, modifiers, translation. Either one works; the other is used as a fallback. |
+| `GEMINI_API_KEY` | Optional. Watches the video itself (frames + audio). Without it, YouTube imports use captions + description only and say so. |
+| `OPENROUTER_API_KEY` | Planned for the final deployment (adapter in place, set `AI_TEXT_PROVIDER=openrouter`). |
+| `DATABASE_URL` | Optional Postgres (Neon). Without it, a per-instance in-memory cache is used. |
+| `ADMIN_PASSKEY` | `/admin/costs` and the eval runner. |
+
+Model names also come from env (`CLAUDE_MODEL`, `OPENAI_MODEL`, …). See `.env.local.example`.
+
+## Checks
+
+```bash
+npm run lint && npm run typecheck && npm test
+```
+
+```bash
+EVAL_BASE_URL=http://localhost:3000 ADMIN_PASSKEY=… npm run eval
+```
+
+The pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) blocks anything that looks like a key (`sk-…`, `AIza…`, private keys, `.env` files).
+
+## Docs
+
+- [`docs/WRITEUP.md`](docs/WRITEUP.md): one-page write-up
+- [`docs/BUILD_LOG.md`](docs/BUILD_LOG.md): how it was built, AI moments
+- [`docs/DECISIONS.md`](docs/DECISIONS.md) · [`docs/NOT_BUILT.md`](docs/NOT_BUILT.md) · [`docs/RISKS.md`](docs/RISKS.md) · [`docs/COST.md`](docs/COST.md) · [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md)
+- [`eval/results.md`](eval/results.md): accuracy scores
+
+## Layout
+
+```
+app/            routes (App Router) + API routes
+components/     UI (recipe card, cook mode, helper, library, settings)
+lib/ai/         provider adapter (Claude / OpenAI / Gemini / OpenRouter), versioned prompts, cost tracking
+lib/extract/    import pipeline (YouTube, web, text, photo)
+lib/recipe/     build recipe from AI output, diet, confidence, modifiers
+lib/units/      quantity parsing + conversion (all numbers live here)
+data/           units, densities (USDA-cited), vague measures, glossary, swaps, festivals
+eval/           eval cases, scorer, runner, results
+```

@@ -1,6 +1,6 @@
 /**
  * Voice commands for messy hands. English, Hinglish and Devanagari. Pure function — easy to test.
- * Words adapted from the Rasoi project's Hinglish command set (MIT): agla, peeche, dobara, timer shuru, ruko.
+ * Idea credited to the Rasoi project (MIT) as described in our brief — no code copied; see docs/THIRD_PARTY.md.
  */
 import { parseQuantity } from "@/lib/units";
 

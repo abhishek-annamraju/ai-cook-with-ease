@@ -175,6 +175,9 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
           ))}
           {recipe.allergens.length > 0 && <span className="chip !border-chilli">⚠️ contains {recipe.allergens.join(", ")}</span>}
         </div>
+        {(recipe.dietTags.length > 0 || recipe.allergens.length > 0) && (
+          <p className="text-xs text-muted">Diet and allergen labels are worked out from the ingredient list — not medical advice. Check if you have an allergy.</p>
+        )}
       </header>
 
       {/* ---------- honesty ---------- */}

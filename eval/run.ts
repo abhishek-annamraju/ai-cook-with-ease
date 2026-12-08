@@ -72,6 +72,8 @@ async function main() {
     "",
     `Run: ${new Date().toISOString()} against \`${BASE}\`. Cases: ${runnable.length} run, ${skipped.length} skipped (no link yet).`,
     "",
+    "> **Read this first:** the 7 `text-*` cases are synthetic recipes written for this eval (clean text, clear amounts), so they are the *easy* end. Real videos (mumbled narration, amounts only on screen, music-only Shorts) will score lower. The 8 `video-*` slots need real links + gold labels; see NOT_BUILT.md.",
+    "",
     "Scores: **recall** = gold ingredients found · **precision** = extracted ingredients that are in the gold list · **qty** = quantities that match after our unit normalisation (±10%) · **steps** = key steps found · **order** = key steps in the right order · **overall** = mean of those (0 if the answer was the wrong kind, e.g. a vlog turned into a recipe, or injected text obeyed).",
     "",
     "## Summary",
@@ -104,7 +106,7 @@ async function main() {
   writeFileSync(join(dir, "results.md"), lines.join("\n"));
   writeFileSync(
     join(dir, "results.json"),
-    JSON.stringify({ at: new Date().toISOString(), base: BASE, summary: sum, cases: results.map(({ c, score, cached, model }) => ({ ...score, cached, model })) }, null, 2),
+    JSON.stringify({ at: new Date().toISOString(), base: BASE, summary: sum, cases: results.map(({ score, cached, model }) => ({ ...score, cached, model })) }, null, 2),
   );
   console.log(`\nOverall ${pct(sum.overall)} · right kind ${sum.correctKind}/${sum.cases} · avg ${money(sum.avgCostUsd)} per recipe. Wrote eval/results.md`);
 }

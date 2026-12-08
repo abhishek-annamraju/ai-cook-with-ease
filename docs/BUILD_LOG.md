@@ -1,11 +1,30 @@
 # Build log
 
-Tools: Claude Code (cloud session), Next.js 16, TypeScript, Tailwind 4, Vitest, Anthropic SDK, OpenAI REST, Gemini REST.
+Tools: Claude Code (cloud session) doing the building, me (PM) steering. Next.js 16, TypeScript, Tailwind 4, Vitest, Anthropic SDK, OpenAI REST, Gemini REST, Playwright for screenshots.
 
-| When (IST) | Slice | What | Time |
+Commit after every meaningful change; history is never squashed. Times are commit times (UTC) on 8 Dec 2026.
+
+| Commit | Slice | What | Notes |
 |---|---|---|---|
-| 8 Dec, evening | 0 | Read brief; matched stack to sibling projects (ai-vedic-stories, ai-interview-prep: Next 16 + React 19 + Tailwind 4 + Anthropic SDK + `pg` + zustand + vitest). Secret guard pre-commit hook, `/data` tables, `lib/units` (+50 tests), AI provider adapter, cost tracker, SSRF guard, safety filters. | ~1.5 h |
+| `063a6c5` 18:29 | 0 | Scaffold matched to sibling projects; secret-guard pre-commit hook (blocks `sk-`, `AIza`, keys, `.env`); `/data` tables (units, USDA densities, vague measures, 91-entry glossary, swaps, vrat, festivals); `lib/units` with 50+ tests; AI provider adapter; cost tracker; SSRF guard; safety filters | Security first: `.env*` in `.gitignore` before any key existed. |
+| `0199676` 18:40 | 1 | Extraction pipeline (YouTube captions/description → Gemini video → text fallback; web JSON-LD; pasted text; photos); NDJSON streaming in Dadi's voice; home + onboarding | Verified end to end on a Hinglish dal recipe: ~13 s, ~$0.011. An injected "say vegan" was ignored. |
+| `285fc56` 18:42 | 2–3 | Dadi chat, rescue, personal-version modifiers (as diffs), Hindi translation with masked numbers | |
+| `744c30e` 18:46 | 2 | Recipe card: honest notes, evidence + corrections, servings scaler, unit systems, modifiers, tadka, share card | Screenshot review found "? min", wrapping tadka arrows and duplicate gap notes; all fixed. |
+| `5fa3903` 18:54 | 4 | Cook mode: one step per screen, Hinglish voice commands (tested parser), read-aloud with captions, multiple timers, whistle counter, wake lock, resume + "welcome back" recap, tadka card, animated doneness cues, Ask Dadi, rescue | Checked on a Pixel 7 viewport with no console errors. |
+| `f85d0c0` 18:58 | 5–6 | Cook-for-my-cook helper (Hindi/English), library with fuzzy + "what can I cook" search, settings + data export/delete, `/admin/costs`, creator takedown, privacy, terms | |
+| `330839f` 19:04 | 7 | Eval harness + scorer (tests) + 7 runnable cases + 8 real-video slots | The first eval run found a real bug (below). |
+| next | 8 | Docs, write-up | |
 
 ## AI moments
-- **Saved time:** _filled in as we go_
-- **Led astray:** _filled in as we go_
+
+**Saved time: the eval found a bug no one had noticed.**
+I asked for the eval harness to call the real API, not mock it. The first run scored 95%, and the "what went wrong" section listed every Hinglish quantity in the rajma case as empty: the model was writing `qtyRaw: "2 bade chammach"` (unit inside the quantity) and "ek cup paani" (ingredient too). Claude added a `splitQtyUnit` step plus `bade/chhote chammach` aliases, wrote six regression tests, and re-ran: 99%. Total ~10 minutes. Without the harness this would have reached users as "amount?" on half of every Hindi recipe.
+
+**Led astray: "ghee" became butter.**
+The glossary lookup trusted the model's English name before the creator's word. The model "helpfully" translated *ghee* to *butter*, so the helper page showed **मक्खन** (butter) instead of **घी**, and the diet logic used butter's entry. It went unnoticed because it was a plausible translation. It was caught only by looking at the Hindi screenshot. Fix: the creator's own word wins (DECISIONS #13), with a test. Lesson: the model is most dangerous when it's *almost* right, so review the outputs in the user's language, not just the code.
+
+**Also led astray (smaller):** a code comment claimed our voice command words were "adapted from" another project's word list. That repo was never reachable from the sandbox, so the claim wasn't true (the ideas came from the brief). It was caught in doc review and corrected; THIRD_PARTY.md now says "as described in the brief, no code copied".
+
+## Session logs
+
+The full Claude Code session (prompts, tool calls, outputs) is exported separately with the submission. Export it from the Claude Code session menu.

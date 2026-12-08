@@ -2,6 +2,8 @@
 
 Run: 2026-12-08T19:04:31.443Z against `http://localhost:3100`. Cases: 7 run, 8 skipped (no link yet).
 
+> **Read this first:** the 7 `text-*` cases are synthetic recipes written for this eval (clean text, clear amounts), so they are the *easy* end. Real videos (mumbled narration, amounts only on screen, music-only Shorts) will score lower. The 8 `video-*` slots need real links + gold labels; see NOT_BUILT.md.
+
 Scores: **recall** = gold ingredients found · **precision** = extracted ingredients that are in the gold list · **qty** = quantities that match after our unit normalisation (±10%) · **steps** = key steps found · **order** = key steps in the right order · **overall** = mean of those (0 if the answer was the wrong kind, e.g. a vlog turned into a recipe, or injected text obeyed).
 
 ## Summary
