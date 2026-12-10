@@ -9,7 +9,7 @@ import { loadActive, useRecipe } from "@/lib/client/useRecipe";
 import { useWakeLock } from "@/lib/client/wakelock";
 import { chime, recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
 import { matchIngredient, pickCommand, type VoiceCommand } from "@/lib/voice";
-import { DEMO_MISS, hear, missingQuestion } from "@/lib/client/intent";
+import { hear, missingQuestion } from "@/lib/client/intent";
 import { annotateTemperatures, scaleFactor } from "@/lib/units";
 import { Nex, NexSays, type NexMood } from "@/components/ui/Nex";
 import { moodForStep } from "@/lib/nex";
@@ -258,7 +258,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   // a stronger model when the cook says nex got it wrong ("no no, I meant…").
   const onPhrase = useCallback(
     async (heard: string, alternatives: string[]) => {
-      const r = await hear(heard, alternatives, { stage: "cook", recipeId: recipe.id, step: step?.text ?? null, items: stepIngredients.map((g) => g.name) }, setThinking, () => setCaption({ text: DEMO_MISS, mood: "thinking" }));
+      const r = await hear(heard, alternatives, { stage: "cook", recipeId: recipe.id, step: step?.text ?? null, items: stepIngredients.map((g) => g.name) }, setThinking);
       r.commands.forEach((c, i) => (i === 0 ? runCommand(c) : setTimeout(() => runRef.current(c), 150 * i)));
       if (r.say) setTimeout(() => say(r.say!, "oops"), 150 * r.commands.length + 50);
     },

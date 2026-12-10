@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { usePrefs } from "@/lib/client/prefs";
 import { recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
 import { pickCommand, type VoiceCommand } from "@/lib/voice";
-import { DEMO_MISS, escalate, handOver, hear, missingQuestion, takeHandOver, type HearResult } from "@/lib/client/intent";
+import { escalate, handOver, hear, missingQuestion, takeHandOver, type HearResult } from "@/lib/client/intent";
 import { askNex } from "@/components/cook/NexChat";
 import type { Recipe } from "@/lib/types";
 import { NexSays } from "@/components/ui/Nex";
@@ -183,7 +183,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     onPhrase: async (heard, alternatives) => {
       // The orchestrator decides: on-device match (free), Claude Haiku for what it can't place, a stronger model to
       // fix a mistake ("no no, I meant…"), or ignore.
-      apply(await hear(heard, alternatives, ctx(), setThinking, () => setLastSaid(DEMO_MISS)), { text: heard, alternatives });
+      apply(await hear(heard, alternatives, ctx(), setThinking), { text: heard, alternatives });
     },
   });
   const ctx = () => ({ stage: voice.stage, recipeId: voice.recipe?.id, items: voice.items });

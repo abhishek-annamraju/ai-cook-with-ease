@@ -10,7 +10,7 @@ Cook with nex turns a YouTube cooking video (or pasted text, a blog link, or a p
 
 ## Try it without any keys: `/demo`
 
-Open **`/demo`** to try the whole app with no AI calls and no keys. It pre-loads on your device:
+Open **`/demo`** to try the whole app without importing anything. Everything except voice understanding works with no AI calls; understanding what you *say* uses the cheap AI even in the demo (about $0.0001 a phrase, and only for phrases the on-device rules can't place). It pre-loads on your device:
 - 4 sample recipes, plus ratings, notes, a 3-day streak and one recipe left half-cooked.
 - Imports that play the real progress flow: a recipe video, an unclear video (low confidence) and a food vlog (refused).
 - Rule-based answers from Ask nex, Help! and "Make it my way".

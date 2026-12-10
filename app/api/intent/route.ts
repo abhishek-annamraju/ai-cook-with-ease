@@ -5,7 +5,6 @@ import {
 import { withTask } from "@/lib/ai/provider";
 import { CostTracker } from "@/lib/ai/cost";
 import { allow } from "@/lib/server/rate-limit";
-import { isDemoId } from "@/lib/demo";
 import { redactPII } from "@/lib/safety";
 
 export const runtime = "nodejs";
@@ -24,7 +23,6 @@ export async function POST(request: Request) {
   const recipeId = clip(body.recipeId, 80) || null;
   const fix = body.fix && typeof body.fix === "object" ? (body.fix as Record<string, unknown>) : null;
   if (!text || (!fix && text.split(/\s+/).length < 2)) return Response.json({ action: "none" });
-  if (isDemoId(recipeId)) return Response.json({ action: "none", demo: true }); // demo mode makes no AI calls
   if (!allow(request, "intent", 30)) return Response.json({ action: "none", limited: true }, { status: 429 });
 
   const ctx = [

@@ -2,7 +2,6 @@
 import { fromIntent, invertCommand, type VoiceCommand } from "@/lib/voice";
 import { routePhrase } from "@/lib/voiceRoute";
 import { lastSpoken } from "@/lib/client/speech";
-import { isDemoId } from "@/lib/demo";
 
 const recentAi: { text: string; at: number }[] = [];
 
@@ -30,10 +29,9 @@ export const missingQuestion = (name: string) =>
 
 /**
  * A rule matched but the screen couldn't act on it ("all dal ingredients" with no such item): ask the cheap AI
- * what was meant. Never in the demo, and within the same per-minute budget.
+ * what was meant, within the same per-minute budget.
  */
 export async function escalate(text: string, alternatives: string[], ctx: HearContext): Promise<VoiceCommand> {
-  if (isDemoId(ctx.recipeId)) return { type: "none" };
   const now = Date.now();
   while (recentAi.length && now - recentAi[0].at > 60_000) recentAi.shift();
   if (recentAi.length >= 8) return { type: "none" };
@@ -43,8 +41,6 @@ export async function escalate(text: string, alternatives: string[], ctx: HearCo
   return c;
 }
 
-/** Shown when the demo recipe hears something only the AI could place (the demo makes no AI calls). */
-export const DEMO_MISS = "In the demo, nex only knows set phrases (no AI). Try “no onion-garlic”, “serves 4” or “next”.";
 const SORRY_AGAIN = "Sorry about that! Undone. Could you say it again?";
 const SORRY_UNCLEAR = "Sorry, I didn't catch what you wanted. Could you say it another way?";
 
@@ -63,7 +59,6 @@ export async function hear(
   alternatives: string[],
   ctx: HearContext,
   onThinking?: (on: boolean) => void,
-  onDemoMiss?: () => void,
 ): Promise<HearResult> {
   const now = Date.now();
   while (recentAi.length && now - recentAi[0].at > 60_000) recentAi.shift();
@@ -79,8 +74,6 @@ export async function hear(
     const wrong = lastAction;
     lastAction = null; // a second "no" shouldn't undo twice
     const undo = invertCommand(wrong.command);
-    // Demo (no AI): undo what we can and ask again.
-    if (isDemoId(ctx.recipeId)) return undo ? { commands: [undo], say: SORRY_AGAIN } : { commands: [], say: SORRY_UNCLEAR };
     recentAi.push({ text, at: now });
     onThinking?.(true);
     try {
@@ -94,10 +87,6 @@ export async function hear(
     }
   }
 
-  if (isDemoId(ctx.recipeId)) {
-    onDemoMiss?.();
-    return { commands: [] };
-  }
   recentAi.push({ text, at: now });
   onThinking?.(true);
   try {
