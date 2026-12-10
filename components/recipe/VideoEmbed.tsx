@@ -1,5 +1,5 @@
 "use client";
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { youtubeEmbed, youtubeThumb } from "@/lib/youtube";
 
 export interface VideoHandle {
@@ -34,3 +34,12 @@ export const VideoEmbed = forwardRef<VideoHandle, { videoId: string; title: stri
     </div>
   );
 });
+
+/** The video, already playing from a given second (for "show me this moment"). */
+export function VideoAt({ videoId, title, start }: { videoId: string; title: string; start: number }) {
+  const ref = useRef<VideoHandle>(null);
+  useEffect(() => {
+    ref.current?.playAt(start);
+  }, [start]);
+  return <VideoEmbed ref={ref} videoId={videoId} title={title} />;
+}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { RecipeView } from "@/components/recipe/RecipeView";
+import { RecipeOverview } from "@/components/recipe/Overview";
 import { getRecipe } from "@/lib/server/store";
 
 export async function generateMetadata({ params }: PageProps<"/r/[id]">): Promise<Metadata> {
@@ -16,5 +16,5 @@ export async function generateMetadata({ params }: PageProps<"/r/[id]">): Promis
 export default async function RecipePage({ params }: PageProps<"/r/[id]">) {
   const { id } = await params;
   const recipe = await getRecipe(id).catch(() => null);
-  return <RecipeView id={id} initial={recipe} />;
+  return <RecipeOverview id={id} initial={recipe} />;
 }

@@ -16,12 +16,26 @@ export interface SavedRecipe {
   cookedPhoto?: string | null; // small data URL, stays on device
 }
 
+export type RecipeStage = "overview" | "ingredients" | "prep" | "cook";
+
 export interface CookProgress {
   stepIdx: number;
-  checked: string[]; // mise-en-place ingredient ids
+  checked: string[]; // gathered ingredient ids
   servings: number | null;
   updatedAt: number;
   modifiers: string[];
+  stage?: RecipeStage; // last stage the cook moved to (for "continue where you left off")
+  mult?: number; // ×½ / ×2 when the recipe doesn't say how many it serves
+  prepDone?: string[]; // ticked preparation tasks
+}
+
+/** Where "continue" should take the cook. */
+export function resumeHref(id: string, p: CookProgress | undefined): string {
+  if (!p) return `/r/${id}`;
+  if (p.stage === "cook" || p.stepIdx > 0) return `/r/${id}/cook`;
+  if (p.stage === "prep") return `/r/${id}/prep`;
+  if (p.stage === "ingredients") return `/r/${id}/ingredients`;
+  return `/r/${id}`;
 }
 
 interface LibraryState {

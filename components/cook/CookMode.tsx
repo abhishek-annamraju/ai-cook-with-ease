@@ -13,7 +13,8 @@ import { annotateTemperatures, scaleFactor } from "@/lib/units";
 import { Dadi, DadiSays, type DadiMood } from "@/components/ui/Dadi";
 import { Dialog } from "@/components/ui/Dialog";
 import { Qty, qtyText } from "@/components/recipe/Qty";
-import { VideoEmbed, type VideoHandle } from "@/components/recipe/VideoEmbed";
+import { VideoAt } from "@/components/recipe/VideoEmbed";
+import { StageNav } from "@/components/recipe/Stage";
 import { VisualCue } from "./VisualCue";
 import { fmt, remaining, useTimers, type KitchenTimer } from "./useTimers";
 import { askDadi, DadiChat, type ChatMsg } from "./DadiChat";
@@ -23,7 +24,7 @@ import type { Ingredient, Recipe } from "@/lib/types";
 const AWAY_RECAP_MS = 3 * 60_000; // came back after a phone call / doorbell
 const RESUME_RECAP_MS = 20 * 60_000; // opened the recipe again later
 
-export function CookMode({ id, initial }: { id: string; initial: Recipe | null }) {
+export function CookMode({ id, initial, autoStart = false }: { id: string; initial: Recipe | null; autoStart?: boolean }) {
   const hydrated = useHydrated();
   const { recipe: original, status } = useRecipe(id, initial);
   if (!hydrated || status === "loading") {
@@ -41,10 +42,10 @@ export function CookMode({ id, initial }: { id: string; initial: Recipe | null }
       </div>
     );
   }
-  return <CookSession id={id} original={original} />;
+  return <CookSession id={id} original={original} autoStart={autoStart} />;
 }
 
-function CookSession({ id, original }: { id: string; original: Recipe }) {
+function CookSession({ id, original, autoStart }: { id: string; original: Recipe; autoStart: boolean }) {
   const prefs = usePrefs();
   const progress = useLibrary((s) => s.progress[id]);
   const setProgress = useLibrary((s) => s.setProgress);
@@ -59,13 +60,14 @@ function CookSession({ id, original }: { id: string; original: Recipe }) {
   const ingredients = useMemo(() => recipe.ingredients.filter((i) => !i.removed), [recipe.ingredients]);
   const byId = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
   const servings = progress?.servings ?? original.servings ?? null;
-  const factor = original.servings && servings ? scaleFactor(original.servings, servings) : 1;
+  const factor = original.servings && servings ? scaleFactor(original.servings, servings) : (progress?.mult ?? 1);
 
   const [stepIdx, setStepIdx] = useState(() => Math.min(progress?.stepIdx ?? 0, steps.length));
-  const [started, setStarted] = useState(false);
   const [recap, setRecap] = useState<"resume" | "away" | null>(() =>
     progress && progress.stepIdx > 0 && Date.now() - progress.updatedAt > RESUME_RECAP_MS ? "resume" : null,
   );
+  // Coming straight from "Prepare" → start at once (the start card is only for first-time tips or a recap).
+  const [started, setStarted] = useState(() => autoStart && !recap && usePrefs.getState().cookCoachSeen);
   const [caption, setCaption] = useState<{ text: string; mood: DadiMood } | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [creatorWords, setCreatorWords] = useState(!prefs.simpleSteps);
@@ -233,9 +235,21 @@ function CookSession({ id, original }: { id: string; original: Recipe }) {
 
   useEffect(() => () => stopSpeaking(), []);
 
+  // Auto-start: read the first step aloud once the screen is up.
+  useEffect(() => {
+    if (!started || !autoStart) return;
+    const t = setTimeout(() => {
+      setProgress(id, { stage: "cook" });
+      say(stepSpeech(stepIdx));
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function begin() {
     setStarted(true);
     setRecap(null);
+    setProgress(id, { stage: "cook" });
     if (!prefs.cookCoachSeen) prefs.set({ cookCoachSeen: true });
     say(stepSpeech(stepIdx));
   }
@@ -323,7 +337,7 @@ function CookSession({ id, original }: { id: string; original: Recipe }) {
               <span aria-hidden>🔥</span> {step.flame} flame
             </p>
           )}
-          <h1 className="font-display font-bold leading-snug" style={{ fontSize: "clamp(1.5rem, 6vw, 2.4rem)" }} aria-live="polite">
+          <h1 className="font-display font-bold leading-snug tracking-tight" style={{ fontSize: "clamp(1.75rem, 4.6vw, 3.1rem)" }} aria-live="polite">
             {stepText}
           </h1>
           {step?.modifiedBy && <p className="text-sm font-semibold text-estimate">Changed for your “{active?.summary ?? step.modifiedBy}” version</p>}
@@ -480,20 +494,13 @@ function CookSession({ id, original }: { id: string; original: Recipe }) {
         </ul>
       </Dialog>
       <Dialog open={panel === "video"} onClose={() => setPanel(null)} title={`Step ${stepIdx + 1} in the video`} wide>
-        {recipe.videoId && <VideoEmbedAt videoId={recipe.videoId} title={recipe.title} start={step?.timestampSec ?? 0} />}
+        {recipe.videoId && <VideoAt videoId={recipe.videoId} title={recipe.title} start={step?.timestampSec ?? 0} />}
         <p className="mt-2 text-sm text-muted">Video by {recipe.creator.name}, played from YouTube.</p>
       </Dialog>
     </div>
   );
 }
 
-function VideoEmbedAt({ videoId, title, start }: { videoId: string; title: string; start: number }) {
-  const ref = useRef<VideoHandle>(null);
-  useEffect(() => {
-    ref.current?.playAt(start);
-  }, [start]);
-  return <VideoEmbed ref={ref} videoId={videoId} title={title} />;
-}
 
 /* ---------------- start / recap ---------------- */
 
@@ -502,7 +509,9 @@ function StartCard({ recipe, stepIdx, recap, modName, firstTime, onBegin, onRest
   const cur = recipe.steps[stepIdx];
   const canListen = recognitionSupported();
   return (
-    <div className="mx-auto flex min-h-[100dvh] max-w-xl flex-col justify-center gap-5 px-4 py-8">
+    <div className="mx-auto flex min-h-[100dvh] max-w-2xl flex-col gap-6 px-4 py-5">
+      <StageNav id={recipe.id} current="cook" />
+      <div className="flex flex-1 flex-col justify-center gap-5">
       {recap ? (
         <DadiSays mood="happy" size={72}>
           <p className="font-bold">{recap === "away" ? "Welcome back, beta!" : "Let's pick up where you left off."}</p>
@@ -539,7 +548,8 @@ function StartCard({ recipe, stepIdx, recap, modName, firstTime, onBegin, onRest
       {(recap || stepIdx > 0) && (
         <button className="btn btn-ghost w-full" onClick={onRestart}>Start again from step 1</button>
       )}
-      <Link className="text-center font-semibold text-primary underline" href={`/r/${recipe.id}`}>Back to the recipe</Link>
+      <Link className="text-center font-semibold text-primary underline" href={`/r/${recipe.id}/prep`}>← Back to prepare</Link>
+      </div>
     </div>
   );
 }

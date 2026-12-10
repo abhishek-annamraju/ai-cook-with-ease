@@ -10,7 +10,7 @@ export function DemoBanner() {
   const router = useRouter();
   if (!demo || path?.includes("/cook") || path?.startsWith("/helper")) return null;
   return (
-    <div role="status" className="shrink-0 border-b border-haldi bg-haldi-soft text-sm">
+    <div role="status" className="shrink-0 print:hidden border-b border-haldi bg-haldi-soft text-sm">
       <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 lg:px-8">
         <p className="flex-1 font-semibold">🧪 Demo mode · sample recipes, no AI calls</p>
         <button className="font-semibold underline" onClick={openTutorial}>Take the tour</button>

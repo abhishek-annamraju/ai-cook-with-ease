@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useHydrated } from "@/lib/client/useHydrated";
-import { streak, useLibrary, type SavedRecipe } from "@/lib/client/library";
+import { resumeHref, streak, useLibrary, type SavedRecipe } from "@/lib/client/library";
 import { searchRecipes, whatICanCook } from "@/lib/search";
 import { youtubeThumb } from "@/lib/youtube";
 import { DadiSays } from "@/components/ui/Dadi";
@@ -31,7 +31,14 @@ export function Library() {
   if (!hydrated) return <div className="px-4 py-8" aria-busy="true" />;
 
   const days = streak(cookDays);
-  const inProgress = all.filter((x) => progress[x.recipe.id]?.stepIdx);
+  const inProgress = all.filter((x) => {
+    const p = progress[x.recipe.id];
+    return p && (p.stepIdx > 0 || (p.stage && p.stage !== "overview"));
+  });
+  const where = (id: string) => {
+    const p = progress[id];
+    return p?.stepIdx ? `step ${p.stepIdx + 1}` : p?.stage === "prep" ? "preparing" : p?.stage === "ingredients" ? "gathering" : "cooking";
+  };
 
   const empty = (
     <DadiSays mood="playful">
@@ -75,8 +82,8 @@ export function Library() {
             <ul className="space-y-1 text-sm">
               {inProgress.map((x) => (
                 <li key={x.recipe.id}>
-                  <Link className="font-semibold text-primary underline" href={`/r/${x.recipe.id}/cook`}>
-                    {x.customName ?? x.recipe.title} · step {(progress[x.recipe.id]?.stepIdx ?? 0) + 1}
+                  <Link className="font-semibold text-primary underline" href={resumeHref(x.recipe.id, progress[x.recipe.id])}>
+                    {x.customName ?? x.recipe.title} · {where(x.recipe.id)}
                   </Link>
                 </li>
               ))}

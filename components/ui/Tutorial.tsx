@@ -25,17 +25,19 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { path: "/", target: "import-tabs", title: "1. Start here", body: "Pick how to add a recipe: a link, text or a photo." },
-  { path: "/", target: "url-input", title: "2. Paste the link", body: "Copy it from YouTube's Share button and paste it here.", fill: SAMPLE_LINK },
-  { path: "/", target: "make-btn", title: "3. Tap to cook", body: "I read the recipe in about 20 seconds. Let's open a sample instead." },
-  { path: `/r/${DEMO_ID}`, target: "amount-legend", title: "4. Honest amounts", body: "✓ the cook said it · ≈ my guess · ? nobody said." },
-  { path: `/r/${DEMO_ID}`, target: "amount-estimate", title: "5. Tap for proof", body: "Tap any amount to see where it came from — or fix it." },
-  { path: `/r/${DEMO_ID}`, target: "modifiers", title: "6. Make it yours", body: "Less oil, vrat, Jain, no onion-garlic — one tap." },
-  { path: `/r/${DEMO_ID}`, target: "start-cooking", title: "7. Start cooking", body: "Opens cook mode: one step at a time." },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-begin", title: "8. Begin", body: "I keep the screen on and read each step aloud.", clickOnNext: true },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-next", title: "9. Big buttons", body: "Messy hands? Tap with a knuckle." },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-mic", title: "10. Hands-free", body: "Turn on and say “agla”, “dobara”, “kitna jeera?”" },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-help", title: "11. Stuck?", body: "Too salty? Burning? Tap Help." },
+  { path: "/", target: "import-tabs", title: "Start here", body: "Pick how to add a recipe: a link, text or a photo." },
+  { path: "/", target: "url-input", title: "Paste the link", body: "Copy it from YouTube's Share button and paste it here.", fill: SAMPLE_LINK },
+  { path: "/", target: "make-btn", title: "Tap to cook", body: "I read the recipe in about 20 seconds. Let's open a sample instead." },
+  { path: `/r/${DEMO_ID}`, target: "overview-facts", title: "1 · Overview", body: "Time, servings and diet at a glance. Then we go stage by stage." },
+  { path: `/r/${DEMO_ID}`, target: "modifiers", title: "Make it yours", body: "Less oil, vrat, Jain, no onion-garlic — one tap." },
+  { path: `/r/${DEMO_ID}/ingredients`, target: "amount-legend", title: "2 · Ingredients", body: "✓ the cook said it · ≈ my guess · ? nobody said." },
+  { path: `/r/${DEMO_ID}/ingredients`, target: "amount-estimate", title: "Tap for proof", body: "See where any amount came from — or fix it." },
+  { path: `/r/${DEMO_ID}/prep`, target: "prep-tasks", title: "3 · Prepare", body: "Soak, chop and line up the tadka before the flame goes on." },
+  { path: `/r/${DEMO_ID}/prep`, target: "start-cooking", title: "4 · Cook", body: "Then one step at a time, read aloud." },
+  { path: `/r/${DEMO_ID}/cook`, target: "cook-begin", title: "Begin", body: "I keep the screen on and read each step aloud.", clickOnNext: true },
+  { path: `/r/${DEMO_ID}/cook`, target: "cook-next", title: "Big buttons", body: "Messy hands? Tap with a knuckle." },
+  { path: `/r/${DEMO_ID}/cook`, target: "cook-mic", title: "Hands-free", body: "Turn on and say “agla”, “dobara”, “kitna jeera?”" },
+  { path: `/r/${DEMO_ID}/cook`, target: "cook-help", title: "Stuck?", body: "Too salty? Burning? Tap Help." },
   { path: `/r/${DEMO_ID}/cook`, target: null, title: "Last thing — about you", body: "So I talk to you right." },
 ];
 
