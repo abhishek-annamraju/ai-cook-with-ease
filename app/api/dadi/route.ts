@@ -4,6 +4,8 @@ import { CostTracker } from "@/lib/ai/cost";
 import { recipeContext, resolveRecipe } from "@/lib/server/recipe-input";
 import { allow } from "@/lib/server/rate-limit";
 import { hasProfanity, redactPII } from "@/lib/safety";
+import { isDemoId } from "@/lib/demo";
+import { demoDadiReply } from "@/lib/demo-canned";
 
 export const runtime = "nodejs";
 
@@ -23,6 +25,7 @@ export async function POST(request: Request) {
   if (hasProfanity(last)) return Response.json({ reply: "Arre beta, language! Dadi's kitchen is a clean kitchen. Now, what do you need help with?", mood: "concerned" });
   if (!allow(request, "dadi", 15)) return Response.json({ reply: "Ek minute, beta — let me catch my breath. Ask me again shortly.", mood: "thinking" }, { status: 429 });
 
+  if (isDemoId(recipe.id)) return Response.json({ reply: demoDadiReply(recipe, typeof body.stepIdx === "number" ? body.stepIdx : null, last), mood: "happy", demo: true });
   const ageBand = (["young", "middle", "older"].includes(body.ageBand as string) ? body.ageBand : "young") as AgeBand;
   const language = (["en", "hi", "hinglish"].includes(body.language as string) ? body.language : "hinglish") as "en" | "hi" | "hinglish";
   const stepIdx = typeof body.stepIdx === "number" ? body.stepIdx : null;

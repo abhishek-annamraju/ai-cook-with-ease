@@ -4,6 +4,8 @@ import { CostTracker } from "@/lib/ai/cost";
 import { applyModifier } from "@/lib/recipe/modify";
 import { resolveRecipe } from "@/lib/server/recipe-input";
 import { allow } from "@/lib/server/rate-limit";
+import { isDemoId } from "@/lib/demo";
+import { demoModifierDiff } from "@/lib/demo-canned";
 
 export const runtime = "nodejs";
 const cache = new Map<string, ModifierOutput>();
@@ -15,6 +17,8 @@ export async function POST(request: Request) {
   if (!MODIFIERS[mod]) return Response.json({ error: "Unknown modifier" }, { status: 400 });
   const recipe = await resolveRecipe(body);
   if (!recipe) return Response.json({ error: "Recipe not found" }, { status: 404 });
+  // Demo mode: sample recipes get a rule-based diff (no AI, no cost) through the same applyModifier.
+  if (isDemoId(recipe.id)) return Response.json({ ...applyModifier(recipe, mod, demoModifierDiff(recipe, mod)), demo: true });
   const key = `${recipe.id}:${mod}`;
   let diff = cache.get(key);
   if (!diff) {

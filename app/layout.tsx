@@ -3,6 +3,7 @@ import { Baloo_2, Hind, Nunito } from "next/font/google";
 import { NavBar, Footer } from "@/components/ui/NavBar";
 import { SettingsSync, SETTINGS_INIT } from "@/components/ui/SettingsSync";
 import { Tutorial } from "@/components/ui/Tutorial";
+import { DemoBanner } from "@/components/ui/DemoBanner";
 import "./globals.css";
 
 const display = Baloo_2({ variable: "--font-display", subsets: ["latin", "devanagari"], weight: ["500", "700", "800"] });
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <SettingsSync />
+        <DemoBanner />
         <NavBar />
         <main id="main" className="flex-1 lg:relative lg:min-h-0 lg:overflow-y-auto">
           {children}

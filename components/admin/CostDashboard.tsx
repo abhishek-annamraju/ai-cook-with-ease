@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useDemo } from "@/lib/client/demo";
 
 interface Data {
   total: number;
@@ -12,6 +13,31 @@ interface Data {
   recent: Array<{ at?: string; scope: string; recipeKey: string | null; label: string; provider: string; model: string; tokensIn: number; tokensOut: number; costUsd: number; ms: number; ok: boolean }>;
 }
 
+/** Demo mode: numbers shaped like the measured eval run (eval/results.md), clearly marked as sample. */
+const at = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+const DEMO_DATA: Data = {
+  total: 0.0583,
+  recipes: 5,
+  avgPerRecipe: 0.01,
+  p90PerRecipe: 0.0147,
+  failures: 0,
+  byScope: {
+    extract: { calls: 15, usd: 0.0501, tokensIn: 14320, tokensOut: 13880 },
+    modify: { calls: 2, usd: 0.0042, tokensIn: 1658, tokensOut: 672 },
+    translate: { calls: 3, usd: 0.0012, tokensIn: 980, tokensOut: 708 },
+    dadi: { calls: 4, usd: 0.0016, tokensIn: 2576, tokensOut: 748 },
+    rescue: { calls: 3, usd: 0.0012, tokensIn: 2004, tokensOut: 636 },
+  },
+  byModel: { "openai/gpt-5.4-mini": { calls: 7, usd: 0.0473 }, "openai/gpt-5.4-nano": { calls: 20, usd: 0.011 } },
+  recent: [
+    { at: at(2), scope: "dadi", recipeKey: "t_sample01", label: "dadi_persona.v1", provider: "openai", model: "gpt-5.4-nano", tokensIn: 644, tokensOut: 187, costUsd: 0.0004, ms: 2557, ok: true },
+    { at: at(5), scope: "extract", recipeKey: "t_sample01", label: "translate_names.v1", provider: "openai", model: "gpt-5.4-nano", tokensIn: 310, tokensOut: 160, costUsd: 0.0001, ms: 973, ok: true },
+    { at: at(5), scope: "extract", recipeKey: "t_sample01", label: "eli5_and_cues.v1", provider: "openai", model: "gpt-5.4-nano", tokensIn: 1120, tokensOut: 930, costUsd: 0.0013, ms: 6292, ok: true },
+    { at: at(6), scope: "extract", recipeKey: "t_sample01", label: "extract_recipe.v1", provider: "openai", model: "gpt-5.4-mini", tokensIn: 1418, tokensOut: 1755, costUsd: 0.0090, ms: 6644, ok: true },
+    { at: at(40), scope: "modify", recipeKey: "t_sample02", label: "modifier.v1", provider: "openai", model: "gpt-5.4-mini", tokensIn: 829, tokensOut: 336, costUsd: 0.0021, ms: 2391, ok: true },
+  ],
+};
+
 const usd = (n: number) => `$${n < 0.01 ? n.toFixed(4) : n.toFixed(3)}`;
 
 /** Admin view of AI spend per recipe and per feature. The passkey lives in memory only for this tab. */
@@ -20,6 +46,7 @@ export function CostDashboard() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const demo = useDemo();
 
   async function load(e?: React.FormEvent) {
     e?.preventDefault();
@@ -49,6 +76,9 @@ export function CostDashboard() {
           <input id="pk" type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="current-password" className="w-full" />
           <button className="btn btn-primary" disabled={busy || !key}>{busy ? "Loading…" : "Show costs"}</button>
           {error && <p role="alert" className="font-semibold text-chilli">{error}</p>}
+          {demo && (
+            <button type="button" className="btn btn-ghost w-full" onClick={() => setData(DEMO_DATA)}>🧪 Show sample numbers (demo)</button>
+          )}
         </form>
       )}
       {data && (
@@ -66,7 +96,7 @@ export function CostDashboard() {
               </div>
             ))}
           </div>
-          <p className="shrink-0 text-sm text-muted">{data.failures} failed calls · estimates from tokens × list prices</p>
+          <p className="shrink-0 text-sm text-muted">{data === DEMO_DATA ? "Sample numbers (demo) · " : ""}{data.failures} failed calls · estimates from tokens × list prices</p>
           <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[1.1fr_0.9fr_1.6fr] lg:grid-rows-[minmax(0,1fr)]">
           <section className="card overflow-x-auto p-4 lg:min-h-0 lg:relative lg:overflow-y-auto">
             <h2 className="mb-2 font-bold">By feature</h2>

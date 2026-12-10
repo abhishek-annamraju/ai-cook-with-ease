@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { classifyLink } from "@/lib/youtube";
 import { fileToBase64, streamExtract, type ExtractBody } from "@/lib/client/extract";
 import { useLibrary } from "@/lib/client/library";
+import { DEMO_LINKS, isDemoMode, simulateExtract, useDemo } from "@/lib/client/demo";
 import { Dadi, type DadiMood } from "@/components/ui/Dadi";
 import type { ErrorEvent, StreamEvent } from "@/lib/types";
 
@@ -27,6 +28,7 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
   const [lines, setLines] = useState<string[]>([]);
   const [error, setError] = useState<ErrorEvent | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
+  const demo = useDemo();
   const abort = useRef<AbortController | null>(null);
   const started = useRef(false);
 
@@ -37,7 +39,8 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
     setLines([]);
     abort.current = new AbortController();
     let finished = false;
-    await streamExtract(
+    // Demo mode plays the same flow with sample recipes — no AI call.
+    await (isDemoMode() ? simulateExtract : streamExtract)(
       body,
       (e: StreamEvent) => {
         if (e.type === "progress") setLines((l) => [...l, e.message]);
@@ -130,6 +133,16 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
             <input id="url" data-tour="url-input" inputMode="url" autoComplete="off" placeholder="youtube.com/watch?v=…" value={url} onChange={(e) => setUrl(e.target.value)}
               aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? "import-err" : "url-help"} disabled={busy} className="lg:!min-h-14 lg:text-lg" />
             <p id="url-help" className="mt-1 text-sm text-muted">YouTube, Shorts or a recipe blog.</p>
+            {demo && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Sample links">
+                <span className="text-sm font-semibold">Try:</span>
+                {DEMO_LINKS.map((l) => (
+                  <button key={l.url} type="button" className="chip !min-h-[32px] text-sm" onClick={() => { setUrl(l.url); setFieldError(null); }} disabled={busy}>
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         {tab !== "link" && (
@@ -170,9 +183,9 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
           {busy ? "Dadi is on it…" : "Make it cookable"}
         </button>
       </form>
-      {!busy && (
+      {!busy && !demo && (
         <p className="mt-3 text-center text-sm">
-          No link handy? <Link href="/r/demo" className="font-semibold text-primary underline">Try a sample recipe</Link>
+          No link handy? <Link href="/r/demo" className="font-semibold text-primary underline">Open a sample</Link> or <Link href="/demo" className="font-semibold text-primary underline">try the full demo</Link>
         </p>
       )}
 

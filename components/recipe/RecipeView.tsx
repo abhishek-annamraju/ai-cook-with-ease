@@ -7,6 +7,7 @@ import { useLibrary } from "@/lib/client/library";
 import { usePrefs } from "@/lib/client/prefs";
 import { loadActive, saveActive, useRecipe } from "@/lib/client/useRecipe";
 import { streamExtract } from "@/lib/client/extract";
+import { isDemoMode, simulateExtract } from "@/lib/client/demo";
 import { confidenceLabel } from "@/lib/recipe/confidence";
 import { formatQty, scaleFactor, annotateTemperatures, type MeasureSystem } from "@/lib/units";
 import { formatTimestamp, youtubeAt } from "@/lib/youtube";
@@ -125,7 +126,7 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
   async function retryHarder() {
     if (!original) return;
     setRetrying("Watching it again, more carefully…");
-    await streamExtract({ url: original.sourceUrl, retry: true }, (e) => {
+    await (isDemoMode() ? simulateExtract : streamExtract)({ url: original.sourceUrl, retry: true }, (e) => {
       if (e.type === "progress") setRetrying(e.message);
       if (e.type === "done") {
         lib.remember(e.recipe);

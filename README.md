@@ -6,6 +6,16 @@ Grandma's Kitchen turns a YouTube cooking video (or pasted text, a blog link, or
 
 **v0.1**, built for the Circle Health take-home (Senior PM – Agentic Care).
 
+## Try it without any keys: `/demo`
+
+Open **`/demo`** to try the whole app with no AI calls and no keys. It pre-loads on your device:
+- 4 sample recipes, plus ratings, notes, a 3-day streak and one recipe left half-cooked.
+- Imports that play the real progress flow: a recipe video, an unclear video (low confidence) and a food vlog (refused).
+- Rule-based answers from Ask Dadi, Help! and "Make it my way".
+- Pre-written Hindi steps for the cook page, and sample numbers on the cost dashboard.
+
+"Take the tour" walks through each screen. "Exit demo" removes the sample data and leaves your own recipes alone. The samples were written for this app and are built with the same code as real imports (`lib/demo.ts`, `lib/demo-canned.ts`).
+
 ## What works in v0.1
 
 | | |

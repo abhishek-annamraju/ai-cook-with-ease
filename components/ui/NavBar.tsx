@@ -53,6 +53,7 @@ export function Footer() {
         <Link className="underline" href="/privacy">Privacy</Link>
         <Link className="underline" href="/terms">Terms</Link>
         <Link className="underline" href="/takedown">Creator takedown</Link>
+        <Link className="underline" href="/demo">Demo</Link>
         <span>Not medical advice.</span>
       </p>
     </footer>
