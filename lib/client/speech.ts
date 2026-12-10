@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** Text-to-speech in Indian English / Hindi using the device's own voices (free, offline on most phones). */
 export function pickVoice(lang: "en" | "hi" | "hinglish"): SpeechSynthesisVoice | null {
@@ -40,6 +40,7 @@ interface RecognitionLike {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
+  maxAlternatives: number;
   onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
   onend: (() => void) | null;
   onerror: ((e: { error: string }) => void) | null;
@@ -56,48 +57,86 @@ function Recognition(): (new () => RecognitionLike) | null {
 
 export const recognitionSupported = () => Recognition() !== null;
 
+const subscribeVisibility = (cb: () => void) => {
+  document.addEventListener("visibilitychange", cb);
+  return () => document.removeEventListener("visibilitychange", cb);
+};
+const useTabVisible = () => useSyncExternalStore(subscribeVisibility, () => document.visibilityState === "visible", () => true);
+
+export type ListenerState = "off" | "listening" | "idle" | "denied" | "unsupported";
+
 /**
- * Hands-free listening. Audio goes to the browser's speech service only; we never record or store it.
- * Pauses itself while we are speaking so nex doesn't hear itself.
+ * Hands-free listening. Audio goes to the browser's speech service only; we never record or store it, and
+ * understanding the commands happens on this device (no AI cost). Only "nex, <question>" is sent to the AI.
+ * - Pauses while nex is speaking (so it doesn't hear itself) and while the tab is hidden.
+ * - Switches itself off after `idleMs` with nothing heard (state "idle"; call resume()).
+ * - Uses the speech engine's alternatives: `pick` chooses the one that makes sense (e.g. "homely" over "only").
+ * - `interim` shows the words as they're being heard, so the cook can see it's working.
  */
-export function useListener(opts: { enabled: boolean; paused: boolean; lang: "en" | "hi" | "hinglish"; onPhrase: (text: string) => void }) {
+export function useListener(opts: {
+  enabled: boolean;
+  paused: boolean;
+  lang: "en" | "hi" | "hinglish";
+  onPhrase: (text: string) => void;
+  pick?: (alternatives: string[]) => string;
+  idleMs?: number;
+}) {
   const { enabled, paused, lang } = opts;
+  const idleMs = opts.idleMs ?? 3 * 60_000;
   const onPhrase = useRef(opts.onPhrase);
+  const pick = useRef(opts.pick);
   useEffect(() => {
     onPhrase.current = opts.onPhrase;
+    pick.current = opts.pick;
   });
-  const [state, setState] = useState<"off" | "listening" | "denied" | "unsupported">("off");
+  const visible = useTabVisible();
+  const [state, setState] = useState<ListenerState>("off");
+  const [idle, setIdle] = useState(false);
   const [heard, setHeard] = useState("");
-  const rec = useRef<RecognitionLike | null>(null);
+  const [interim, setInterim] = useState("");
 
   useEffect(() => {
     const R = Recognition();
-    if (!enabled || paused || !R) return;
+    if (!enabled || paused || idle || !visible || !R) return;
     let stopped = false;
     const r = new R();
-    rec.current = r;
     r.lang = lang === "hi" ? "hi-IN" : "en-IN";
     r.continuous = true;
-    r.interimResults = false;
+    r.interimResults = true;
+    r.maxAlternatives = 3;
+    let idleTimer = setTimeout(goIdle, idleMs);
+    function goIdle() {
+      stopped = true;
+      r.abort();
+      setIdle(true);
+      setInterim("");
+    }
     r.onresult = (e) => {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(goIdle, idleMs);
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (!e.results[i].isFinal) continue;
-        const t = e.results[i][0].transcript.trim();
-        if (t) {
-          setHeard(t);
-          onPhrase.current(t);
+        const res = e.results[i];
+        if (!res.isFinal) {
+          setInterim(res[0].transcript.trim());
+          continue;
         }
+        const alts = Array.from(res, (a) => a.transcript.trim()).filter(Boolean);
+        if (!alts.length) continue;
+        const t = pick.current ? pick.current(alts) : alts[0];
+        setInterim("");
+        setHeard(t);
+        onPhrase.current(t);
       }
     };
     r.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
         stopped = true;
         setState("denied");
       }
     };
     r.onend = () => {
       if (stopped) return;
-      // Chrome ends continuous sessions after a silence; restart while enabled.
+      // Chrome ends continuous sessions after a silence; restart quickly so words aren't missed.
       setTimeout(() => {
         if (!stopped) {
           try {
@@ -106,7 +145,7 @@ export function useListener(opts: { enabled: boolean; paused: boolean; lang: "en
             /* already started */
           }
         }
-      }, 300);
+      }, 80);
     };
     try {
       r.start();
@@ -116,15 +155,17 @@ export function useListener(opts: { enabled: boolean; paused: boolean; lang: "en
     }
     return () => {
       stopped = true;
+      clearTimeout(idleTimer);
       r.onend = null;
       r.abort();
-      rec.current = null;
       setTimeout(() => setState((s) => (s === "denied" ? s : "off")), 0);
     };
-  }, [enabled, paused, lang]);
+  }, [enabled, paused, idle, visible, lang, idleMs]);
 
+  const resume = useCallback(() => setIdle(false), []);
   const supported = useCallback(() => recognitionSupported(), []);
-  return { state: Recognition() ? state : ("unsupported" as const), heard, supported };
+  const shown: ListenerState = !Recognition() ? "unsupported" : enabled && idle ? "idle" : state;
+  return { state: shown, heard, interim, resume, supported };
 }
 
 /** A short kitchen-timer chime, made with WebAudio (no audio file). */

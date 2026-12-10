@@ -8,7 +8,7 @@ import { usePrefs } from "@/lib/client/prefs";
 import { loadActive, useRecipe } from "@/lib/client/useRecipe";
 import { useWakeLock } from "@/lib/client/wakelock";
 import { chime, recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
-import { matchIngredient, parseCommand } from "@/lib/voice";
+import { matchIngredient, parseCommand, pickCommand } from "@/lib/voice";
 import { annotateTemperatures, scaleFactor } from "@/lib/units";
 import { Nex, NexSays, type NexMood } from "@/components/ui/Nex";
 import { moodForStep } from "@/lib/nex";
@@ -246,7 +246,8 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
     },
     [goTo, stepIdx, stepMood, say, stepSpeech, stepIngredients, ingredients, factor, prefs, timers, startStepTimer, sendToNex, steps.length, original.servings, setProgress, id],
   );
-  const listener = useListener({ enabled: started && prefs.handsFree && !done, paused: speaking || panel === "nex", lang: prefs.language, onPhrase });
+  // Cooking has long quiet waits (simmering, soaking), so listening pauses after 10 quiet minutes, not 3.
+  const listener = useListener({ enabled: started && prefs.handsFree && !done, paused: speaking || panel === "nex", lang: prefs.language, onPhrase, pick: pickCommand, idleMs: 10 * 60_000 });
 
   /* ---------- keyboard + interruptions ---------- */
   useEffect(() => {
@@ -361,7 +362,15 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
             <span className="sr-only sm:not-sr-only">Read aloud</span>
           </button>
           {recognitionSupported() && (
-            <button className="chip" data-tour="cook-mic" aria-pressed={prefs.handsFree} onClick={() => prefs.set({ handsFree: !prefs.handsFree })}>
+            <button
+              className="chip"
+              data-tour="cook-mic"
+              aria-pressed={prefs.handsFree}
+              onClick={() => {
+                if (!prefs.handsFree) listener.resume();
+                prefs.set({ handsFree: !prefs.handsFree });
+              }}
+            >
               <span aria-hidden>🎙️</span>
               <span className="sr-only sm:not-sr-only">Hands-free</span>
             </button>
@@ -468,12 +477,17 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
       </div>
 
       {/* nex caption + check-ins */}
-      {(caption || checkIn || listener.state === "listening") && (
+      {(caption || checkIn || listener.state === "listening" || listener.state === "idle") && (
         <div className="border-t border-border bg-surface px-3 py-2" aria-live="polite">
           <div className="mx-auto flex max-w-6xl items-center gap-2">
             <Nex size={40} seed={stepIdx} mood={idleMood ?? (listener.state === "listening" && !speaking ? "listening" : caption?.mood ?? stepMood)} />
-            <p className="line-clamp-2 flex-1 text-sm">{checkIn ?? caption?.text ?? "Say “next”, “repeat”, or “how much cumin?”"}</p>
+            <p className="line-clamp-2 flex-1 text-sm">
+              {listener.interim ? <span className="font-semibold text-leaf">&ldquo;{listener.interim}…&rdquo;</span> : checkIn ?? caption?.text ?? "Say “next”, “repeat”, or “how much cumin?”"}
+            </p>
             {listener.state === "listening" && <span className="text-xs font-bold text-leaf">● listening</span>}
+            {listener.state === "idle" && (
+              <button className="text-xs font-bold text-primary underline" onClick={listener.resume}>🎙️ paused — tap to listen</button>
+            )}
             {listener.state === "denied" && <span className="text-xs font-bold text-chilli">mic blocked</span>}
           </div>
         </div>

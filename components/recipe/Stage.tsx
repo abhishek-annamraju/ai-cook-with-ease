@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { usePrefs } from "@/lib/client/prefs";
 import { recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
-import { parseCommand } from "@/lib/voice";
+import { parseCommand, pickCommand } from "@/lib/voice";
 import { NexSays } from "@/components/ui/Nex";
 import type { RecipeStage } from "@/lib/client/library";
 import type { RecipeFlow } from "./useRecipeFlow";
@@ -128,9 +128,10 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
   const router = useRouter();
   const prefs = usePrefs();
   const [speaking, setSpeaking] = useState(false);
-  const [heard, setHeard] = useState<string | null>(null);
+  const [lastSaid, setLastSaid] = useState<string | null>(null);
   const say = (t: string) => {
-    if (!speechSupported()) return;
+    setLastSaid(t);
+    if (!speechSupported() || !usePrefs.getState().voiceOn) return;
     setSpeaking(true);
     speak(t, usePrefs.getState().language, { onEnd: () => setSpeaking(false) });
   };
@@ -144,8 +145,9 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     enabled: prefs.handsFree,
     paused: speaking,
     lang: prefs.language,
+    pick: pickCommand,
+    idleMs: 3 * 60_000,
     onPhrase: (heard) => {
-      setHeard(heard);
       if (voice.onPhrase?.(heard, say)) return;
       const c = parseCommand(heard);
       if (c.type === "next" || c.type === "check" || c.type === "checkAll") go(voice.next); // "done" with nothing to tick → move on
@@ -174,12 +176,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
   }, []);
 
   return (
-    <div className="flex shrink-0 items-center gap-1.5 print:hidden">
-      {listener.state === "listening" && (
-        <span className="hidden max-w-[14rem] truncate text-sm font-semibold text-leaf md:inline" aria-live="polite">
-          {heard ? <>● heard &ldquo;{heard}&rdquo;</> : <>● listening</>}
-        </span>
-      )}
+    <div className="relative flex shrink-0 items-center gap-1.5 print:hidden">
       {speechSupported() && (
         <button
           className="chip"
@@ -196,12 +193,37 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
         </button>
       )}
       {recognitionSupported() && (
-        <button className="chip" data-tour="stage-mic" aria-pressed={prefs.handsFree} onClick={() => prefs.set({ handsFree: !prefs.handsFree })}>
+        <button
+          className="chip"
+          data-tour="stage-mic"
+          aria-pressed={prefs.handsFree}
+          onClick={() => {
+            if (!prefs.handsFree) listener.resume();
+            prefs.set({ handsFree: !prefs.handsFree });
+          }}
+        >
           <span aria-hidden>🎙️</span>
           <span className="sr-only sm:not-sr-only">Hands-free</span>
         </button>
       )}
-      {listener.state === "denied" && <span className="text-xs font-semibold text-chilli">mic blocked</span>}
+      {/* What nex is hearing / just did — a small bubble under the buttons, never squeezing the stage bar. */}
+      {prefs.handsFree && listener.state !== "off" && (
+        <div className="card absolute right-0 top-full z-30 mt-2 w-max max-w-[22rem] space-y-1 px-3 py-2 text-sm" aria-live="polite">
+          {listener.state === "listening" && (
+            <p className="font-semibold text-leaf">
+              <span aria-hidden>● </span>
+              {listener.interim ? <span className="text-foreground">&ldquo;{listener.interim}…&rdquo;</span> : listener.heard ? <>Heard &ldquo;{listener.heard}&rdquo;</> : "Listening — say “next”"}
+            </p>
+          )}
+          {listener.state === "idle" && (
+            <button className="font-semibold text-primary underline" onClick={listener.resume}>
+              🎙️ Paused after a quiet spell — tap to listen again
+            </button>
+          )}
+          {listener.state === "denied" && <p className="font-semibold text-chilli">Microphone is blocked — allow it in the browser to use hands-free.</p>}
+          {lastSaid && listener.state === "listening" && <p className="text-muted">nex: {lastSaid}</p>}
+        </div>
+      )}
     </div>
   );
 }

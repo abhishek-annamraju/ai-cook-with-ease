@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchIngredient, parseCommand } from "./voice";
+import { matchIngredient, parseCommand, pickCommand } from "./voice";
 
 describe("parseCommand", () => {
   it.each([
@@ -60,6 +60,9 @@ describe("hands-free actions and settings", () => {
     ["cups please", { type: "units", system: "us" }],
     ["less oil", { type: "modifier", id: "less_oil" }],
     ["make it jain", { type: "modifier", id: "jain" }],
+    ["homely and simple", { type: "modifier", id: "ghar_ka" }],
+    ["only and simple", { type: "modifier", id: "ghar_ka" }],
+    ["make it home style", { type: "modifier", id: "ghar_ka" }],
     ["back to original", { type: "modifierOff" }],
     ["talk less", { type: "setting", key: "talkLess", value: true }],
     ["stop reading", { type: "setting", key: "voiceOn", value: false }],
@@ -72,5 +75,13 @@ describe("hands-free actions and settings", () => {
     expect(parseCommand("add 2 more minutes").type).toBe("timerAdd");
     expect(parseCommand("wait for 2 minutes").type).not.toBe("servings");
     expect(parseCommand("how much jeera").type).toBe("howMuch");
+  });
+});
+
+describe("pickCommand", () => {
+  it("chooses the guess that is a real command", () => {
+    expect(pickCommand(["holy and gentle", "homely and simple", "only and simple"])).toBe("homely and simple");
+    expect(pickCommand(["blah blah", "next"])).toBe("next");
+    expect(pickCommand(["blah blah"])).toBe("blah blah");
   });
 });

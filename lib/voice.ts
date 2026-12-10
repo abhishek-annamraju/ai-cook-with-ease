@@ -34,7 +34,7 @@ const MODIFIER_WORDS = {
   healthier: ["healthier", "make it healthy", "healthy version"],
   less_spicy: ["less spicy", "kam teekha", "kam tikha", "mild", "not spicy"],
   vrat: ["vrat", "fasting", "upvas", "navratri"],
-  ghar_ka: ["ghar ka", "simple version", "simpler"],
+  ghar_ka: ["ghar ka", "gharelu", "homely", "home style", "homestyle", "homemade", "home made", "simple", "simpler", "everyday", "only and simple"],
   restaurant: ["restaurant style", "restaurant"],
   no_onion_garlic: ["no onion", "without onion", "no garlic", "bina pyaaz", "bina pyaz"],
   jain: ["jain"],
@@ -128,6 +128,11 @@ function parseAction(s: string): VoiceCommand | null {
   m = s.match(/^(?:got|i'?ve got|i have|have|tick|check|added|taken|le liya|liya|mil gaya)\s+(?:the\s+)?(.+)$/) ?? s.match(/^(?:the\s+)?(.+?)\s+(?:are\s+|is\s+)?(?:done|ready|ticked|ho gaya|ho gayi|mil gaya|le liya)$/);
   if (m && !NOT_A_THING.has(m[1]) && !/^(next|agla|timer|step \d+)$/.test(m[1])) return { type: "check", query: m[1] };
   return null;
+}
+
+/** The speech engine gives a few guesses per phrase; use the first that is a real command ("homely" over "only"). */
+export function pickCommand(alternatives: string[]): string {
+  return alternatives.find((a) => parseCommand(a).type !== "none") ?? alternatives[0] ?? "";
 }
 
 /** Finds the ingredient the cook is asking about ("kitna jeera?" → cumin). */
