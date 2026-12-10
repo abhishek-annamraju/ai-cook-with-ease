@@ -45,21 +45,39 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
         back: { href: `/r/${id}`, stage: "overview" },
         stage: "ingredients",
         recipe,
-        items: ings.map((i) => `${i.name} (${i.nameEn})`),
+        // Group in [brackets] so the AI can tick a whole group ("all the dal ingredients").
+        items: ings.map((i) => {
+          const g = groups.find((x) => x.items.includes(i))?.title;
+          return `${i.name} (${i.nameEn})${g ? ` [${g}]` : ""}`;
+        }),
         onCommand: (c, say) => {
           if (c.type === "howMuch") {
             const hit = matchIngredient(c.query, ings);
             say(hit ? `${hit.name}: ${qtyText(hit, factor, prefs.measure)}.` : "Which one? Say how much and the name.");
             return true;
           }
-          if (c.type === "check" || c.type === "uncheck") {
-            const want = c.type === "check";
-            const hits = [c.query, ...(c.more ?? [])].map((q) => matchIngredient(q, ings)).filter((x): x is NonNullable<typeof x> => Boolean(x));
-            const unique = [...new Map(hits.map((h) => [h.id, h])).values()];
-            if (!unique.length) {
-              say(`I couldn't find ${c.query} in this recipe.`);
+          if (c.type === "missing") {
+            const hit = matchIngredient(c.query, ings);
+            if (!hit) {
+              say(`${c.query} isn't in this recipe, so you won't need it.`);
               return true;
             }
+            if (checked.has(hit.id)) f.setAllChecked([...checked].filter((x) => x !== hit.id));
+            return false; // Stage asks nex for a swap (or whether it can be skipped)
+          }
+          if (c.type === "check" || c.type === "uncheck") {
+            const want = c.type === "check";
+            const queries = [c.query, ...(c.more ?? [])];
+            // "all dal ingredients", "everything for the tadka": a whole group.
+            const groupHits = queries.flatMap((q) => {
+              const ql = q.toLowerCase();
+              if (!/\b(all|every|everything|ingredients|items|things|stuff|saare?|saari|sab)\b/.test(ql)) return [];
+              const g = groups.find((x) => x.title && ql.split(/\s+/).some((w) => w.length > 2 && x.title!.toLowerCase().split(/\s+/).includes(w)));
+              return g ? g.items : [];
+            });
+            const hits = groupHits.length ? groupHits : queries.map((q) => matchIngredient(q, ings)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+            const unique = [...new Map(hits.map((h) => [h.id, h])).values()];
+            if (!unique.length) return "unresolved"; // the AI gets a look at the whole phrase
             const next = new Set(checked);
             for (const h of unique) {
               if (want) next.add(h.id);
@@ -67,7 +85,8 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
             }
             f.setAllChecked([...next]);
             const left = ings.filter((i) => !next.has(i.id)).length;
-            const names = unique.map((h) => h.name).join(" and ");
+            const groupName = groupHits.length ? groups.find((g) => g.items.includes(groupHits[0]))?.title : null;
+            const names = groupName ? `All the ${groupName.toLowerCase()} things` : unique.map((h) => h.name).join(" and ");
             say(want ? (left <= 0 ? `${names}, ticked. That's everything!` : `${names}, ticked. ${left} to go.`) : `${names}, unticked.`);
             return true;
           }

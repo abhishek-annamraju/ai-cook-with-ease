@@ -98,7 +98,7 @@ export function demoNexReply(r: Recipe, stepIdx: number | null, question: string
   if (/instead|substitute|replace|swap|nahi hai|don'?t have|use something else|alternative/.test(q)) {
     const target = mentioned ?? (step ? ings.find((i) => step.ingredientIds.includes(i.id)) : null);
     const s = target && SWAPS.find((x) => [target.name, target.nameEn, target.canonical].some((n) => n.toLowerCase().includes(x.from) || x.from.includes(n.toLowerCase())));
-    if (s && target) return `No ${target.name}? Use ${s.to[0]}. ${s.why}`;
+    if (s && target) return /^(skip|leave)/i.test(s.to[0]) ? `No ${target.name}? You can ${s.to[0]}. ${s.why}` : `No ${target.name}? Use ${s.to[0]}. ${s.why}`;
     if (target) return `For ${target.name}, it's best to keep it. If you must, leave it out and taste at the end.`;
     return "Tell me which thing you're missing, and I'll suggest a swap.";
   }

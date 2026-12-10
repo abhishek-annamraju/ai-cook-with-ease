@@ -51,7 +51,7 @@ describe("hands-free actions and settings", () => {
     ["chopping done", { type: "check", query: "chopping" }],
     ["tick haldi", { type: "check", query: "haldi" }],
     ["untick ghee", { type: "uncheck", query: "ghee" }],
-    ["ghee nahi hai", { type: "uncheck", query: "ghee" }],
+    ["ghee nahi hai", { type: "missing", query: "ghee" }],
     ["I have everything", { type: "checkAll" }],
     ["serves 6", { type: "servings", n: 6 }],
     ["make it for six", { type: "servings", n: 6 }],
@@ -140,7 +140,7 @@ describe("no onion-garlic, however it is said", () => {
   });
   it("doesn't turn 'onions are missing' or 'got the garlic' into a version", async () => {
     const { parseCommand } = await import("./voice");
-    expect(parseCommand("pyaaz nahi hai").type).toBe("uncheck");
+    expect(parseCommand("pyaaz nahi hai").type).toBe("missing");
     expect(parseCommand("got the garlic").type).toBe("check");
     expect(parseCommand("no, I didn't add the onions yet").type).not.toBe("modifier");
   });
@@ -154,5 +154,28 @@ describe("undo", () => {
     expect(invertCommand({ type: "modifier", id: "ghar_ka" })).toEqual({ type: "modifierOff" });
     expect(invertCommand({ type: "setting", key: "talkLess", value: true })).toEqual({ type: "setting", key: "talkLess", value: false });
     expect(invertCommand({ type: "servings", n: 4 })).toBeNull();
+  });
+});
+
+describe("groups and missing ingredients", () => {
+  it("ticks a whole group", async () => {
+    const { parseCommand } = await import("./voice");
+    expect(parseCommand("I have all dal ingredients")).toMatchObject({ type: "check", query: "all dal ingredients" });
+    expect(parseCommand("I have everything for the tadka")).toEqual({ type: "check", query: "all tadka" });
+    expect(parseCommand("got all the things for the masala")).toEqual({ type: "check", query: "all masala" });
+    expect(parseCommand("I have everything")).toEqual({ type: "checkAll" });
+  });
+  it("tells missing apart from untick", async () => {
+    const { parseCommand } = await import("./voice");
+    for (const t of ["I don't have hing", "no hing at home", "hing nahi hai", "we're out of hing", "hing khatam ho gaya", "I ran out of hing"]) {
+      expect(parseCommand(t), t).toEqual({ type: "missing", query: "hing" });
+    }
+    expect(parseCommand("untick hing")).toMatchObject({ type: "uncheck", query: "hing" });
+    expect(parseCommand("no onion garlic")).toEqual({ type: "modifier", id: "no_onion_garlic" });
+  });
+  it("maps the AI's 'missing' action", async () => {
+    const { fromIntent } = await import("./voice");
+    expect(fromIntent({ action: "missing", item: "hing" })).toEqual({ type: "missing", query: "hing" });
+    expect(fromIntent({ action: "missing", item: null })).toEqual({ type: "none" });
   });
 });

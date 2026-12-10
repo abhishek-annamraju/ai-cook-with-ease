@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { usePrefs } from "@/lib/client/prefs";
 import { recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
 import { pickCommand, type VoiceCommand } from "@/lib/voice";
-import { DEMO_MISS, handOver, hear, takeHandOver, type HearResult } from "@/lib/client/intent";
+import { DEMO_MISS, escalate, handOver, hear, missingQuestion, takeHandOver, type HearResult } from "@/lib/client/intent";
 import { askNex } from "@/components/cook/NexChat";
 import type { Recipe } from "@/lib/types";
 import { NexSays } from "@/components/ui/Nex";
@@ -120,7 +120,8 @@ export interface StageVoiceProps {
   next?: { href: string; stage: RecipeStage };
   back?: { href: string; stage: RecipeStage };
   /** Stage-specific actions (tick an ingredient, apply a version…). Return true when handled. */
-  onCommand?: (c: VoiceCommand, say: (t: string) => void) => boolean;
+  /** true = handled; "unresolved" = understood the kind of command but nothing here matches (the AI gets a look). */
+  onCommand?: (c: VoiceCommand, say: (t: string) => void) => boolean | "unresolved";
   /** For the AI fallback: what's on screen, so "the jeera one" or "let's go ahead" can be understood. */
   stage: RecipeStage;
   recipe?: Recipe | null;
@@ -151,9 +152,21 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     return true;
   };
   /** Runs what the orchestrator decided. If one command moves to another stage, the rest (and nex's reply) go with it. */
-  const apply = (r: HearResult) => {
+  const apply = (r: HearResult, heard?: { text: string; alternatives: string[] }) => {
     for (let i = 0; i < r.commands.length; i++) {
-      if (run(r.commands[i])) {
+      const res = run(r.commands[i]);
+      if (res === "unresolved") {
+        // The on-device rule matched, but nothing here fits: let the cheap AI read the whole phrase once.
+        if (r.via === "device" && heard) {
+          setThinking(true);
+          void escalate(heard.text, heard.alternatives, ctx()).then((c) => {
+            setThinking(false);
+            if (c.type === "none" || run(c) === "unresolved") say("I couldn't find that here. Could you say it another way?");
+          });
+        } else say("I couldn't find that here. Could you say it another way?");
+        return;
+      }
+      if (res) {
         const rest = r.commands.slice(i + 1);
         if (rest.length || r.say) handOver({ commands: rest, say: r.say });
         return;
@@ -170,12 +183,17 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     onPhrase: async (heard, alternatives) => {
       // The orchestrator decides: on-device match (free), Claude Haiku for what it can't place, a stronger model to
       // fix a mistake ("no no, I meant…"), or ignore.
-      apply(await hear(heard, alternatives, { stage: voice.stage, recipeId: voice.recipe?.id, items: voice.items }, setThinking, () => setLastSaid(DEMO_MISS)));
+      apply(await hear(heard, alternatives, ctx(), setThinking, () => setLastSaid(DEMO_MISS)), { text: heard, alternatives });
     },
   });
-  /** Returns true when it moved to another stage. */
-  const run = (c: VoiceCommand): boolean => {
-      if (voice.onCommand?.(c, say)) return false;
+  const ctx = () => ({ stage: voice.stage, recipeId: voice.recipe?.id, items: voice.items });
+  /** Returns true when it moved to another stage, "unresolved" when this screen has nothing that matches. */
+  const run = (c: VoiceCommand): boolean | "unresolved" => {
+      const handled = voice.onCommand?.(c, say);
+      if (handled === "unresolved") return "unresolved";
+      if (handled) return false;
+      // "I don't have hing": nex (the cheap Ask nex model) suggests a swap or says it can be skipped.
+      if (c.type === "missing") c = { type: "ask", question: missingQuestion(c.query) };
       if (c.type === "ask") {
         if (!voice.recipe) {
           say("Ask me that in cook mode.");

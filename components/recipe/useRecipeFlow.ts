@@ -36,7 +36,7 @@ export function useRecipeFlow(id: string, initial: Recipe | null) {
     (v: ActiveVersion | null) => {
       setActiveState(v);
       saveActive(id, v);
-      setProgress(id, { modifiers: v ? [v.mod] : [] });
+      setProgress(id, { modifiers: v ? v.mod.split("+") : [] });
     },
     [id, setProgress],
   );

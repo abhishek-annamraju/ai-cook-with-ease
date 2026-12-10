@@ -45,10 +45,7 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
         onCommand: (c, say) => {
           if (c.type === "check" || c.type === "uncheck") {
             const t = tasks.find((x) => looselyMatches(c.query, `${x.title} ${x.items.map((i) => i.text).join(" ")}`));
-            if (!t) {
-              say(`Which one? You can say "chopping done" or "all done".`);
-              return true;
-            }
+            if (!t) return "unresolved"; // the AI gets a look; if it can't place it either, nex asks again
             const want = c.type === "check";
             if (prepDone.has(t.id) !== want) f.togglePrep(t.id);
             const left = tasks.filter((x) => x.id !== t.id && !prepDone.has(x.id)).length;

@@ -9,7 +9,7 @@ import { loadActive, useRecipe } from "@/lib/client/useRecipe";
 import { useWakeLock } from "@/lib/client/wakelock";
 import { chime, recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
 import { matchIngredient, pickCommand, type VoiceCommand } from "@/lib/voice";
-import { DEMO_MISS, hear } from "@/lib/client/intent";
+import { DEMO_MISS, hear, missingQuestion } from "@/lib/client/intent";
 import { annotateTemperatures, scaleFactor } from "@/lib/units";
 import { Nex, NexSays, type NexMood } from "@/components/ui/Nex";
 import { moodForStep } from "@/lib/nex";
@@ -219,6 +219,8 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
           return setPanel("rescue");
         case "ask":
           return void sendToNex(c.question, "voice");
+        case "missing":
+          return void sendToNex(missingQuestion(c.query), "voice");
         case "stopListening":
           return prefs.set({ handsFree: false });
         case "check":

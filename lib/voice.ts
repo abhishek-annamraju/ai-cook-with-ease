@@ -19,6 +19,7 @@ export type VoiceCommand =
   // actions + settings (hands-free beyond next/back)
   | { type: "check"; query: string; more?: string[] } // "got jeera and haldi" → query jeera, more [haldi]
   | { type: "uncheck"; query: string; more?: string[] }
+  | { type: "missing"; query: string } // "I don't have hing" → untick it and ask nex for a swap (or whether to skip it)
   | { type: "checkAll" }
   | { type: "servings"; n: number }
   | { type: "scale"; factor: number }
@@ -140,9 +141,16 @@ function parseAction(s: string): VoiceCommand | null {
   }
   for (const [id, list] of Object.entries(MODIFIER_WORDS)) if (list.some((w) => s.includes(w))) return { type: "modifier", id: id as ModifierWord };
   // ticking things off
+  const grp = s.match(/\b(?:everything|all (?:the )?(?:things|ingredients|items|stuff)|sab kuch|saara saman|saari cheezein)\s+(?:for|of|in)\s+(?:the\s+)?(.+?)$/);
+  if (grp && !NOT_A_THING.has(grp[1])) return { type: "check", query: `all ${grp[1]}` };
   if (/\b(i have everything|got everything|have everything|everything is ready|all ready|all gathered|all done|sab hai|sab mil gaya|sab ready|sab ho gaya)\b/.test(s)) return { type: "checkAll" };
-  let m = s.match(/^(?:untick|uncheck|remove|i don'?t have|don'?t have|no)\s+(.+)$/) ?? s.match(/^(.+?)\s+(?:nahi hai|missing|is missing)$/);
+  let m = s.match(/^(?:untick|uncheck|remove|unmark)\s+(?:the\s+)?(.+)$/);
   if (m && !NOT_A_THING.has(m[1])) return { type: "uncheck", ...splitItems(m[1]) };
+  // Not having something is different from unticking it: nex suggests a swap or says it can be skipped.
+  m =
+    s.match(/^(?:i (?:do not|don'?t) have|(?:i )?don'?t have|i have no|no|we'?re out of|i'?m out of|out of|i ran out of|ran out of)\s+(?:any\s+)?(?:the\s+)?(.+?)(?:\s+(?:at home|today|right now))?$/) ??
+    s.match(/^(?:the\s+)?(.+?)\s+(?:nahi hai|nahin hai|nahi he|is missing|missing|khatam ho gaya|khatam ho gayi|khatam hai|is finished|is over)$/);
+  if (m && !NOT_A_THING.has(m[1])) return { type: "missing", query: m[1] };
   m = s.match(/^(?:got|i'?ve got|i have|have|tick|check|added|taken|le liya|liya|mil gaya|(?:i'?ve |i )?(?:put out|took out|taken out|laid out|kept|set out|got out))\s+(?:the\s+)?(.+)$/) ?? s.match(/^(?:the\s+)?(.+?)\s+(?:are\s+|is\s+)?(?:done|ready|ticked|ho gaya|ho gayi|mil gaya|le liya)$/);
   if (m && !NOT_A_THING.has(m[1]) && !/^(next|agla|timer|step \d+)$/.test(m[1])) return { type: "check", ...splitItems(m[1]) };
   return null;
@@ -167,6 +175,8 @@ export function fromIntent(o: {
       return { type: o.action } as VoiceCommand;
     case "howMuch":
       return { type: "howMuch", query: o.item ?? null };
+    case "missing":
+      return o.item?.trim() ? { type: "missing", query: o.item.trim() } : { type: "none" };
     case "check": case "uncheck": {
       const all = [o.item, ...(o.items ?? [])].filter((x): x is string => typeof x === "string" && x.trim().length > 0);
       const uniq = [...new Set(all)];

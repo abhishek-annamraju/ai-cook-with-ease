@@ -23,7 +23,7 @@ export function applyModifier(original: Recipe, modId: string, diff: ModifierOut
       const g = findGlossary(c.newName);
       const n = normaliseQuantity({ qtyRaw: c.newQtyRaw, unitRaw: c.newUnitRaw, name: g?.canonical ?? c.newName, aiSource: "ai_estimated" });
       r.ingredients.push({
-        id: `m${++added}`,
+        id: `m-${modId}-${++added}`, // unique even when versions are stacked
         name: c.newName,
         nameEn: g?.en ?? c.newName,
         nameHi: g?.hi ?? null,

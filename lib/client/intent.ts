@@ -20,6 +20,27 @@ export interface HearContext {
 export interface HearResult {
   commands: VoiceCommand[];
   say?: string;
+  /** Who decided: the free on-device rules can be escalated to the AI if the screen can't act on their answer. */
+  via?: "device" | "ai" | "fix";
+}
+
+/** What nex is asked when the cook doesn't have an ingredient (the cheap "Ask nex" model answers). */
+export const missingQuestion = (name: string) =>
+  `I don't have ${name}. Can I skip it, or what can I use instead? Answer in one or two short sentences.`;
+
+/**
+ * A rule matched but the screen couldn't act on it ("all dal ingredients" with no such item): ask the cheap AI
+ * what was meant. Never in the demo, and within the same per-minute budget.
+ */
+export async function escalate(text: string, alternatives: string[], ctx: HearContext): Promise<VoiceCommand> {
+  if (isDemoId(ctx.recipeId)) return { type: "none" };
+  const now = Date.now();
+  while (recentAi.length && now - recentAi[0].at > 60_000) recentAi.shift();
+  if (recentAi.length >= 8) return { type: "none" };
+  recentAi.push({ text, at: now });
+  const c = await understand(text, alternatives, ctx);
+  remember(text, alternatives, c, ctx);
+  return c;
 }
 
 /** Shown when the demo recipe hears something only the AI could place (the demo makes no AI calls). */
@@ -50,7 +71,7 @@ export async function hear(
 
   if (route.via === "device") {
     remember(text, alternatives, route.command, ctx);
-    return { commands: [route.command] };
+    return { commands: [route.command], via: "device" };
   }
   if (route.via === "skip") return { commands: [] };
 
@@ -67,7 +88,7 @@ export async function hear(
       if (!fix) return undo ? { commands: [undo], say: SORRY_AGAIN } : { commands: [], say: SORRY_UNCLEAR };
       const commands = [...(fix.undo && undo ? [undo] : []), ...(fix.command.type === "none" ? [] : [fix.command])];
       remember(wrong.said, wrong.alternatives, fix.command, wrong.ctx);
-      return { commands, say: fix.reply || (commands.length ? undefined : SORRY_UNCLEAR) };
+      return { commands, say: fix.reply || (commands.length ? undefined : SORRY_UNCLEAR), via: "fix" };
     } finally {
       onThinking?.(false);
     }
@@ -82,7 +103,7 @@ export async function hear(
   try {
     const c = await understand(text, alternatives, ctx);
     remember(text, alternatives, c, ctx);
-    return { commands: c.type === "none" ? [] : [c] };
+    return { commands: c.type === "none" ? [] : [c], via: "ai" };
   } finally {
     onThinking?.(false);
   }

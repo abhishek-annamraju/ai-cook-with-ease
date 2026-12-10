@@ -36,6 +36,7 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
   const lib = useLibrary();
   const [showNotes, setShowNotes] = useState(false);
   const [modBusy, setModBusy] = useState<ModifierId | null>(null);
+  const selected = (active?.mod ? active.mod.split("+") : []) as ModifierId[];
   const [modError, setModError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState<string | null>(null);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -61,22 +62,26 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
     : modError
       ? "unsure"
       : active
-        ? active.mod === "restaurant" ? "cool" : active.mod === "less_spicy" ? "spicy" : active.mod === "abroad" ? "tip" : "ok"
+        ? selected.includes("restaurant") ? "cool" : selected.includes("less_spicy") ? "spicy" : selected.includes("abroad") ? "tip" : "ok"
         : unsure
           ? "unsure"
           : "explaining";
   const resuming = progress && (progress.stepIdx > 0 || (progress.stage && progress.stage !== "overview"));
 
-  async function applyMod(m: ModifierId) {
-    if (active?.mod === m) return f.setActive(null);
+  /** Versions stack: tapping a chip adds it to (or removes it from) the set, and the set is made in one go. */
+  async function applyMod(m: ModifierId, on?: boolean) {
+    const want = on ?? !selected.includes(m);
+    const next = want ? [...new Set([...selected, m])] : selected.filter((x) => x !== m);
+    if (!next.length) return f.setActive(null);
+    if (next.length === selected.length && next.every((x) => selected.includes(x))) return;
     setModBusy(m);
     setModError(null);
     try {
-      const r = await fetch("/api/modify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recipeId: id, recipe: original, modifier: m }) });
+      const r = await fetch("/api/modify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recipeId: id, recipe: original, modifiers: next }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "error");
       if (!j.possible) setModError(j.summary || "This dish can't honestly be changed that way.");
-      else f.setActive({ recipe: j.recipe as Recipe, mod: m, summary: j.summary as string, notes: (j.notes ?? []) as string[] });
+      else f.setActive({ recipe: j.recipe as Recipe, mod: next.join("+"), summary: j.summary as string, notes: (j.notes ?? []) as string[] });
     } catch (e) {
       setModError(e instanceof Error && e.message !== "error" ? e.message : "Couldn't change it right now. Try again in a moment.");
     } finally {
@@ -110,8 +115,9 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
         items: MOD_ORDER.map((m) => MODIFIERS[m].label),
         onCommand: (c, say) => {
           if (c.type === "modifier") {
-            say(`Okay — ${MODIFIERS[c.id].label.toLowerCase()}. One moment.`);
-            void applyMod(c.id);
+            const adding = !selected.includes(c.id);
+            say(adding ? `Okay — ${MODIFIERS[c.id].label.toLowerCase()}${selected.length ? ", on top of the rest" : ""}. One moment.` : `${MODIFIERS[c.id].label} is already on.`);
+            if (adding) void applyMod(c.id, true);
             return true;
           }
           if (c.type === "modifierOff") {
@@ -239,10 +245,10 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
           </div>
 
           <section aria-labelledby="mod-title" data-tour="modifiers">
-            <h2 id="mod-title" className="mb-1.5 font-display text-base font-bold">✨ Make it my way</h2>
+            <h2 id="mod-title" className="mb-1.5 font-display text-base font-bold">✨ Make it my way <span className="text-sm font-normal text-muted">· pick any</span></h2>
             <div className="flex flex-wrap gap-1.5">
               {MOD_ORDER.map((m) => (
-                <button key={m} className="chip !min-h-[32px] !px-3 text-sm" aria-pressed={active?.mod === m} disabled={Boolean(modBusy)} onClick={() => applyMod(m)}>
+                <button key={m} className="chip !min-h-[32px] !px-3 text-sm" aria-pressed={selected.includes(m)} disabled={Boolean(modBusy)} onClick={() => applyMod(m)}>
                   {modBusy === m ? "…" : MODIFIERS[m].label}
                 </button>
               ))}
@@ -251,7 +257,7 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
             {modError && <p role="alert" className="mt-1 text-sm font-semibold text-chilli">{modError}</p>}
             {active && (
               <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-leaf bg-leaf-soft px-3 py-2 text-sm" aria-live="polite">
-                <p className="flex-1"><b>{MODIFIERS[active.mod as ModifierId]?.label}:</b> {active.summary}{active.notes[0] ? ` ${active.notes[0]}` : ""}</p>
+                <p className="flex-1"><b>{selected.map((m) => MODIFIERS[m]?.label).filter(Boolean).join(" + ")}:</b> {active.summary}{active.notes[0] ? ` ${active.notes[0]}` : ""}</p>
                 <button className="btn btn-ghost btn-sm !min-h-[32px]" onClick={() => f.setActive(null)}>↩ Original</button>
               </div>
             )}
