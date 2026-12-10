@@ -192,3 +192,17 @@ describe("missing, with what the cook has instead", () => {
     });
   });
 });
+
+describe("cooking talk is not a command", () => {
+  it("doesn't read times, whistles or amounts as servings, pause or units", async () => {
+    const { parseCommand } = await import("./voice");
+    expect(parseCommand("cook for 30 minutes").type).not.toBe("servings");
+    expect(parseCommand("pressure cook for 3 whistles").type).not.toBe("servings");
+    expect(parseCommand("wait for 3 whistles").type).not.toBe("timerPause");
+    expect(parseCommand("3 cups water").type).not.toBe("units");
+    expect(parseCommand("make it for 30 people").type).not.toBe("servings"); // over 20: the AI or a tap
+    expect(parseCommand("serves 6")).toEqual({ type: "servings", n: 6 });
+    expect(parseCommand("wait")).toEqual({ type: "timerPause" });
+    expect(parseCommand("cups please")).toEqual({ type: "units", system: "us" });
+  });
+});

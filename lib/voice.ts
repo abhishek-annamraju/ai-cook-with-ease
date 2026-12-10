@@ -77,7 +77,8 @@ export function parseCommand(raw: string): VoiceCommand {
     }
   }
   if (/(timer|टाइमर)/i.test(s) && has(s, ["start", "shuru", "chalu", "chalao", "laga", "lagao", "शुरू", "on"])) return { type: "timerStart" };
-  if (has(s, ["ruko", "pause", "रुको", "thehro", "wait", "stop timer", "timer band"])) return { type: "timerPause" };
+  // "wait" alone pauses; "wait for 3 whistles" is cooking talk, not a command.
+  if (has(s, ["ruko", "pause", "रुको", "thehro", "stop timer", "timer band"]) || /^(?:wait|ruko|hold on)(?: a (?:sec|second|minute))?$/.test(s)) return { type: "timerPause" };
   if (has(s, ["stop listening", "chup", "mic off", "बंद करो"])) return { type: "stopListening" };
 
   if (has(s, ["help", "bachao", "mistake", "galti", "गलती", "burnt", "jal gaya", "jal gayi", "too salty", "namak zyada"])) return { type: "rescue" };
@@ -114,13 +115,16 @@ function parseAction(s: string): VoiceCommand | null {
   const sv =
     s.match(/\b(?:serves?|servings?|make it for|make for|cook for|banao)\s+(\w+)/) ??
     s.match(/\b(\w+)\s+(?:people|persons|servings|log|logon|logo)\b/);
-  const n = sv ? toNum(sv[1]) : null;
-  if (n && n > 0 && n <= 50) return { type: "servings", n };
+  // "cook for 30 minutes" / "for 3 whistles" are times, not servings (nex's own words can reach the mic, too).
+  const afterNum = sv ? s.slice(s.indexOf(sv[0]) + sv[0].length).trim().split(" ")[0] ?? "" : "";
+  const isMeasure = /^(min|mins|minute|minutes|sec|secs|second|seconds|hour|hours|ghante|minat|whistles?|seeti|cups?|katori|tsp|tbsp|spoons?|grams?|ml|times)$/.test(afterNum);
+  const n = sv && !isMeasure ? toNum(sv[1]) : null;
+  if (n && n > 0 && n <= 20) return { type: "servings", n };
   if (/\b(double|twice|dugna)\b/.test(s)) return { type: "scale", factor: 2 };
   if (/\b(triple|teen guna)\b/.test(s)) return { type: "scale", factor: 3 };
   if (/\b(half|halve|aadha)\b/.test(s) && words.length <= 4) return { type: "scale", factor: 0.5 };
   // units (short phrases only, so "1 katori dal" questions aren't caught)
-  if (words.length <= 4) {
+  if (words.length <= 4 && !/\d|\b(one|two|three|four|five|ek|do|teen|char|aadha)\b/.test(s)) {
     if (/\b(grams?|metric|ml)\b/.test(s)) return { type: "units", system: "metric" };
     if (/\b(cups?|us units|american)\b/.test(s)) return { type: "units", system: "us" };
     if (/\b(katori|chammach|indian units|spoons)\b/.test(s)) return { type: "units", system: "indian" };

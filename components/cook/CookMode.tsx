@@ -71,7 +71,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   );
   // Coming straight from "Prepare" → start at once (the start card is only for first-time tips or a recap).
   const [started, setStarted] = useState(() => autoStart && !recap && usePrefs.getState().cookCoachSeen);
-  const [caption, setCaption] = useState<{ text: string; mood: NexMood } | null>(null);
+  const [caption, setCaption] = useState<{ text: string; mood: NexMood; step?: boolean } | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [creatorWords, setCreatorWords] = useState(!prefs.simpleSteps);
   const [panel, setPanel] = useState<null | "nex" | "rescue" | "ingredients" | "video">(null);
@@ -99,7 +99,8 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   const say = useCallback(
     (text: string, mood: NexMood = "happy") => {
       setDozing(false);
-      setCaption({ text, mood });
+      // Reading the step aloud: the step is already on screen, so the caption doesn't repeat it.
+      setCaption({ text, mood, step: /^Step \d+\./.test(text) });
       if (!usePrefs.getState().voiceOn || !speechSupported()) return;
       setSpeaking(true);
       speak(text, usePrefs.getState().language, { onEnd: () => setSpeaking(false) });
@@ -369,6 +370,13 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
               {wake.active ? " · screen stays on" : ""}
             </p>
           </div>
+          {/* Ask nex: a tap away; in hands-free just say "nex, …" (the hint is in the bottom bar). */}
+          {!prefs.handsFree && (
+            <button className="chip" data-tour="cook-help" onClick={() => setPanel("nex")}>
+              <span aria-hidden>💬</span>
+              <span className="sr-only sm:not-sr-only">Ask nex</span>
+            </button>
+          )}
           <button
             className="chip"
             aria-pressed={prefs.voiceOn}
@@ -401,15 +409,15 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
       </header>
 
       {/* step */}
-      <div className="relative flex-1 overflow-y-auto overscroll-contain px-4 py-4">
-        <div className="mx-auto max-w-2xl space-y-4 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
-          <div className="space-y-4">
+      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 lg:py-4">
+        <div className="mx-auto max-w-2xl space-y-3 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
+          <div className="space-y-3">
           {step?.flame && (
             <p className={clsx("inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold", step.flame === "high" ? "bg-chilli-soft text-chilli" : step.flame === "medium" ? "bg-haldi-soft" : "bg-sky-soft")}>
               <span aria-hidden>🔥</span> {step.flame} flame
             </p>
           )}
-          <h1 className="font-display font-bold leading-snug tracking-tight" style={{ fontSize: "clamp(1.5rem, min(4.6vw, 6.5vh), 3.1rem)" }} aria-live="polite">
+          <h1 className="font-display font-bold leading-snug tracking-tight" style={{ fontSize: "clamp(1.35rem, min(3.6vw, 5.2vh), 2.6rem)" }} aria-live="polite">
             {stepText}
           </h1>
           {step?.modifiedBy && <p className="text-sm font-semibold text-estimate">Changed for your “{active?.summary ?? step.modifiedBy}” version</p>}
@@ -420,11 +428,11 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
           )}
 
           {stepIngredients.length > 0 && (
-            <ul className="grid gap-2 sm:grid-cols-2" aria-label="Add in this step">
+            <ul className="grid grid-cols-2 gap-2" aria-label="Add in this step">
               {stepIngredients.map((g) => (
-                <li key={g.id} className="card flex items-center gap-3 px-4 py-3 text-xl">
-                  <span aria-hidden className="text-2xl">{g.icon ?? "•"}</span>
-                  <Qty ing={g} factor={factor} system={prefs.measure} className="text-xl" />
+                <li key={g.id} className="card flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2.5 py-1.5 text-base lg:flex-nowrap lg:gap-2.5 lg:px-3 lg:py-2 lg:text-lg">
+                  <span aria-hidden className="text-lg lg:text-xl">{g.icon ?? "•"}</span>
+                  <Qty ing={g} factor={factor} system={prefs.measure} className="text-base lg:text-lg" />
                   <span className="min-w-0 flex-1 font-semibold">{g.name}{g.prep ? <span className="block text-sm font-normal text-muted">{g.prep}</span> : null}</span>
                 </li>
               ))}
@@ -433,13 +441,13 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
 
           <div className="flex flex-wrap gap-2">
             {step?.timerSec ? (
-              <button className="btn btn-primary" onClick={startStepTimer}>
+              <button className="btn btn-primary btn-sm" onClick={startStepTimer}>
                 ⏱ {fmt(step.timerSec * 1000)} timer
               </button>
             ) : null}
             {step?.whistles ? (
               <button
-                className="btn btn-ghost"
+                className="btn btn-ghost btn-sm"
                 onClick={() => {
                   const n = whistles + 1;
                   setWhistles(n);
@@ -451,21 +459,21 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
               </button>
             ) : null}
             {recipe.videoId && step?.timestampSec != null && (
-              <button className="btn btn-ghost" onClick={() => setPanel("video")}>▶ Watch</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setPanel("video")}>▶ Watch</button>
             )}
-            <button className="btn btn-ghost" onClick={() => say(stepSpeech(stepIdx), stepMood)}>↻ Repeat</button>
+            <button className="btn btn-ghost btn-sm" onClick={() => say(stepSpeech(stepIdx), stepMood)}>↻ Repeat</button>
           </div>
           </div>
           <div className="space-y-4">
           {isTadkaStep && recipe.tadka && (
-            <section className="card border-haldi bg-haldi-soft p-4" aria-labelledby="tadka-h">
-              <h2 id="tadka-h" className="mb-2 font-display text-lg font-bold">Tadka order — it&rsquo;s fast!</h2>
-              <ol className="space-y-1.5">
+            <section className="card border-haldi bg-haldi-soft p-3 lg:p-4" aria-labelledby="tadka-h">
+              <h2 id="tadka-h" className="mb-1.5 font-display text-base font-bold lg:mb-2 lg:text-lg">Tadka order — it&rsquo;s fast!</h2>
+              <ol className="space-y-1 text-sm lg:space-y-1.5 lg:text-base">
                 {recipe.tadka.map((t, i) => {
                   const ing = t.ingredientId ? byId.get(t.ingredientId) : null;
                   return (
                     <li key={i} className="flex flex-wrap items-baseline gap-2">
-                      <span className="grid h-7 w-7 place-items-center rounded-full bg-foreground text-sm font-bold text-surface">{i + 1}</span>
+                      <span className="grid h-6 w-6 place-items-center rounded-full bg-foreground text-xs font-bold text-surface lg:h-7 lg:w-7 lg:text-sm">{i + 1}</span>
                       <span className="font-bold">{t.name}</span>
                       {ing && <Qty ing={ing} factor={factor} system={prefs.measure} />}
                       <span className="text-muted">— {t.cue}</span>
@@ -476,12 +484,12 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
             </section>
           )}
 
-          <section className="card flex items-center gap-4 p-4" aria-label="nex">
-            <Nex mood={idleMood ?? stepMood} seed={stepIdx} size={112} className="shrink-0" />
-            <div className="min-w-0 flex-1 space-y-2">
-              {step?.visualCueId && step.visualCueId !== "none" && <VisualCue id={step.visualCueId} size={104} />}
+          <section className="card flex items-center gap-3 p-3" aria-label="nex">
+            <Nex mood={idleMood ?? stepMood} seed={stepIdx} size={72} className="hidden shrink-0 sm:block lg:!h-[88px] lg:!w-[88px]" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              {step?.visualCueId && step.visualCueId !== "none" && <VisualCue id={step.visualCueId} size={80} />}
               {step?.doneness ? (
-                <p className="text-lg">
+                <p className="text-base lg:text-lg">
                   <span className="font-bold">Ready when: </span>
                   {step.doneness}
                 </p>
@@ -494,31 +502,6 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
           </div>
         </div>
       </div>
-
-      {/* nex caption + check-ins */}
-      {(caption || checkIn || listener.state === "listening" || listener.state === "idle") && (
-        <div className="border-t border-border bg-surface px-3 py-2" aria-live="polite">
-          <div className="mx-auto flex max-w-6xl items-center gap-2">
-            <Nex size={40} seed={stepIdx} mood={idleMood ?? (listener.state === "listening" && !speaking ? "listening" : caption?.mood ?? stepMood)} />
-            <p className="line-clamp-2 flex-1 text-sm">
-              {listener.interim ? (
-                <span className="font-semibold text-leaf">&ldquo;{listener.interim}…&rdquo;</span>
-              ) : listener.work ? (
-                <span className="font-semibold text-leaf">{listener.work === "hearing" ? "Hearing you…" : "Writing it down…"}</span>
-              ) : thinking ? (
-                <span className="text-muted">Working out what you meant…</span>
-              ) : (
-                checkIn ?? caption?.text ?? "Say “next”, “repeat”, or “how much cumin?”"
-              )}
-            </p>
-            {listener.state === "listening" && <span className="text-xs font-bold text-leaf">● listening</span>}
-            {listener.state === "idle" && (
-              <button className="text-xs font-bold text-primary underline" onClick={listener.resume}>🎙️ paused — tap to listen</button>
-            )}
-            {listener.state === "denied" && <span className="text-xs font-bold text-chilli">mic blocked</span>}
-          </div>
-        </div>
-      )}
 
       {/* timers */}
       {liveTimers.length > 0 && (
@@ -545,32 +528,47 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
         </div>
       )}
 
-      {/* help row */}
-      <div className="shrink-0 border-t border-border bg-surface">
-      <div className="mx-auto flex w-full max-w-6xl gap-2 px-3 py-2">
-        <button className="btn btn-ghost btn-sm flex-1" onClick={() => setPanel("nex")}>💬 Ask nex</button>
-        <button className="btn btn-ghost btn-sm flex-1" onClick={() => setPanel("ingredients")}>🧺 All items</button>
-        <button className="btn btn-ghost btn-sm flex-1 !text-chilli" data-tour="cook-help" onClick={() => setPanel("rescue")}>🆘 Help!</button>
+      {/* One bar: back · what nex is saying / hearing · next. Big enough for a knuckle, small enough to keep the step in view. */}
+      <div className="shrink-0 border-t border-border bg-surface pb-[max(0.5rem,env(safe-area-inset-bottom))]" aria-live="polite">
+        <div className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_2fr] items-center gap-2 px-3 pt-2 lg:grid-cols-[9rem_minmax(0,1fr)_12rem]">
+          <button className="btn btn-ghost order-2 !min-h-[56px] !rounded-2xl text-lg lg:order-1" onClick={() => goTo(stepIdx - 1)} disabled={stepIdx === 0}>
+            ← Back
+          </button>
+          <div className="order-1 col-span-2 flex min-w-0 items-center gap-2 lg:order-2 lg:col-span-1">
+            <Nex size={36} seed={stepIdx} mood={idleMood ?? (listener.state === "listening" && !speaking ? "listening" : caption?.mood ?? stepMood)} />
+            <p className="line-clamp-2 min-w-0 flex-1 text-sm">
+              {listener.interim ? (
+                <span className="font-semibold text-leaf">&ldquo;{listener.interim}…&rdquo;</span>
+              ) : listener.work ? (
+                <span className="font-semibold text-leaf">{listener.work === "hearing" ? "Hearing you…" : "Writing it down…"}</span>
+              ) : thinking ? (
+                <span className="text-muted">Working out what you meant…</span>
+              ) : checkIn ?? (caption && !caption.step ? caption.text : null) ?? (
+                <span className="text-muted">
+                  {prefs.handsFree ? "Say “next”, “repeat”, or “nex, how long…?”" : "Tap 💬 to ask nex anything."}
+                </span>
+              )}
+            </p>
+            {listener.state === "listening" && <span className="shrink-0 text-xs font-bold text-leaf">● listening</span>}
+            {listener.state === "idle" && (
+              <button className="shrink-0 text-xs font-bold text-primary underline" onClick={listener.resume}>🎙️ paused — tap to listen</button>
+            )}
+            {listener.state === "denied" && <span className="shrink-0 text-xs font-bold text-chilli">mic blocked</span>}
+          </div>
+          <button className="btn btn-primary order-3 !min-h-[56px] !rounded-2xl text-xl" data-tour="cook-next" onClick={() => goTo(stepIdx + 1)}>
+            {stepIdx === steps.length - 1 ? "Finish ✓" : "Next →"}
+          </button>
+        </div>
       </div>
 
-      {/* big tap zones for messy hands */}
-      <nav className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_2fr] gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1" aria-label="Steps">
-        <button className="btn btn-ghost !rounded-2xl text-xl" style={{ minHeight: "min(14vh, 130px)" }} onClick={() => goTo(stepIdx - 1)} disabled={stepIdx === 0}>
-          ← Back
-        </button>
-        <button className="btn btn-primary !rounded-2xl text-2xl" data-tour="cook-next" style={{ minHeight: "min(14vh, 130px)" }} onClick={() => goTo(stepIdx + 1)}>
-          {stepIdx === steps.length - 1 ? "Finish ✓" : "Next →"}
-        </button>
-      </nav>
-      </div>
-
-      <Dialog open={panel === "nex"} onClose={() => setPanel(null)} title="Ask nex">
+      <Dialog open={panel === "nex"} onClose={() => setPanel((p) => (p === "nex" ? null : p))} title="Ask nex">
         <NexChat recipe={recipe} stepIdx={stepIdx} messages={chat} busy={chatBusy} onSend={(q) => void sendToNex(q)} />
+        <button className="btn btn-ghost btn-sm mt-3 w-full !text-chilli" onClick={() => setPanel("rescue")}>🆘 Something went wrong? Too salty, burning…</button>
       </Dialog>
-      <Dialog open={panel === "rescue"} onClose={() => setPanel(null)} title="Something went wrong?">
+      <Dialog open={panel === "rescue"} onClose={() => setPanel((p) => (p === "rescue" ? null : p))} title="Something went wrong?">
         <Rescue recipe={recipe} stepIdx={stepIdx} onSpeak={(t, m) => say(t, m)} />
       </Dialog>
-      <Dialog open={panel === "ingredients"} onClose={() => setPanel(null)} title="Everything you need">
+      <Dialog open={panel === "ingredients"} onClose={() => setPanel((p) => (p === "ingredients" ? null : p))} title="Everything you need">
         <ul className="divide-y divide-border">
           {ingredients.map((g) => (
             <li key={g.id} className="flex items-baseline gap-2 py-2">
@@ -581,7 +579,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
           ))}
         </ul>
       </Dialog>
-      <Dialog open={panel === "video"} onClose={() => setPanel(null)} title={`Step ${stepIdx + 1} in the video`} wide>
+      <Dialog open={panel === "video"} onClose={() => setPanel((p) => (p === "video" ? null : p))} title={`Step ${stepIdx + 1} in the video`} wide>
         {recipe.videoId && <VideoAt videoId={recipe.videoId} title={recipe.title} start={step?.timestampSec ?? 0} />}
         <p className="mt-2 text-sm text-muted">Video by {recipe.creator.name}, played from YouTube.</p>
       </Dialog>

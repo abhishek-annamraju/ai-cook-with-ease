@@ -37,9 +37,9 @@ const STEPS: Step[] = [
   { path: `/r/${DEMO_ID}/prep`, target: "prep-tasks", mood: "chopping", title: "3 · Prepare", body: "Soak, chop and line up the tadka before the flame goes on." },
   { path: `/r/${DEMO_ID}/prep`, target: "start-cooking", mood: "ready", title: "4 · Cook", body: "Then one step at a time, read aloud." },
   { path: `/r/${DEMO_ID}/cook`, target: "cook-begin", mood: "stepOne", title: "Begin", body: "I keep the screen on and read each step aloud.", clickOnNext: true },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-next", mood: "cheer", title: "Big buttons", body: "Messy hands? Tap with a knuckle." },
+  { path: `/r/${DEMO_ID}/cook`, target: "cook-next", mood: "cheer", title: "Next and back", body: "Messy hands? Tap with a knuckle, or just say “next”." },
   { path: `/r/${DEMO_ID}/cook`, target: "cook-mic", mood: "listening", title: "Hands-free", body: "Turn on and say “next”, “repeat”, “how much cumin?”" },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-help", mood: "cheer", title: "Stuck?", body: "Too salty? Burning? Tap Help." },
+  { path: `/r/${DEMO_ID}/cook`, target: "cook-help", mood: "cheer", title: "Stuck?", body: "Ask nex anything, or tap Help if it's too salty or burning. Hands-free? Say “nex, …”." },
   { path: `/r/${DEMO_ID}/cook`, target: null, mood: "hello", title: "Last thing — about you", body: "So I talk to you right." },
 ];
 
