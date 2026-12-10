@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { TakedownForm } from "./TakedownForm";
 
-export const metadata: Metadata = { title: "Creator takedown — Grandma's Kitchen" };
+export const metadata: Metadata = { title: "Creator takedown — Cook with nex" };
 
 export default function TakedownPage() {
   return (

@@ -163,6 +163,10 @@ dialog::backdrop {
 }
 
 /* ---------------- visual cue library (CSS/SVG loops) ---------------- */
+/* nex changes pose with a small, friendly pop. */
+@keyframes nex-pop { 0% { transform: scale(0.92) rotate(-2deg); opacity: 0.4; } 60% { transform: scale(1.03) rotate(1deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+.nex-pop { animation: nex-pop 320ms ease-out; }
+
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes bubble { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-34px) scale(1); opacity: 0; } }

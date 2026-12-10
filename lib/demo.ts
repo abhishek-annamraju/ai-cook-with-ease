@@ -160,7 +160,7 @@ const DEFS: DemoDef[] = [
     id: "demo-chai",
     titleHi: "अदरक वाली चाय",
     extract: base({
-      title: "Adrak Chai", cuisineRegion: "North Indian", summary: "Strong ginger tea, the way Dadi makes it.",
+      title: "Adrak Chai", cuisineRegion: "North Indian", summary: "Strong, warming ginger tea in ten minutes.",
       servings: 2, servingsSource: "ai_estimated", cookMin: 8, timeSource: "ai_estimated",
       steps: [
         step("Boil 1 cup water in a pan.", null, ["water"], { flame: "high" }),
@@ -255,7 +255,7 @@ const cache = new Map<string, Recipe>();
 
 function build(d: DemoDef): Recipe {
   const r = applyEnrichment(
-    buildRecipe(d.extract, { id: d.id, sourceUrl: "", platform: "text", creator: { name: "Grandma's Kitchen sample" }, inputKind: "text", ...d.meta }),
+    buildRecipe(d.extract, { id: d.id, sourceUrl: "", platform: "text", creator: { name: "nex test kitchen" }, inputKind: "text", ...d.meta }),
     d.enrich,
   );
   return {

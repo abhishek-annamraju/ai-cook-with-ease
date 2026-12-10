@@ -11,11 +11,11 @@ const body = Nunito({ variable: "--font-body", subsets: ["latin", "latin-ext"] }
 const deva = Hind({ variable: "--font-deva", subsets: ["devanagari"], weight: ["400", "600"] });
 
 export const metadata: Metadata = {
-  title: "Grandma's Kitchen — turn any recipe video into cook mode",
-  description: "Paste a YouTube recipe. Get an honest recipe card with a confidence score on every value, and a warm Dadi who cooks along with you, hands-free.",
-  applicationName: "Grandma's Kitchen",
-  appleWebApp: { capable: true, title: "Dadi's Kitchen", statusBarStyle: "default" },
-  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  title: "Cook with nex — cook any recipe video, hands-free",
+  description: "Paste a YouTube recipe. Get an honest recipe card with a confidence score on every value, and nex, a friendly companion who cooks along with you, hands-free.",
+  applicationName: "Cook with nex",
+  appleWebApp: { capable: true, title: "Cook with nex", statusBarStyle: "default" },
+  icons: { icon: "/nex-icon-192.png", apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

@@ -6,6 +6,7 @@ import { usePrefs, type Prefs } from "@/lib/client/prefs";
 import { useLibrary } from "@/lib/client/library";
 import { recognitionSupported, speechSupported } from "@/lib/client/speech";
 import festivals from "@/data/festivals.json";
+import { Nex } from "@/components/ui/Nex";
 
 const REGIONS = ["All India", ...new Set(festivals.festivals.flatMap((f) => f.regions).filter((r) => r !== "All India"))];
 
@@ -66,8 +67,11 @@ export function Settings() {
     <div className="mx-auto w-full max-w-[1440px] space-y-4 px-4 py-6 lg:flex lg:h-full lg:flex-col lg:px-8 lg:py-5">
       <h1 className="font-display text-3xl font-bold">Settings</h1>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 lg:min-h-0 lg:flex-1 lg:content-start">
-        <section className="card divide-y divide-border px-4 py-1" aria-labelledby="dadi-h">
-          <h2 id="dadi-h" className="py-3 font-display text-xl font-bold">👵 Dadi</h2>
+        <section className="card divide-y divide-border px-4 py-1" aria-labelledby="nex-h">
+          <h2 id="nex-h" className="flex items-center gap-3 py-3 font-display text-xl font-bold">
+            <Nex mood={p.ageBand === "young" ? "cool" : p.ageBand === "middle" ? "explaining" : "grateful"} size={44} />
+            How nex talks
+          </h2>
           <Choice legend="Your age" value={p.ageBand} options={[["young", "Under 35"], ["middle", "35–55"], ["older", "55+"]] as const} onChange={(ageBand) => p.set({ ageBand })} />
           <Choice legend="Language" value={p.language} options={[["hinglish", "Hinglish"], ["en", "English"], ["hi", "हिंदी"]] as const} onChange={(language) => p.set({ language })} />
           <Toggle k="talkLess" label="Talk less" />

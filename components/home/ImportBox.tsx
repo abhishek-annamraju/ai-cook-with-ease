@@ -7,12 +7,13 @@ import { classifyLink } from "@/lib/youtube";
 import { fileToBase64, streamExtract, type ExtractBody } from "@/lib/client/extract";
 import { useLibrary } from "@/lib/client/library";
 import { DEMO_LINKS, isDemoMode, simulateExtract, useDemo } from "@/lib/client/demo";
-import { Dadi, type DadiMood } from "@/components/ui/Dadi";
+import { Nex } from "@/components/ui/Nex";
+import { ERROR_MOOD, STAGE_MOOD } from "@/lib/nex";
 import type { ErrorEvent, StreamEvent } from "@/lib/types";
 
 type Tab = "link" | "text" | "photo";
 
-const ERROR_MOOD: Record<string, DadiMood> = { not_cooking: "playful", instagram_soon: "happy", quota: "playful" };
+
 
 export function ImportBox({ initialUrl }: { initialUrl?: string }) {
   const router = useRouter();
@@ -26,6 +27,7 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [lines, setLines] = useState<string[]>([]);
+  const [stage, setStage] = useState<string | null>(null); // drives nex's pose while importing
   const [error, setError] = useState<ErrorEvent | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const demo = useDemo();
@@ -43,7 +45,10 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
     await (isDemoMode() ? simulateExtract : streamExtract)(
       body,
       (e: StreamEvent) => {
-        if (e.type === "progress") setLines((l) => [...l, e.message]);
+        if (e.type === "progress") {
+          setLines((l) => [...l, e.message]);
+          setStage(e.stage);
+        }
         else if (e.type === "error") {
           finished = true;
           setError(e);
@@ -163,7 +168,7 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
               <legend className="sr-only">Who made it</legend>
               <div>
                 <label htmlFor="creator" className="mb-1 block text-sm font-semibold">Creator</label>
-                <input id="creator" value={creatorName} onChange={(e) => setCreatorName(e.target.value)} placeholder="@dadiskitchen" />
+                <input id="creator" value={creatorName} onChange={(e) => setCreatorName(e.target.value)} placeholder="@creatorname" />
               </div>
               <div>
                 <label htmlFor="src" className="mb-1 block text-sm font-semibold">Source link</label>
@@ -180,7 +185,7 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
         {fieldError && <p id="import-err" role="alert" className="mt-2 font-semibold text-chilli">⚠️ {fieldError}</p>}
 
         <button type="submit" data-tour="make-btn" className="btn btn-primary mt-4 w-full text-lg lg:min-h-14 lg:text-xl" disabled={busy}>
-          {busy ? "Dadi is on it…" : "Help me cook hands-free"}
+          {busy ? "nex is on it…" : "Help me cook hands-free"}
         </button>
       </form>
       {!busy && !demo && (
@@ -191,7 +196,7 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
 
       {(busy || lines.length > 0) && !error && (
         <div className="mt-4 flex items-start gap-3" aria-live="polite">
-          <Dadi mood={busy ? "thinking" : "proud"} size={52} />
+          <Nex mood={busy ? (stage && STAGE_MOOD[stage]) || "thinking" : "celebrate"} seed={lines.length} size={64} />
           <ol className="space-y-1 text-[0.98rem]">
             {lines.map((l, i) => (
               <li key={i} className={clsx(i === lines.length - 1 && busy ? "font-semibold" : "text-muted")}>
@@ -199,7 +204,7 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
                 {l}
               </li>
             ))}
-            {busy && !lines.length && <li className="font-semibold">⏳ Getting my glasses…</li>}
+            {busy && !lines.length && <li className="font-semibold">⏳ Getting ready…</li>}
           </ol>
         </div>
       )}
@@ -207,7 +212,7 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
       {error && (
         <div role="alert" className="mt-4 rounded-2xl border border-border bg-surface-2 p-4">
           <div className="flex items-start gap-3">
-            <Dadi mood={ERROR_MOOD[error.code] ?? "concerned"} size={52} />
+            <Nex mood={ERROR_MOOD[error.code] ?? "oops"} seed={error.code} size={64} />
             <div>
               <p className="font-bold">{error.message}</p>
               {error.hint && <p className="mt-1 text-muted">{error.hint}</p>}

@@ -5,7 +5,7 @@ import { getRecipe } from "@/lib/server/store";
 export async function generateMetadata({ params }: PageProps<"/r/[id]/ingredients">): Promise<Metadata> {
   const { id } = await params;
   const r = await getRecipe(id).catch(() => null);
-  return { title: r ? `Ingredients · ${r.title} — Grandma's Kitchen` : "Ingredients — Grandma's Kitchen", robots: { index: false } };
+  return { title: r ? `Ingredients · ${r.title} — Cook with nex` : "Ingredients — Cook with nex", robots: { index: false } };
 }
 
 export default async function Page({ params }: PageProps<"/r/[id]/ingredients">) {

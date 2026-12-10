@@ -45,7 +45,7 @@ export function recipeKeyForUrl(raw: string): string | null {
   return null;
 }
 
-/** Runs the whole extraction and yields friendly progress lines in Dadi's voice. */
+/** Runs the whole extraction and yields friendly progress lines in nex's voice. */
 export async function* extractRecipe(input: ExtractInput, opts: { allowCostlyWork?: () => boolean } = {}): AsyncGenerator<StreamEvent> {
   const started = Date.now();
   quotaGuard = opts.allowCostlyWork ?? (() => true);
@@ -59,11 +59,11 @@ export async function* extractRecipe(input: ExtractInput, opts: { allowCostlyWor
       return;
     }
     if (e instanceof AIUnavailableError) {
-      yield { type: "error", code: "ai_down", message: "Dadi's helpers are resting right now (no AI is set up on this server).", hint: "Try again later." };
+      yield { type: "error", code: "ai_down", message: "nex is resting right now (no AI is set up on this server).", hint: "Try again later." };
       return;
     }
     if (e instanceof AIRefusalError) {
-      yield { type: "error", code: "unsafe", message: "I can't help with this one, beta.", hint: "Try a different cooking video." };
+      yield { type: "error", code: "unsafe", message: "I can't help with this one.", hint: "Try a different cooking video." };
       return;
     }
     console.error(`extract: unexpected failure (${e instanceof Error ? e.name + ": " + e.message.slice(0, 120) : "unknown"})`);
@@ -123,7 +123,7 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
   if (gate && (gate.verdict === "not_food" || gate.verdict === "food_not_recipe")) {
     throw stop(
       "not_cooking",
-      gate.verdict === "food_not_recipe" ? "This looks like a food video, but nobody's cooking a recipe in it." : "This doesn't look like a cooking video, beta.",
+      gate.verdict === "food_not_recipe" ? "This looks like a food video, but nobody's cooking a recipe in it." : "This doesn't look like a cooking video.",
       `(${gate.reason}) Paste a recipe video and I'll write it down for you.`,
     );
   }
@@ -252,7 +252,7 @@ function pastedCreator(sourceUrl?: string | null, creatorName?: string | null, o
 async function* fromText(input: Extract<ExtractInput, { kind: "text" }>, started: number): AsyncGenerator<StreamEvent> {
   const text = input.text.trim();
   if (text.length < 40) throw stop("no_content", "That's a bit short for a recipe.", "Paste the full ingredients and method.");
-  if (hasProfanity(text)) throw stop("unsafe", "Let's keep Dadi's kitchen clean, beta.", "Remove the bad words and try again.");
+  if (hasProfanity(text)) throw stop("unsafe", "Let's keep the kitchen friendly.", "Remove the bad words and try again.");
   const { creator, sourceUrl } = pastedCreator(input.sourceUrl, input.creatorName, input.ownRecipe);
   const link = sourceUrl.startsWith("http") ? classifyLink(sourceUrl) : null;
   const id = `t_${hash(redactPII(text))}`;

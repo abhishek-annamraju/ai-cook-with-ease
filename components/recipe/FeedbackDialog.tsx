@@ -25,7 +25,7 @@ export function FeedbackDialog({ open, onClose, recipe }: { open: boolean; onClo
     <Dialog open={open} onClose={() => { onClose(); setState("idle"); setMessage(""); }} title="What's wrong?">
       {state === "done" ? (
         <div className="space-y-3">
-          <p>Thank you, beta! This helps me get better. 🙏</p>
+          <p>Thank you! This helps me get better. 🙏</p>
           <p className="text-sm text-muted">Tip: tap any amount on the card to correct it directly.</p>
         </div>
       ) : (

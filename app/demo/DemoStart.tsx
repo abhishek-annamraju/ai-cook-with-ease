@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { exitDemo, startDemo, useDemo } from "@/lib/client/demo";
 import { openTutorial } from "@/components/ui/Tutorial";
-import { Dadi } from "@/components/ui/Dadi";
+import { Nex } from "@/components/ui/Nex";
 
 const WHAT = [
   ["📒", "4 sample recipes in your notebook, with ratings and a streak"],
   ["🔗", "Paste any link — it plays the real import, instantly"],
-  ["💬", "Ask Dadi, Help!, “Make it my way” give sample answers"],
+  ["💬", "Ask nex, Help!, “Make it my way” give sample answers"],
   ["🧑‍🍳", "Hindi steps for your cook, and a cost dashboard"],
 ] as const;
 
@@ -24,7 +24,7 @@ export function DemoStart() {
   return (
     <div className="mx-auto grid w-full max-w-[1100px] gap-6 px-4 py-6 lg:h-full lg:grid-cols-2 lg:content-center lg:px-8">
       <div className="space-y-3">
-        <Dadi mood="playful" size={88} />
+        <Nex mood="celebrate" size={104} />
         <h1 className="font-display text-4xl font-bold">Try the whole app</h1>
         <p className="text-lg text-muted">Pre-loaded, no sign-up, no AI calls. Your own recipes stay untouched.</p>
       </div>

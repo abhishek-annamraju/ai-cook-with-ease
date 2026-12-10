@@ -24,9 +24,13 @@ export function parseCommand(raw: string): VoiceCommand {
   const s = raw.toLowerCase().replace(/[।]/g, " ").replace(/\s+/g, " ").trim();
   if (!s) return { type: "none" };
 
-  // "Dadi, ..." → a question for Dadi (unless it's clearly a navigation word)
-  const dadi = s.match(/^(?:hey |ok |o )?(?:dadi|daadi|nani|naani|दादी|नानी)[\s,]+(.+)$/i);
-  if (dadi && dadi[1].split(" ").length > 2) return { type: "ask", question: dadi[1] };
+  // "nex, ..." → a question for Dadi (unless it's clearly a navigation word)
+  // "nex, …" → a question for nex. Speech engines often hear "nex" as "next", so with "next" we also need
+  // the rest to read like a question — "next step please" still means next.
+  const wake = s.match(/^(?:hey |ok |hi )?(nex|necks|nix|next)[\s,]+(.+)$/i);
+  const isQuestion = (q: string) => /^(how|what|why|when|where|which|can|could|should|is|are|do|does|will|kya|kitna|kitni|kaise|kab)\b/i.test(q) || q.endsWith("?");
+  const nex = wake && (wake[1].toLowerCase() !== "next" || isQuestion(wake[2])) ? wake : null;
+  if (nex && nex[2].split(" ").length > 2) return { type: "ask", question: nex[2] };
 
   // timers first: "add 2 more minutes", "do minute aur", "2 minute aur badhao", "timer shuru"
   if (/(add|more|aur|और|extra|badhao|plus)/i.test(s)) {
@@ -52,7 +56,7 @@ export function parseCommand(raw: string): VoiceCommand {
   if (has(s, ["next", "agla", "agli", "aage", "aagey", "age badho", "done", "ho gaya", "ho gayi", "हो गया", "अगला", "आगे", "continue", "okay next"])) return { type: "next" };
   if (has(s, ["back", "previous", "peeche", "piche", "pichla", "pichhla", "पीछे", "पिछला", "go back"])) return { type: "back" };
   if (has(s, ["repeat", "again", "dobara", "dobaara", "phir se", "fir se", "दोबारा", "फिर से", "say again", "what"])) return { type: "repeat" };
-  if (dadi) return { type: "ask", question: dadi[1] };
+  if (nex) return { type: "ask", question: nex[2] };
   return { type: "none" };
 }
 

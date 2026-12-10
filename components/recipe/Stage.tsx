@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { usePrefs } from "@/lib/client/prefs";
 import { recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
 import { parseCommand } from "@/lib/voice";
-import { DadiSays } from "@/components/ui/Dadi";
+import { NexSays } from "@/components/ui/Nex";
 import type { RecipeStage } from "@/lib/client/library";
 import type { RecipeFlow } from "./useRecipeFlow";
 
@@ -94,17 +94,17 @@ export function RecipeGate({ flow, children }: { flow: RecipeFlow; children: (f:
   if (!flow.hydrated || flow.status === "loading" || (!flow.recipe && flow.status !== "missing")) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10" aria-busy="true">
-        <DadiSays mood="thinking">Opening my recipe book…</DadiSays>
+        <NexSays mood="reading">Opening the recipe…</NexSays>
       </div>
     );
   }
   if (!flow.recipe || !flow.original) {
     return (
       <div className="mx-auto max-w-3xl space-y-4 px-4 py-10">
-        <DadiSays mood="concerned">
+        <NexSays mood="confused">
           <p className="font-bold">I can&rsquo;t find this recipe in my book.</p>
           <p className="text-muted">It may have been removed by the creator, or it was saved on another phone.</p>
-        </DadiSays>
+        </NexSays>
         <Link href="/" className="btn btn-primary">Add a recipe</Link>
       </div>
     );
@@ -113,16 +113,16 @@ export function RecipeGate({ flow, children }: { flow: RecipeFlow; children: (f:
 }
 
 export interface StageVoiceProps {
-  text: string; // what Dadi reads for this stage
+  text: string; // what nex reads for this stage
   next?: { href: string; stage: RecipeStage };
   back?: { href: string; stage: RecipeStage };
-  /** Extra commands for this stage (e.g. "kitna jeera?"). Return true when handled. */
+  /** Extra commands for this stage (e.g. "how much cumin?"). Return true when handled. */
   onPhrase?: (heard: string, say: (t: string) => void) => boolean;
 }
 
 /**
- * Hands-free on every stage: 🔊 reads the stage aloud; 🎙️ listens for "agla/next", "peeche/back", "dobara/repeat".
- * With hands-free on, Dadi reads each stage as you arrive. Audio goes only to the browser's speech service.
+ * Hands-free on every stage: 🔊 reads the stage aloud; 🎙️ listens for "next/agla", "back/peeche", "repeat/dobara".
+ * With hands-free on, nex reads each stage as you arrive. Audio goes only to the browser's speech service.
  */
 export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s: RecipeStage) => void }) {
   const router = useRouter();
@@ -165,7 +165,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
 
   return (
     <div className="flex shrink-0 items-center gap-1.5 print:hidden">
-      {listener.state === "listening" && <span className="hidden text-sm font-semibold text-leaf md:inline">● say &ldquo;agla&rdquo;</span>}
+      {listener.state === "listening" && <span className="hidden text-sm font-semibold text-leaf md:inline">● say &ldquo;next&rdquo;</span>}
       {speechSupported() && (
         <button
           className="chip"

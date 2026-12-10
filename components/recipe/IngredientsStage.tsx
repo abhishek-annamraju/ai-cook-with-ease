@@ -3,7 +3,7 @@ import { useState } from "react";
 import clsx from "clsx";
 import { formatQty, type MeasureSystem } from "@/lib/units";
 import { matchIngredient, parseCommand } from "@/lib/voice";
-import { DadiSays } from "@/components/ui/Dadi";
+import { Nex } from "@/components/ui/Nex";
 import { Qty, SOURCE_LABEL, qtyText } from "./Qty";
 import { EvidenceDialog, SourceLegend } from "./parts";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
@@ -39,14 +39,14 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
       current="ingredients"
       onGo={f.markStage}
       voice={{
-        text: `You need ${ings.length} things. ${ings.map((i) => `${qtyText(i, factor, prefs.measure)} ${i.name}`).join(", ")}. Tick them as you put them on the counter. Say agla when everything is ready.`,
+        text: `You need ${ings.length} things. ${ings.map((i) => `${qtyText(i, factor, prefs.measure)} ${i.name}`).join(", ")}. Tick them as you put them on the counter. Say next when everything is ready.`,
         next: { href: `/r/${id}/prep`, stage: "prep" },
         back: { href: `/r/${id}`, stage: "overview" },
         onPhrase: (heard, say) => {
           const c = parseCommand(heard);
           if (c.type !== "howMuch") return false;
           const hit = matchIngredient(c.query, ings);
-          say(hit ? `${hit.name}: ${qtyText(hit, factor, prefs.measure)}.` : "Which one, beta? Say kitna and the name.");
+          say(hit ? `${hit.name}: ${qtyText(hit, factor, prefs.measure)}.` : "Which one? Say how much and the name.");
           return true;
         },
       }}
@@ -56,15 +56,18 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
           next={{ href: `/r/${id}/prep`, label: all ? "Get ready" : "Next: get ready", tour: "next-stage" }}
           onNext={() => f.markStage("prep")}
           onBack={() => f.markStage("overview")}
-          hint={all ? "Everything's here. Shabash!" : `${ings.length - done} still to gather`}
+          hint={all ? "Everything's here. Nice!" : `${ings.length - done} still to gather`}
         />
       }
     >
       <section aria-labelledby="ing-title" className="flex flex-col gap-2.5 lg:h-full">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 id="ing-title" className="font-display text-2xl font-bold lg:text-3xl">Gather your ingredients</h1>
-            <p className="text-muted">Tick each one as you put it on the counter.</p>
+          <div className="flex items-center gap-3">
+            <Nex mood={all ? "celebrate" : done === 0 ? "checklist" : "happy"} seed={done} size={56} />
+            <div>
+              <h1 id="ing-title" className="font-display text-2xl font-bold lg:text-3xl">Gather your ingredients</h1>
+              <p className="text-muted">{all ? "Everything's here. Nice!" : "Tick each one as you put it on the counter."}</p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {original.servings ? (
@@ -137,7 +140,6 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
             </section>
           ))}
         </div>
-        {all && <DadiSays mood="proud" size={44} className="lg:hidden">Everything&rsquo;s here. Shabash!</DadiSays>}
       </section>
       <EvidenceDialog ing={evidence} recipe={recipe} onClose={() => setEvidence(null)} />
     </StageFrame>

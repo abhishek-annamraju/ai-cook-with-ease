@@ -6,6 +6,12 @@ import { formatTimestamp, youtubeAt } from "@/lib/youtube";
 import { Dialog } from "@/components/ui/Dialog";
 import { Qty, SOURCE_LABEL } from "./Qty";
 import { VideoAt } from "./VideoEmbed";
+import { Nex } from "@/components/ui/Nex";
+import type { NexMood } from "@/lib/nex";
+import type { QtySource } from "@/lib/types";
+
+/** nex's face for where an amount came from. */
+const SOURCE_MOOD: Record<QtySource, NexMood> = { creator_said: "ok", on_screen: "ok", converted: "explaining", estimated_vague: "pinch", ai_estimated: "unsure", unknown: "unsure" };
 import type { Ingredient, Recipe } from "@/lib/types";
 
 /** Small pieces shared by the recipe stages. */
@@ -69,7 +75,10 @@ function EvidenceBody({ ing, recipe }: { ing: Ingredient; recipe: Recipe }) {
   const t = ing.evidence?.timestampSec;
   return (
     <div className="space-y-3">
-      <p className="text-lg"><Qty ing={ing} /> — <span className="font-semibold">{s.label}.</span></p>
+      <div className="flex items-center gap-3">
+        <Nex mood={SOURCE_MOOD[ing.source]} seed={ing.id} size={56} />
+        <p className="text-lg"><Qty ing={ing} /> — <span className="font-semibold">{s.label}.</span></p>
+      </div>
       {ing.qtyRaw || ing.unitRaw ? <p>Heard/seen as: <q className="font-semibold">{[ing.qtyRaw, ing.unitRaw].filter(Boolean).join(" ")}</q></p> : null}
       {ing.evidence?.snippet && <blockquote className="rounded-xl border-l-4 border-haldi bg-surface-2 px-3 py-2 italic">&ldquo;{ing.evidence.snippet}&rdquo;</blockquote>}
       {ing.note && <p className="text-sm text-muted">{ing.note}</p>}

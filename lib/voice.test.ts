@@ -31,8 +31,12 @@ describe("parseCommand", () => {
     expect(matchIngredient("salt", list)).toBeNull();
   });
 
-  it("routes 'Dadi, ...' questions to Dadi", () => {
-    expect(parseCommand("Dadi, can I use oil instead of ghee")).toEqual({ type: "ask", question: "can i use oil instead of ghee" });
-    expect(parseCommand("dadi agla")).toEqual({ type: "next" });
+  it("routes 'nex, ...' questions to nex", () => {
+    expect(parseCommand("Nex, can I use oil instead of ghee")).toEqual({ type: "ask", question: "can i use oil instead of ghee" });
+    expect(parseCommand("hey nex how long do I fry the onions")).toEqual({ type: "ask", question: "how long do i fry the onions" });
+    // the engine heard "next" — still a question when it reads like one
+    expect(parseCommand("next how much salt goes in")).toEqual({ type: "ask", question: "how much salt goes in" });
+    expect(parseCommand("next step please")).toEqual({ type: "next" });
+    expect(parseCommand("nex agla")).toEqual({ type: "next" });
   });
 });

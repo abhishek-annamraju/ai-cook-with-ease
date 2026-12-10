@@ -6,6 +6,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { usePrefs } from "@/lib/client/prefs";
 import { useLibrary } from "@/lib/client/library";
 import { DEMO_ID } from "@/lib/demo";
+import { Nex, type NexMood } from "./Nex";
 
 /**
  * Guided overlay tour over the real UI: dims the page, spotlights one element, points at it and
@@ -18,6 +19,7 @@ const SAMPLE_LINK = "https://youtu.be/your-recipe-video";
 interface Step {
   path: string;
   target: string | null; // data-tour id; null = centred card
+  mood: NexMood; // nex's pose for this tip
   title: string;
   body: string;
   fill?: string; // type this sample text into the target
@@ -25,20 +27,20 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { path: "/", target: "import-tabs", title: "Start here", body: "Pick how to add a recipe: a link, text or a photo." },
-  { path: "/", target: "url-input", title: "Paste the link", body: "Copy it from YouTube's Share button and paste it here.", fill: SAMPLE_LINK },
-  { path: "/", target: "make-btn", title: "Tap “Help me cook hands-free”", body: "I read the recipe in about 20 seconds. Let's open a sample instead." },
-  { path: `/r/${DEMO_ID}`, target: "overview-facts", title: "1 · Overview", body: "Time, servings and diet at a glance. Then we go stage by stage." },
-  { path: `/r/${DEMO_ID}`, target: "modifiers", title: "Make it yours", body: "Less oil, vrat, Jain, no onion-garlic — one tap." },
-  { path: `/r/${DEMO_ID}/ingredients`, target: "amount-legend", title: "2 · Ingredients", body: "✓ the cook said it · ≈ my guess · ? nobody said." },
-  { path: `/r/${DEMO_ID}/ingredients`, target: "amount-estimate", title: "Tap for proof", body: "See where any amount came from — or fix it." },
-  { path: `/r/${DEMO_ID}/prep`, target: "prep-tasks", title: "3 · Prepare", body: "Soak, chop and line up the tadka before the flame goes on." },
-  { path: `/r/${DEMO_ID}/prep`, target: "start-cooking", title: "4 · Cook", body: "Then one step at a time, read aloud." },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-begin", title: "Begin", body: "I keep the screen on and read each step aloud.", clickOnNext: true },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-next", title: "Big buttons", body: "Messy hands? Tap with a knuckle." },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-mic", title: "Hands-free", body: "Turn on and say “agla”, “dobara”, “kitna jeera?”" },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-help", title: "Stuck?", body: "Too salty? Burning? Tap Help." },
-  { path: `/r/${DEMO_ID}/cook`, target: null, title: "Last thing — about you", body: "So I talk to you right." },
+  { path: "/", target: "import-tabs", mood: "hello", title: "Start here", body: "Pick how to add a recipe: a link, text or a photo." },
+  { path: "/", target: "url-input", mood: "explaining", title: "Paste the link", body: "Copy it from YouTube's Share button and paste it here.", fill: SAMPLE_LINK },
+  { path: "/", target: "make-btn", mood: "ok", title: "Tap “Help me cook hands-free”", body: "I read the recipe in about 20 seconds. Let's open a sample instead." },
+  { path: `/r/${DEMO_ID}`, target: "overview-facts", mood: "explaining", title: "1 · Overview", body: "Time, servings and diet at a glance. Then we go stage by stage." },
+  { path: `/r/${DEMO_ID}`, target: "modifiers", mood: "cool", title: "Make it yours", body: "Less oil, vrat, Jain, no onion-garlic — one tap." },
+  { path: `/r/${DEMO_ID}/ingredients`, target: "amount-legend", mood: "checklist", title: "2 · Ingredients", body: "✓ the cook said it · ≈ my guess · ? nobody said." },
+  { path: `/r/${DEMO_ID}/ingredients`, target: "amount-estimate", mood: "tip", title: "Tap for proof", body: "See where any amount came from — or fix it." },
+  { path: `/r/${DEMO_ID}/prep`, target: "prep-tasks", mood: "chopping", title: "3 · Prepare", body: "Soak, chop and line up the tadka before the flame goes on." },
+  { path: `/r/${DEMO_ID}/prep`, target: "start-cooking", mood: "ready", title: "4 · Cook", body: "Then one step at a time, read aloud." },
+  { path: `/r/${DEMO_ID}/cook`, target: "cook-begin", mood: "stepOne", title: "Begin", body: "I keep the screen on and read each step aloud.", clickOnNext: true },
+  { path: `/r/${DEMO_ID}/cook`, target: "cook-next", mood: "cheer", title: "Big buttons", body: "Messy hands? Tap with a knuckle." },
+  { path: `/r/${DEMO_ID}/cook`, target: "cook-mic", mood: "listening", title: "Hands-free", body: "Turn on and say “next”, “repeat”, “how much cumin?”" },
+  { path: `/r/${DEMO_ID}/cook`, target: "cook-help", mood: "cheer", title: "Stuck?", body: "Too salty? Burning? Tap Help." },
+  { path: `/r/${DEMO_ID}/cook`, target: null, mood: "hello", title: "Last thing — about you", body: "So I talk to you right." },
 ];
 
 const useTour = create<{ active: boolean; idx: number; set: (p: Partial<{ active: boolean; idx: number }>) => void }>()(
@@ -227,9 +229,14 @@ export function Tutorial() {
         className="card absolute w-[min(22rem,calc(100vw-1.5rem))] space-y-3 p-4"
         style={pos}
       >
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">Tour · {idx + 1}/{STEPS.length}</p>
-        <h2 id="tour-title" className="font-display text-lg font-bold leading-tight">{step.title}</h2>
-        <p id="tour-body">{step.body}</p>
+        <div className="flex items-start gap-3">
+          <Nex mood={step.mood} seed={idx} size={64} />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Tour · {idx + 1}/{STEPS.length}</p>
+            <h2 id="tour-title" className="font-display text-lg font-bold leading-tight">{step.title}</h2>
+            <p id="tour-body">{step.body}</p>
+          </div>
+        </div>
         {last && <AboutYou />}
         <div className="flex items-center justify-between gap-2 pt-1">
           <button className="text-sm font-semibold text-muted underline" onClick={end}>Skip tour</button>

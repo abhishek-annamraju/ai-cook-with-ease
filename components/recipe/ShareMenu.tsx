@@ -11,7 +11,7 @@ export function ShareMenu({ recipe, factor }: { recipe: Recipe; factor: number }
   const url = typeof window !== "undefined" ? `${window.location.origin}/r/${recipe.id}` : "";
 
   async function shareLink() {
-    const text = `${recipe.title} — by ${recipe.creator.name}. Cook it step by step with Dadi:`;
+    const text = `${recipe.title} — by ${recipe.creator.name}. Cook it step by step with nex:`;
     if (navigator.share) {
       try {
         await navigator.share({ title: recipe.title, text, url });
@@ -92,7 +92,7 @@ async function drawCard(r: Recipe, factor: number, url: string): Promise<Blob> {
   g.fillStyle = "#6b5140";
   g.font = "400 26px system-ui, sans-serif";
   g.fillText("≈ = estimate · Original: " + r.sourceUrl.slice(0, 60), 60, H - 100);
-  g.fillText("Cook it with Dadi: " + url, 60, H - 60);
+  g.fillText("Cook it with nex: " + url, 60, H - 60);
   return new Promise((res) => c.toBlob((b) => res(b!), "image/png"));
 }
 

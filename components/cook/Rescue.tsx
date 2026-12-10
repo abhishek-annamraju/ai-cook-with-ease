@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
-import { RESCUE_PROBLEMS } from "@/lib/ai/prompts/dadi_persona";
-import { DadiSays } from "@/components/ui/Dadi";
+import { RESCUE_PROBLEMS } from "@/lib/ai/prompts/nex_persona";
+import { Nex, NexSays, type NexMood } from "@/components/ui/Nex";
+import { RESCUE_MOOD } from "@/lib/nex";
 import type { Recipe } from "@/lib/types";
 
 interface Fix {
@@ -13,13 +14,16 @@ interface Fix {
 }
 
 /** "Something went wrong" — pick the problem, get calm, specific fixes. Safety first ("turn off the flame"). */
-export function Rescue({ recipe, stepIdx, onSpeak }: { recipe: Recipe; stepIdx: number; onSpeak: (t: string) => void }) {
+export function Rescue({ recipe, stepIdx, onSpeak }: { recipe: Recipe; stepIdx: number; onSpeak: (t: string, mood: NexMood) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [fix, setFix] = useState<Fix | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const mood: NexMood = (problem && RESCUE_MOOD[problem]) || "worried";
 
   async function ask(problem: string) {
+    setProblem(problem);
     setBusy(problem);
     setError(null);
     setFix(null);
@@ -32,7 +36,7 @@ export function Rescue({ recipe, stepIdx, onSpeak }: { recipe: Recipe; stepIdx: 
       const j = await r.json();
       if (!r.ok || j.error) throw new Error(j.error ?? "failed");
       setFix(j);
-      onSpeak([j.stopNow, j.diagnosis, j.fixes?.[0] ? `${j.fixes[0].title}. ${j.fixes[0].how}` : "", j.comfort].filter(Boolean).join(" "));
+      onSpeak([j.stopNow, j.diagnosis, j.fixes?.[0] ? `${j.fixes[0].title}. ${j.fixes[0].how}` : "", j.comfort].filter(Boolean).join(" "), j.stopNow ? "alarm" : RESCUE_MOOD[problem] ?? "worried");
     } catch {
       setError("I couldn't reach my notes. First, lower the flame — then tell me again.");
     } finally {
@@ -44,9 +48,9 @@ export function Rescue({ recipe, stepIdx, onSpeak }: { recipe: Recipe; stepIdx: 
     return (
       <div className="space-y-3" aria-live="polite">
         {fix.stopNow && <p className="rounded-xl border-2 border-chilli bg-chilli-soft p-3 font-bold text-chilli">⚠️ {fix.stopNow}</p>}
-        <DadiSays mood="concerned">
+        <NexSays mood={fix.stopNow ? "alarm" : mood} seed={problem ?? ""} size={72}>
           <p className="font-bold">{fix.diagnosis}</p>
-        </DadiSays>
+        </NexSays>
         <ol className="space-y-2">
           {fix.fixes.map((f, i) => (
             <li key={i} className="card p-3">
@@ -55,15 +59,20 @@ export function Rescue({ recipe, stepIdx, onSpeak }: { recipe: Recipe; stepIdx: 
             </li>
           ))}
         </ol>
-        <p className="italic text-muted">{fix.comfort}</p>
-        {fix.offline && <p className="text-xs text-muted">Quick first-aid from Dadi&rsquo;s notebook (offline).</p>}
+        <div className="flex items-center gap-3">
+          <Nex mood="cheer" seed={problem ?? ""} size={52} />
+          <p className="italic text-muted">{fix.comfort}</p>
+        </div>
+        {fix.offline && <p className="text-xs text-muted">Quick first-aid from nex&rsquo;s notebook (offline).</p>}
         <button className="btn btn-ghost w-full" onClick={() => setFix(null)}>Something else</button>
       </div>
     );
   }
   return (
     <div className="space-y-3">
-      <p>What happened, beta? Don&rsquo;t worry — most things can be saved.</p>
+      <NexSays mood={busy ? mood : "cheer"} seed={busy ?? 0} size={64}>
+        <p>What happened? Don&rsquo;t worry — most things can be saved.</p>
+      </NexSays>
       <div className="grid grid-cols-2 gap-2">
         {Object.entries(RESCUE_PROBLEMS).map(([id, label]) => (
           <button key={id} className="btn btn-ghost !justify-start !rounded-xl text-left text-sm" disabled={!!busy} onClick={() => ask(id)} aria-busy={busy === id}>

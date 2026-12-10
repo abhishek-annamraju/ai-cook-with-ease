@@ -11,3 +11,5 @@ re-implemented the *logic as described in the brief* in TypeScript from scratch.
 | ReelMeal (meni555) | AGPL-3.0 | **Ideas only, no code**: friendly progress stages; steps before ingredients in the schema; JSON-LD `Recipe` parsing for blogs; no-AI fallback for "200 g flour" lines; SSRF guard | `lib/extract/`, `lib/server/fetch-guard.ts` |
 
 Data sources: densities in `data/densities.json` cite USDA FoodData Central household measures per entry.
+
+Character art: the nex character and its 75 expressions (`public/nex/`, app icons) were supplied by the product owner for this project.

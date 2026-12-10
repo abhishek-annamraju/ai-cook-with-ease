@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const key = `${recipe.id}:${mod}`;
   let diff = cache.get(key);
   if (!diff) {
-    if (!allow(request, "modify", 10)) return Response.json({ error: "Slow down a little, beta." }, { status: 429 });
+    if (!allow(request, "modify", 10)) return Response.json({ error: "Slow down a little." }, { status: 429 });
     const tracker = new CostTracker("modify", recipe.id);
     const payload = {
       goal: MODIFIERS[mod].brief,
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
       cache.set(key, diff);
       if (cache.size > 2000) cache.clear();
     } catch (e) {
-      if (e instanceof AIUnavailableError) return Response.json({ error: "Dadi's helpers are resting — try later." }, { status: 503 });
+      if (e instanceof AIUnavailableError) return Response.json({ error: "nex is resting — try later." }, { status: 503 });
       return Response.json({ error: "Couldn't adapt it this time. Try again." }, { status: 502 });
     }
   }

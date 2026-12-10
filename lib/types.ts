@@ -138,7 +138,7 @@ export interface Recipe {
 export interface ProgressEvent {
   type: "progress";
   stage: string;
-  message: string; // Dadi's voice
+  message: string; // nex's voice
 }
 
 export interface DoneEvent {

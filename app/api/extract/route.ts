@@ -18,7 +18,7 @@ function parseInput(body: unknown): ExtractInput | null {
   return null;
 }
 
-/** Streams newline-delimited JSON events: progress lines in Dadi's voice, then done or error. */
+/** Streams newline-delimited JSON events: progress lines in nex's voice, then done or error. */
 export async function POST(request: Request) {
   let body: unknown;
   try {
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   // The eval harness (eval/run.ts) sends the admin passkey to skip per-user limits.
   const evalRun = isAdmin(request);
   if (!evalRun && !allow(request, "extract", 6)) {
-    return Response.json({ type: "error", code: "rate_limited", message: "Slow down, beta! Give me a minute.", hint: "Try again shortly." }, { status: 429 });
+    return Response.json({ type: "error", code: "rate_limited", message: "Slow down! Give me a minute.", hint: "Try again shortly." }, { status: 429 });
   }
 
   const encoder = new TextEncoder();

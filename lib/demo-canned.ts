@@ -89,8 +89,8 @@ export function demoModifierDiff(r: Recipe, mod: ModifierId): ModifierOutput {
 
 const SWAPS = swapsData.swaps as Array<{ from: string; to: string[]; why: string }>;
 
-/** Dadi's answers without AI (demo only): swaps, doneness, flame, amounts, time. Short and spoken-style. */
-export function demoDadiReply(r: Recipe, stepIdx: number | null, question: string): string {
+/** nex's answers without AI (demo only): swaps, doneness, flame, amounts, time. Short and spoken-style. */
+export function demoNexReply(r: Recipe, stepIdx: number | null, question: string): string {
   const q = question.toLowerCase();
   const step = stepIdx != null ? r.steps[stepIdx] : null;
   const ings = r.ingredients.filter((i) => !i.removed);
@@ -98,18 +98,18 @@ export function demoDadiReply(r: Recipe, stepIdx: number | null, question: strin
   if (/instead|substitute|replace|swap|nahi hai|don'?t have|use something else|alternative/.test(q)) {
     const target = mentioned ?? (step ? ings.find((i) => step.ingredientIds.includes(i.id)) : null);
     const s = target && SWAPS.find((x) => [target.name, target.nameEn, target.canonical].some((n) => n.toLowerCase().includes(x.from) || x.from.includes(n.toLowerCase())));
-    if (s && target) return `No ${target.name}? Use ${s.to[0]}, beta. ${s.why}`;
-    if (target) return `For ${target.name}, it's best to keep it, beta. If you must, leave it out and taste at the end.`;
-    return "Tell me which thing you're missing, beta, and I'll suggest a swap.";
+    if (s && target) return `No ${target.name}? Use ${s.to[0]}. ${s.why}`;
+    if (target) return `For ${target.name}, it's best to keep it. If you must, leave it out and taste at the end.`;
+    return "Tell me which thing you're missing, and I'll suggest a swap.";
   }
   if (/how much|kitna|kitni|quantity/.test(q) && mentioned) {
     const amt = mentioned.qty != null ? `${formatQty(mentioned.qty)} ${mentioned.unit === "piece" ? "" : mentioned.unit ?? ""}`.trim() : mentioned.qtyRaw ?? "the video didn't say";
     return `${mentioned.name}: ${amt}.${mentioned.source === "ai_estimated" ? " That's my guess, so go by taste." : ""}`;
   }
   if (/done|ready|look like|kaise pata|how do i know|when/.test(q)) {
-    return step?.doneness ? `Look for this: ${step.doneness.toLowerCase()}. Then move on, beta.` : "Trust your nose and eyes, beta — when it smells cooked and looks glossy, it's ready.";
+    return step?.doneness ? `Look for this: ${step.doneness.toLowerCase()}. Then move on.` : "Trust your nose and eyes — when it smells cooked and looks glossy, it's ready.";
   }
-  if (/flame|aanch|heat|gas/.test(q)) return step?.flame ? `Keep it on ${step.flame} flame for this step.` : "Medium flame is safest here, beta. Go low if it starts sticking.";
+  if (/flame|aanch|heat|gas/.test(q)) return step?.flame ? `Keep it on ${step.flame} flame for this step.` : "Medium flame is safest here. Go low if it starts sticking.";
   if (/time|how long|kitni der|minutes/.test(q)) return step?.timerSec ? `About ${Math.max(1, Math.round(step.timerSec / 60))} minutes. Tap the timer and I'll call you.` : "There's no fixed time here — go by how it looks.";
-  return "This is a demo, beta, so I only know a few things: swaps, flame, how much, how long, and when it's done. Ask me one of those!";
+  return "This is a demo, so I only know a few things: swaps, flame, how much, how long, and when it's done. Ask me one of those!";
 }

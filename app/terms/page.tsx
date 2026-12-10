@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Terms — Grandma's Kitchen" };
+export const metadata: Metadata = { title: "Terms — Cook with nex" };
 
 const CARDS: Array<[string, string, React.ReactNode]> = [
   ["🙏", "Creators own recipes", "We credit and link back. No credit, no recipe."],

@@ -1,10 +1,12 @@
-# Grandma's Kitchen: one-page write-up
+# Cook with nex: one-page write-up
 
 **The problem.** Millions of Indians learn to cook from YouTube, but a video is a bad recipe. Amounts are said once, fast, in Hinglish ("dedh katori", "andaaz se"). You can't scroll a video with wet hands. And when the dal is too salty, the video can't help. AI summarisers make this worse in a quiet way: they invent confident numbers.
 
 **Who it's for.** The 25–40-year-old cooking from a phone propped on the counter; the parent sending a recipe to the house cook; the elder who wants bigger text and a voice.
 
 **The bet.** *An honest recipe beats a complete one.* Every quantity shows where it came from (✓ the creator said it · ≈ by eye or an estimate · ? not stated), with "show me where" jumping the video to the moment. Gaps are shown, never filled. Non-cooking videos are refused. A recipe without a creator credit is not made.
+
+**Who guides you.** nex, a friendly companion who is deliberately gender- and culture-neutral (we dropped an early "Grandma" persona because it tied cooking to women and not everyone relates to it). nex has 75 expressions and its face follows the moment: chopping, stirring, a timer ringing, a mistake, a finished dish.
 
 **What v0.1 does**
 1. **Import** a YouTube link (or blog, text, photo), including from the YouTube app's share button (PWA share target).

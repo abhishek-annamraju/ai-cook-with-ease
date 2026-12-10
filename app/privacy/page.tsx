@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Privacy — Grandma's Kitchen" };
+export const metadata: Metadata = { title: "Privacy — Cook with nex" };
 
 const CARDS: Array<[string, string, React.ReactNode]> = [
   ["📱", "On your phone only", <>Saved recipes, notes, photos, progress and settings. No accounts. <Link className="underline" href="/settings">Download or delete</Link> any time.</>],
   ["🔗", "Sent to us", "Links, text and photos you import. Recipes are shared by link; nothing about you. Phone numbers and emails are removed. Your IP is used briefly for limits, never stored."],
-  ["💬", "Questions to Dadi", "Answered by an AI, then forgotten. We only count words for cost."],
+  ["💬", "Questions to nex", "Answered by an AI, then forgotten. We only count words for cost."],
   ["🎙️", "Your voice", "Heard by your browser's speech service. We never get or keep audio."],
   ["🤖", "Who processes", "AI providers (Anthropic, OpenAI; Gemini, OpenRouter optional). Videos play from YouTube when you tap."],
   ["⚕️", "Not medical advice", "Diet and allergy labels are automatic and can be wrong."],

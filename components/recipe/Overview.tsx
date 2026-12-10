@@ -9,7 +9,7 @@ import { isDemoMode, simulateExtract } from "@/lib/client/demo";
 import { confidenceLabel } from "@/lib/recipe/confidence";
 import { formatQty, annotateTemperatures } from "@/lib/units";
 import { MODIFIERS, type ModifierId } from "@/lib/ai/prompts/modifier";
-import { Dadi } from "@/components/ui/Dadi";
+import { Nex, type NexMood } from "@/components/ui/Nex";
 import { Qty } from "./Qty";
 import { VideoEmbed } from "./VideoEmbed";
 import { ShareMenu } from "./ShareMenu";
@@ -54,6 +54,16 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
   const notes = [...recipe.extraction.warnings, ...recipe.gaps];
   const estimates = recipe.ingredients.filter((i) => i.source === "ai_estimated" || i.source === "unknown").length;
   const isSaved = Boolean(f.saved?.saved);
+  // nex reacts to what's happening on this screen.
+  const headerMood: NexMood = modBusy
+    ? "thinking"
+    : modError
+      ? "unsure"
+      : active
+        ? active.mod === "restaurant" ? "cool" : active.mod === "less_spicy" ? "spicy" : active.mod === "abroad" ? "tip" : "ok"
+        : unsure
+          ? "unsure"
+          : "explaining";
   const resuming = progress && (progress.stepIdx > 0 || (progress.stage && progress.stage !== "overview"));
 
   async function applyMod(m: ModifierId) {
@@ -96,7 +106,7 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
     >
       {resuming && (
         <div className="card mx-auto mb-6 flex max-w-3xl flex-wrap items-center gap-3 border-haldi bg-haldi-soft p-4">
-          <Dadi mood="happy" size={44} />
+          <Nex mood="hello" seed={id} size={44} />
           <p className="flex-1 font-semibold">Welcome back! Pick up where you left off?</p>
           <Link className="btn btn-primary btn-sm" href={resumeHref(id, progress)}>Continue</Link>
         </div>
@@ -105,9 +115,9 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
         {recipe.videoId && <VideoEmbed videoId={recipe.videoId} title={recipe.title} thumbnailUrl={recipe.thumbnailUrl} />}
 
         <div className="space-y-4">
-          {/* Who and what — Dadi introduces the dish in one line. */}
+          {/* Who and what — nex introduces the dish in one line. */}
           <header className="flex items-start gap-3 sm:gap-4">
-            <Dadi mood="proud" size={60} className="mt-1 hidden sm:block" />
+            <Nex mood={headerMood} seed={id} size={64} className="mt-1 hidden sm:block" />
             <div className="min-w-0 flex-1">
               <h1 id="recipe-title" className="font-display text-2xl font-extrabold leading-tight lg:text-3xl">{f.saved?.customName ?? recipe.title}</h1>
               <p className="text-muted">
@@ -232,7 +242,7 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
   );
 }
 
-/** What Dadi says on the overview (read aloud with 🔊, or automatically in hands-free mode). */
+/** What nex says on the overview (read aloud with 🔊, or automatically in hands-free mode). */
 function overviewSpeech(r: Recipe, servings: number | null): string {
   const t = r.timeToTable;
   const mins = (t?.prepMin ?? 0) + (t?.cookMin ?? 0);
@@ -242,7 +252,7 @@ function overviewSpeech(r: Recipe, servings: number | null): string {
     mins ? `It takes about ${mins} minutes${t?.passiveMin ? `, plus ${t.passiveMin} minutes of waiting` : ""}.` : "",
     servings ? `Enough for ${servings}.` : "",
     r.prepAhead[0] ? `Remember: ${r.prepAhead[0]}` : "",
-    "Say agla when you're ready to gather the ingredients.",
+    "Say next when you're ready to gather the ingredients.",
   ]
     .filter(Boolean)
     .join(" ");
@@ -262,7 +272,7 @@ function PrintableRecipe({ recipe, factor }: { recipe: Recipe; factor: number })
       <ol className="list-decimal pl-6">
         {recipe.steps.map((s) => <li key={s.idx}>{annotateTemperatures(s.text)}</li>)}
       </ol>
-      <p className="mt-4 text-sm">Recipe by {recipe.creator.name}{recipe.sourceUrl ? ` · ${recipe.sourceUrl}` : ""} · Grandma&rsquo;s Kitchen</p>
+      <p className="mt-4 text-sm">Recipe by {recipe.creator.name}{recipe.sourceUrl ? ` · ${recipe.sourceUrl}` : ""} · Cook with nex</p>
     </section>
   );
 }

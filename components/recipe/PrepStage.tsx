@@ -5,7 +5,7 @@ import { derivePrep } from "@/lib/recipe/prep";
 import { chime } from "@/lib/client/speech";
 import { annotateTemperatures } from "@/lib/units";
 import { formatTimestamp, youtubeAt } from "@/lib/youtube";
-import { DadiSays } from "@/components/ui/Dadi";
+import { Nex, NexSays } from "@/components/ui/Nex";
 import { Dialog } from "@/components/ui/Dialog";
 import { fmt, remaining, useTimers } from "@/components/cook/useTimers";
 import { Qty } from "./Qty";
@@ -34,8 +34,8 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
       onGo={f.markStage}
       voice={{
         text: tasks.length
-          ? `Before the flame goes on. ${tasks.map((t) => `${t.title.replace(/[.,]$/, "")}${t.items.length ? `: ${t.items.map((i) => i.text.replace(" — ", ", ")).join("; ")}` : ""}.`).join(" ")} Say agla to start cooking.`
-          : "Nothing to prepare, beta. Say agla to start cooking.",
+          ? `Before the flame goes on. ${tasks.map((t) => `${t.title.replace(/[.,]$/, "")}${t.items.length ? `: ${t.items.map((i) => i.text.replace(" — ", ", ")).join("; ")}` : ""}.`).join(" ")} Say next to start cooking.`
+          : "Nothing to prepare. Say next to start cooking.",
         next: { href: `/r/${id}/cook?go=1`, stage: "cook" },
         back: { href: `/r/${id}/ingredients`, stage: "ingredients" },
       }}
@@ -51,16 +51,23 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
     >
       <section aria-labelledby="prep-title" className="flex flex-col gap-4 lg:h-full">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
+          <div className="flex items-center gap-3">
+            <Nex
+              mood={tasks.length && done === tasks.length ? "cheer" : timers.timers.some((t) => t.endsAt && !t.done) ? "waiting" : tasks.some((t) => t.kind === "chop") ? "chopping" : "checklist"}
+              seed={done}
+              size={56}
+            />
+            <div>
             <h1 id="prep-title" className="font-display text-2xl font-bold lg:text-3xl">Before the flame goes on</h1>
-            <p className="text-muted">{tasks.length ? "Do these first — then cooking is calm, beta." : "Nothing to prepare. You're ready!"}</p>
+            <p className="text-muted">{tasks.length ? (done === tasks.length ? "All done — you're ready to cook!" : "Do these first — then cooking is calm.") : "Nothing to prepare. You're ready!"}</p>
+            </div>
           </div>
           <button className="btn btn-ghost btn-sm" onClick={() => setReadAhead(true)}>📖 Read all {recipe.steps.length} steps first</button>
         </div>
 
         <div className="lg:relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           {tasks.length === 0 ? (
-            <DadiSays mood="proud" size={64}>All set — let&rsquo;s cook!</DadiSays>
+            <NexSays mood="ready" size={64}>All set — let&rsquo;s cook!</NexSays>
           ) : (
             <ol className={clsx("grid gap-3 md:grid-cols-2", tasks.length <= 4 ? "xl:grid-cols-4" : "xl:grid-cols-3")} data-tour="prep-tasks">
               {tasks.map((t) => {

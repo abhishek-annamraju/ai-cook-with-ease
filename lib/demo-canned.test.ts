@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyModifier } from "@/lib/recipe/modify";
 import { demoRecipeById } from "./demo";
-import { demoDadiReply, demoModifierDiff } from "./demo-canned";
+import { demoNexReply, demoModifierDiff } from "./demo-canned";
 
 const dal = demoRecipeById("demo")!;
 const poha = demoRecipeById("demo-poha")!;
@@ -31,12 +31,12 @@ describe("demo modifiers (rule-based, demo only)", () => {
   });
 });
 
-describe("demo Dadi", () => {
+describe("demo nex", () => {
   it("answers swaps, amounts, doneness and flame from the recipe", () => {
-    expect(demoDadiReply(dal, 2, "can I use oil instead of ghee?")).toMatch(/oil/i);
-    expect(demoDadiReply(dal, 2, "kitna jeera?")).toMatch(/jeera: 1 tsp/);
-    expect(demoDadiReply(dal, 2, "how do I know it's done?")).toMatch(/jeera splutters/i);
-    expect(demoDadiReply(dal, 1, "which flame?")).toMatch(/medium/);
-    expect(demoDadiReply(dal, 1, "tell me a joke")).toMatch(/demo/);
+    expect(demoNexReply(dal, 2, "can I use oil instead of ghee?")).toMatch(/oil/i);
+    expect(demoNexReply(dal, 2, "kitna jeera?")).toMatch(/jeera: 1 tsp/);
+    expect(demoNexReply(dal, 2, "how do I know it's done?")).toMatch(/jeera splutters/i);
+    expect(demoNexReply(dal, 1, "which flame?")).toMatch(/medium/);
+    expect(demoNexReply(dal, 1, "tell me a joke")).toMatch(/demo/);
   });
 });

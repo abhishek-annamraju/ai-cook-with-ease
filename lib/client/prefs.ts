@@ -1,7 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { AgeBand } from "@/lib/ai/prompts/dadi_persona";
+import type { AgeBand } from "@/lib/ai/prompts/nex_persona";
 import type { MeasureSystem } from "@/lib/units";
 
 export interface Prefs {
@@ -27,7 +27,7 @@ export const usePrefs = create<Prefs>()(
       onboarded: false,
       cookCoachSeen: false,
       ageBand: "young",
-      language: "hinglish",
+      language: "en",
       talkLess: false,
       voiceOn: true,
       handsFree: false,

@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Grandma's Kitchen — recipe videos you can cook from",
-    short_name: "Dadi's Kitchen",
-    description: "Paste a recipe video. Get an honest recipe card and a warm Dadi who cooks along with you, hands-free.",
+    name: "Cook with nex — recipe videos you can cook from",
+    short_name: "Cook with nex",
+    description: "Paste a recipe video. Get an honest recipe card and nex, a friendly companion who cooks along with you, hands-free.",
     start_url: "/",
     display: "standalone",
     background_color: "#fff7e9",
@@ -12,10 +12,11 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "portrait",
     categories: ["food", "lifestyle"],
     icons: [
-      { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-      { src: "/icon-maskable.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
+      { src: "/nex-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/nex-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/nex-icon-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
-    // Share a reel/video link from another app straight into Dadi (useful for Instagram in P1).
+    // Share a reel/video link from another app straight into nex (useful for Instagram in P1).
     share_target: {
       action: "/share",
       method: "GET",

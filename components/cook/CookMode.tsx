@@ -10,18 +10,20 @@ import { useWakeLock } from "@/lib/client/wakelock";
 import { chime, recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
 import { matchIngredient, parseCommand } from "@/lib/voice";
 import { annotateTemperatures, scaleFactor } from "@/lib/units";
-import { Dadi, DadiSays, type DadiMood } from "@/components/ui/Dadi";
+import { Nex, NexSays, type NexMood } from "@/components/ui/Nex";
+import { moodForStep } from "@/lib/nex";
 import { Dialog } from "@/components/ui/Dialog";
 import { Qty, qtyText } from "@/components/recipe/Qty";
 import { VideoAt } from "@/components/recipe/VideoEmbed";
 import { StageNav } from "@/components/recipe/Stage";
 import { VisualCue } from "./VisualCue";
 import { fmt, remaining, useTimers, type KitchenTimer } from "./useTimers";
-import { askDadi, DadiChat, type ChatMsg } from "./DadiChat";
+import { askNex, NexChat, type ChatMsg } from "./NexChat";
 import { Rescue } from "./Rescue";
 import type { Ingredient, Recipe } from "@/lib/types";
 
-const AWAY_RECAP_MS = 3 * 60_000; // came back after a phone call / doorbell
+const AWAY_RECAP_MS = 3 * 60_000;
+const IDLE_MS = 2 * 60_000; // nex dozes off (or waits with an hourglass if a timer is running) // came back after a phone call / doorbell
 const RESUME_RECAP_MS = 20 * 60_000; // opened the recipe again later
 
 export function CookMode({ id, initial, autoStart = false }: { id: string; initial: Recipe | null; autoStart?: boolean }) {
@@ -30,14 +32,14 @@ export function CookMode({ id, initial, autoStart = false }: { id: string; initi
   if (!hydrated || status === "loading") {
     return (
       <div className="mx-auto max-w-xl px-4 py-10" aria-busy="true">
-        <DadiSays mood="thinking">Getting the kitchen ready…</DadiSays>
+        <NexSays mood="ready">Getting the kitchen ready…</NexSays>
       </div>
     );
   }
   if (!original) {
     return (
       <div className="mx-auto max-w-xl space-y-4 px-4 py-10">
-        <DadiSays mood="concerned">I can&rsquo;t find this recipe in my book, beta.</DadiSays>
+        <NexSays mood="confused">I can&rsquo;t find this recipe.</NexSays>
         <Link className="btn btn-primary" href="/">Add a recipe</Link>
       </div>
     );
@@ -68,18 +70,21 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   );
   // Coming straight from "Prepare" → start at once (the start card is only for first-time tips or a recap).
   const [started, setStarted] = useState(() => autoStart && !recap && usePrefs.getState().cookCoachSeen);
-  const [caption, setCaption] = useState<{ text: string; mood: DadiMood } | null>(null);
+  const [caption, setCaption] = useState<{ text: string; mood: NexMood } | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [creatorWords, setCreatorWords] = useState(!prefs.simpleSteps);
-  const [panel, setPanel] = useState<null | "dadi" | "rescue" | "ingredients" | "video">(null);
+  const [panel, setPanel] = useState<null | "nex" | "rescue" | "ingredients" | "video">(null);
   const [chat, setChat] = useState<ChatMsg[]>([]);
   const [chatBusy, setChatBusy] = useState(false);
   const [whistles, setWhistles] = useState(0);
   const [checkIn, setCheckIn] = useState<string | null>(null);
+  const [dozing, setDozing] = useState(false); // nex nods off when nobody's touched anything for a while
 
   const wake = useWakeLock(started);
 
   const step = steps[stepIdx] ?? null;
+  // nex's pose for this step's technique (chopping, stirring, tossing, simmering…).
+  const stepMood: NexMood = step ? moodForStep(step, steps.length) : "celebrate";
   const done = stepIdx >= steps.length;
   const section = step?.sectionId ? recipe.sections.find((s) => s.id === step.sectionId) : null;
   const stepIngredients = (step?.ingredientIds ?? []).map((i) => byId.get(i)).filter(Boolean) as Ingredient[];
@@ -90,7 +95,8 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
 
   /* ---------- speaking + captions ---------- */
   const say = useCallback(
-    (text: string, mood: DadiMood = "happy") => {
+    (text: string, mood: NexMood = "happy") => {
+      setDozing(false);
       setCaption({ text, mood });
       if (!usePrefs.getState().voiceOn || !speechSupported()) return;
       setSpeaking(true);
@@ -122,10 +128,10 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
       setWhistles(0);
       setCheckIn(null);
       setProgress(id, { stepIdx: Math.min(next, steps.length - 1) });
-      if (next >= steps.length) say("Khana taiyaar hai! Well done, beta.", "proud");
-      else if (speakIt) say(stepSpeech(next));
+      if (next >= steps.length) say("Food’s ready! Well done.", "proud");
+      else if (speakIt) say(stepSpeech(next), moodForStep(steps[next], steps.length));
     },
-    [steps.length, id, setProgress, say, stepSpeech],
+    [steps, id, setProgress, say, stepSpeech],
   );
 
   /* ---------- timers + proactive check-ins ---------- */
@@ -133,28 +139,46 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
     (t: KitchenTimer) => {
       chime();
       const s = steps[t.stepIdx];
-      const msg = s?.doneness ? `Time's up for step ${t.stepIdx + 1}. Check: ${s.doneness}.` : `Time's up for step ${t.stepIdx + 1}. Have a look, beta.`;
+      const msg = s?.doneness ? `Time's up for step ${t.stepIdx + 1}. Check: ${s.doneness}.` : `Time's up for step ${t.stepIdx + 1}. Have a look.`;
       setCheckIn(msg);
-      say(msg, "listening");
+      say(msg, "time");
     },
     [steps, say],
   );
   const timers = useTimers(onTimerDone);
+  const anyRunning = timers.timers.some((t) => t.endsAt && !t.done);
+  const idleMood: NexMood | null = dozing ? (anyRunning ? "waiting" : "sleepy") : null;
+  useEffect(() => {
+    if (!started) return;
+    let t = setTimeout(() => setDozing(true), IDLE_MS);
+    const wake = () => {
+      setDozing(false);
+      clearTimeout(t);
+      t = setTimeout(() => setDozing(true), IDLE_MS);
+    };
+    window.addEventListener("pointerdown", wake);
+    window.addEventListener("keydown", wake);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", wake);
+    };
+  }, [started, stepIdx]);
   const startStepTimer = useCallback(() => {
     if (!step?.timerSec) return false;
     timers.start(`Step ${step.idx + 1}`, step.timerSec * 1000, step.idx);
     return true;
   }, [step, timers]);
 
-  /* ---------- Dadi chat ---------- */
-  const sendToDadi = useCallback(
+  /* ---------- nex chat ---------- */
+  const sendToNex = useCallback(
     async (q: string) => {
-      setPanel("dadi");
+      setPanel("nex");
       const msgs: ChatMsg[] = [...chat, { role: "user", content: q }];
       setChat(msgs);
       setChatBusy(true);
-      const { reply, mood } = await askDadi(recipe, Math.min(stepIdx, steps.length - 1), msgs);
-      setChat([...msgs, { role: "assistant", content: reply }]);
+      const { reply, mood } = await askNex(recipe, Math.min(stepIdx, steps.length - 1), msgs);
+      setChat([...msgs, { role: "assistant", content: reply, mood }]);
       setChatBusy(false);
       say(reply, mood);
     },
@@ -171,18 +195,18 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
         case "back":
           return goTo(stepIdx - 1);
         case "repeat":
-          return say(stepSpeech(stepIdx));
+          return say(stepSpeech(stepIdx), stepMood);
         case "howMuch": {
           const hit = matchIngredient(c.query, stepIngredients) ?? matchIngredient(c.query, ingredients);
           if (hit) return say(`${hit.name}: ${qtyText(hit, factor, prefs.measure)}.`);
           if (stepIngredients.length) return say(stepIngredients.map((g) => `${qtyText(g, factor, prefs.measure)} ${g.name}`).join(", "));
-          return say("This step doesn't add anything new, beta.", "thinking");
+          return say("This step doesn't add anything new.", "thinking");
         }
         case "ingredients":
           return setPanel("ingredients");
         case "timerStart":
           if (timers.timers.some((t) => !t.endsAt && !t.done)) return timers.resume();
-          return startStepTimer() ? say("Timer started.") : say("This step has no time, beta. Say 'add 5 minutes' to set one.", "thinking");
+          return startStepTimer() ? say("Timer started.") : say("This step has no time. Say 'add 5 minutes' to set one.", "thinking");
         case "timerPause":
           timers.pause();
           return say("Paused.");
@@ -193,16 +217,16 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
         case "rescue":
           return setPanel("rescue");
         case "ask":
-          return void sendToDadi(c.question);
+          return void sendToNex(c.question);
         case "stopListening":
           return prefs.set({ handsFree: false });
         default:
           return;
       }
     },
-    [goTo, stepIdx, say, stepSpeech, stepIngredients, ingredients, factor, prefs, timers, startStepTimer, sendToDadi, steps.length],
+    [goTo, stepIdx, stepMood, say, stepSpeech, stepIngredients, ingredients, factor, prefs, timers, startStepTimer, sendToNex, steps.length],
   );
-  const listener = useListener({ enabled: started && prefs.handsFree && !done, paused: speaking || panel === "dadi", lang: prefs.language, onPhrase });
+  const listener = useListener({ enabled: started && prefs.handsFree && !done, paused: speaking || panel === "nex", lang: prefs.language, onPhrase });
 
   /* ---------- keyboard + interruptions ---------- */
   useEffect(() => {
@@ -240,7 +264,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
     if (!started || !autoStart) return;
     const t = setTimeout(() => {
       setProgress(id, { stage: "cook" });
-      say(stepSpeech(stepIdx));
+      say(stepSpeech(stepIdx), stepMood);
     }, 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -251,7 +275,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
     setRecap(null);
     setProgress(id, { stage: "cook" });
     if (!prefs.cookCoachSeen) prefs.set({ cookCoachSeen: true });
-    say(stepSpeech(stepIdx));
+    say(stepSpeech(stepIdx), stepMood);
   }
 
   /* ---------- render ---------- */
@@ -381,7 +405,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
             {recipe.videoId && step?.timestampSec != null && (
               <button className="btn btn-ghost" onClick={() => setPanel("video")}>▶ Watch</button>
             )}
-            <button className="btn btn-ghost" onClick={() => say(stepSpeech(stepIdx))}>↻ Repeat</button>
+            <button className="btn btn-ghost" onClick={() => say(stepSpeech(stepIdx), stepMood)}>↻ Repeat</button>
           </div>
           </div>
           <div className="space-y-4">
@@ -404,28 +428,31 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
             </section>
           )}
 
-          {(step?.visualCueId || step?.doneness) && (
-            <section className="card flex flex-col items-center gap-2 p-4 sm:flex-row sm:items-center lg:flex-col lg:text-center">
-              <VisualCue id={step.visualCueId} />
-              {step.doneness && (
+          <section className="card flex items-center gap-4 p-4" aria-label="nex">
+            <Nex mood={idleMood ?? stepMood} seed={stepIdx} size={112} className="shrink-0" />
+            <div className="min-w-0 flex-1 space-y-2">
+              {step?.visualCueId && step.visualCueId !== "none" && <VisualCue id={step.visualCueId} size={104} />}
+              {step?.doneness ? (
                 <p className="text-lg">
                   <span className="font-bold">Ready when: </span>
                   {step.doneness}
                 </p>
+              ) : (
+                !step?.visualCueId && <p className="text-lg text-muted">{idleMood === "sleepy" ? "Tap anything when you're back." : stepIdx === 0 ? "Let's begin!" : "You're doing great."}</p>
               )}
-            </section>
-          )}
+            </div>
+          </section>
 
           </div>
         </div>
       </div>
 
-      {/* Dadi caption + check-ins */}
+      {/* nex caption + check-ins */}
       {(caption || checkIn || listener.state === "listening") && (
         <div className="border-t border-border bg-surface px-3 py-2" aria-live="polite">
           <div className="mx-auto flex max-w-6xl items-center gap-2">
-            <Dadi size={36} mood={listener.state === "listening" && !speaking ? "listening" : caption?.mood ?? "happy"} />
-            <p className="line-clamp-2 flex-1 text-sm">{checkIn ?? caption?.text ?? "Say “agla”, “dobara”, “kitna jeera?”"}</p>
+            <Nex size={40} seed={stepIdx} mood={idleMood ?? (listener.state === "listening" && !speaking ? "listening" : caption?.mood ?? stepMood)} />
+            <p className="line-clamp-2 flex-1 text-sm">{checkIn ?? caption?.text ?? "Say “next”, “repeat”, or “how much cumin?”"}</p>
             {listener.state === "listening" && <span className="text-xs font-bold text-leaf">● listening</span>}
             {listener.state === "denied" && <span className="text-xs font-bold text-chilli">mic blocked</span>}
           </div>
@@ -460,7 +487,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
       {/* help row */}
       <div className="shrink-0 border-t border-border bg-surface">
       <div className="mx-auto flex w-full max-w-6xl gap-2 px-3 py-2">
-        <button className="btn btn-ghost btn-sm flex-1" onClick={() => setPanel("dadi")}>💬 Ask Dadi</button>
+        <button className="btn btn-ghost btn-sm flex-1" onClick={() => setPanel("nex")}>💬 Ask nex</button>
         <button className="btn btn-ghost btn-sm flex-1" onClick={() => setPanel("ingredients")}>🧺 All items</button>
         <button className="btn btn-ghost btn-sm flex-1 !text-chilli" data-tour="cook-help" onClick={() => setPanel("rescue")}>🆘 Help!</button>
       </div>
@@ -476,11 +503,11 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
       </nav>
       </div>
 
-      <Dialog open={panel === "dadi"} onClose={() => setPanel(null)} title="Ask Dadi">
-        <DadiChat recipe={recipe} stepIdx={stepIdx} messages={chat} busy={chatBusy} onSend={(q) => void sendToDadi(q)} />
+      <Dialog open={panel === "nex"} onClose={() => setPanel(null)} title="Ask nex">
+        <NexChat recipe={recipe} stepIdx={stepIdx} messages={chat} busy={chatBusy} onSend={(q) => void sendToNex(q)} />
       </Dialog>
       <Dialog open={panel === "rescue"} onClose={() => setPanel(null)} title="Something went wrong?">
-        <Rescue recipe={recipe} stepIdx={stepIdx} onSpeak={(t) => say(t, "concerned")} />
+        <Rescue recipe={recipe} stepIdx={stepIdx} onSpeak={(t, m) => say(t, m)} />
       </Dialog>
       <Dialog open={panel === "ingredients"} onClose={() => setPanel(null)} title="Everything you need">
         <ul className="divide-y divide-border">
@@ -513,20 +540,20 @@ function StartCard({ recipe, stepIdx, recap, modName, firstTime, onBegin, onRest
       <StageNav id={recipe.id} current="cook" />
       <div className="flex flex-1 flex-col justify-center gap-5">
       {recap ? (
-        <DadiSays mood="happy" size={72}>
-          <p className="font-bold">{recap === "away" ? "Welcome back, beta!" : "Let's pick up where you left off."}</p>
+        <NexSays mood="hello" seed={stepIdx} size={80}>
+          <p className="font-bold">{recap === "away" ? "Welcome back!" : "Let's pick up where you left off."}</p>
           {prev && <p className="mt-1 text-muted">Last done: <span className="text-foreground">step {stepIdx}. {prev.text}</span></p>}
           {cur && <p className="mt-1">Now: <span className="font-semibold">step {stepIdx + 1}. {cur.text}</span></p>}
           {recap === "away" && <p className="mt-1 text-sm text-muted">Check the pan first.</p>}
-        </DadiSays>
+        </NexSays>
       ) : (
-        <DadiSays mood="proud" size={72}>
+        <NexSays mood="ready" size={80}>
           <p className="font-bold">Chalo, let&rsquo;s cook {recipe.title}!</p>
           <p className="text-muted">
             {recipe.steps.length} steps, by {recipe.creator.name}
             {modName ? ` · your “${modName}” version` : ""}.
           </p>
-        </DadiSays>
+        </NexSays>
       )}
 
       {firstTime && (
@@ -535,7 +562,7 @@ function StartCard({ recipe, stepIdx, recap, modName, firstTime, onBegin, onRest
           <ul className="space-y-2">
             <li className="flex gap-3"><span aria-hidden className="text-2xl">👇</span><span><b>Big buttons</b> — tap with a knuckle</span></li>
             <li className="flex gap-3"><span aria-hidden className="text-2xl">🔊</span><span>I <b>read each step aloud</b></span></li>
-            {canListen && <li className="flex gap-3"><span aria-hidden className="text-2xl">🎙️</span><span><b>Hands-free:</b> say “agla”, “dobara”, “kitna jeera?”</span></li>}
+            {canListen && <li className="flex gap-3"><span aria-hidden className="text-2xl">🎙️</span><span><b>Hands-free:</b> say “next”, “repeat”, “how much cumin?”</span></li>}
             <li className="flex gap-3"><span aria-hidden className="text-2xl">🆘</span><span><b>Help!</b> if it goes wrong</span></li>
             <li className="flex gap-3"><span aria-hidden className="text-2xl">💡</span><span>Screen stays on</span></li>
           </ul>
@@ -565,9 +592,9 @@ function Finish({ recipe, cookedCount, rating, onRate, onCooked, onBack }: { rec
   }
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-xl flex-col justify-center gap-5 px-4 py-8 text-center">
-      <Dadi mood="proud" size={120} className="mx-auto" label="Dadi, proud of you" />
-      <h1 className="font-display text-3xl font-bold">Khana taiyaar hai!</h1>
-      <p className="text-lg">Dadi is proud of you, beta.</p>
+      <Nex mood={savedIt ? (cookedCount > 1 ? "proud" : "love") : rating === 5 ? "delicious" : "celebrate"} seed={cookedCount} size={140} className="mx-auto" label="nex, proud of you" />
+      <h1 className="font-display text-3xl font-bold">Food’s ready!</h1>
+      <p className="text-lg">nex is proud of you.</p>
       {savedIt ? (
         <p className="card p-4 font-bold text-leaf">🏅 Cooked it{cookedCount > 1 ? ` — ${cookedCount} times now!` : "!"} Saved in your kitchen notebook.</p>
       ) : (

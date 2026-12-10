@@ -13,7 +13,8 @@ Commit after every meaningful change; history is never squashed. Times are commi
 | `5fa3903` 18:54 | 4 | Cook mode: one step per screen, Hinglish voice commands (tested parser), read-aloud with captions, multiple timers, whistle counter, wake lock, resume + "welcome back" recap, tadka card, animated doneness cues, Ask Dadi, rescue | Checked on a Pixel 7 viewport with no console errors. |
 | `f85d0c0` 18:58 | 5–6 | Cook-for-my-cook helper (Hindi/English), library with fuzzy + "what can I cook" search, settings + data export/delete, `/admin/costs`, creator takedown, privacy, terms | |
 | `330839f` 19:04 | 7 | Eval harness + scorer (tests) + 7 runnable cases + 8 real-video slots | The first eval run found a real bug (below). |
-| next | 8 | Docs, write-up | |
+| later | 8+ | Docs and write-up; heritage palette and kitchen background; guided overlay tour; demo mode (`/demo`); four-stage guided recipe (Overview → Ingredients → Prepare → Cook); hands-free voice on every stage; no-scroll layouts | Each change verified in a browser at several screen sizes. |
+| latest | — | **Rebrand: Dadi → nex.** "Cook with nex": a gender- and culture-neutral companion with 75 context-matched expressions (DECISIONS 8c, 8d). | Chat replies now carry a mood from the AI. |
 
 ## AI moments
 

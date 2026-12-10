@@ -58,7 +58,7 @@ export const recognitionSupported = () => Recognition() !== null;
 
 /**
  * Hands-free listening. Audio goes to the browser's speech service only; we never record or store it.
- * Pauses itself while we are speaking so Dadi doesn't hear herself.
+ * Pauses itself while we are speaking so nex doesn't hear itself.
  */
 export function useListener(opts: { enabled: boolean; paused: boolean; lang: "en" | "hi" | "hinglish"; onPhrase: (text: string) => void }) {
   const { enabled, paused, lang } = opts;

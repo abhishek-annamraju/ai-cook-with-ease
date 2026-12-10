@@ -5,13 +5,14 @@ import { useHydrated } from "@/lib/client/useHydrated";
 import { useLibrary, streak } from "@/lib/client/library";
 import { usePrefs } from "@/lib/client/prefs";
 import { mealFor, pickForMeal, upcomingFestival, weatherNudge } from "@/lib/nudges";
-import { DadiSays } from "@/components/ui/Dadi";
+import { Nex, NexSays } from "@/components/ui/Nex";
+import { moodForHour, type NexMood } from "@/lib/nex";
 
 const GREET: Record<string, { en: string; hinglish: string }> = {
-  breakfast: { en: "Good morning! What's for nashta?", hinglish: "Good morning beta! Nashte mein kya banayein?" },
+  breakfast: { en: "Good morning! What's for breakfast?", hinglish: "Good morning! Nashte mein kya banayein?" },
   lunch: { en: "Lunch time! Let's make something nice.", hinglish: "Khaana ka time ho gaya! Kya banayein aaj?" },
-  snack: { en: "Chai time! Something crispy?", hinglish: "Chai ka time! Kuch garam-garam ho jaaye?" },
-  dinner: { en: "What shall we cook for dinner?", hinglish: "Raat ke khaane mein kya banayein, beta?" },
+  snack: { en: "Snack time! Something warm and crispy?", hinglish: "Chai ka time! Kuch garam-garam ho jaaye?" },
+  dinner: { en: "What shall we cook for dinner?", hinglish: "Raat ke khaane mein kya banayein?" },
 };
 
 export function HomeGreeting() {
@@ -21,10 +22,10 @@ export function HomeGreeting() {
   const meal = mealFor(hour ?? 12);
   const g = GREET[meal];
   return (
-    <DadiSays mood="happy" size={64}>
+    <NexSays mood={hour == null ? "hello" : moodForHour(hour)} seed={hydrated ? new Date().getDate() : 0} size={72}>
       <p className="font-display text-lg font-bold leading-tight">{language === "en" ? g.en : g.hinglish}</p>
       <p className="text-muted">Paste a recipe video. I&rsquo;ll cook it with you.</p>
-    </DadiSays>
+    </NexSays>
   );
 }
 
@@ -47,6 +48,7 @@ function IdeaChips({ ideas }: { ideas: string[] }) {
 
 type Wx = { tempC: number; line: string; ideas: string[] };
 const WX_KEY = "gk-weather";
+const weatherMood = (t: number, line: string): NexMood => (/rain/i.test(line) || t <= 15 ? "cozy" : t >= 32 ? "spicy" : "happy");
 
 /** Location → Open-Meteo (free, no key) → a weather nudge. Coordinates are rounded to ~10 km and never stored. */
 function requestWeather(onDone: (wx: Wx) => void, onFail: (s: "denied" | "failed") => void) {
@@ -127,8 +129,9 @@ export function HomeNudges() {
       )}
       {fest && (
         <div className="card px-4 py-3">
-          <p className="font-semibold">
-            🪔 {fest.name} {fest.inDays === 0 ? "today!" : `in ${fest.approx ? "~" : ""}${fest.inDays} day${fest.inDays === 1 ? "" : "s"}`}
+          <p className="flex items-center gap-2 font-semibold">
+            <Nex mood="excited" seed={fest.name} size={36} round />
+            {fest.name} {fest.inDays === 0 ? "today!" : `in ${fest.approx ? "~" : ""}${fest.inDays} day${fest.inDays === 1 ? "" : "s"}`}
           </p>
           <p className="text-sm text-muted">Tap a dish to find a video:</p>
           <IdeaChips ideas={fest.dishes} />
@@ -147,7 +150,10 @@ export function HomeNudges() {
       <div className="card px-4 py-3" aria-live="polite">
         {weather ? (
           <>
-            <p className="font-semibold">☁️ {weather.tempC}°C · {weather.line}</p>
+            <p className="flex items-center gap-2 font-semibold">
+              <Nex mood={weatherMood(weather.tempC, weather.line)} size={36} round />
+              <span>{weather.tempC}°C · {weather.line}</span>
+            </p>
             <IdeaChips ideas={weather.ideas} />
           </>
         ) : wxState === "loading" ? (

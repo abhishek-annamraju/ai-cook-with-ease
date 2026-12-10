@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { openTutorial } from "./Tutorial";
+import { Nex } from "./Nex";
 
 const LINKS = [
   { href: "/library", label: "My recipes", icon: "📒" },
@@ -19,8 +20,11 @@ export function NavBar() {
   return (
     <header className="sticky top-0 z-30 shrink-0 print:hidden border-b border-border bg-background/90 backdrop-blur">
       <nav aria-label="Main" className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 px-4 py-1.5 lg:px-8">
-        <Link href="/" className="flex items-center gap-2 font-display text-lg font-extrabold tracking-tight">
-          <span aria-hidden>🍲</span> Grandma&rsquo;s Kitchen
+        <Link href="/" className="flex items-center gap-2 font-display text-lg font-extrabold tracking-tight" aria-label="Cook with nex — home">
+          <Nex mood="idle" size={34} round />
+          <span>
+            Cook with <span className="text-primary">nex</span>
+          </span>
         </Link>
         <ul className="flex gap-1">
           {LINKS.map((l) => (

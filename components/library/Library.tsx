@@ -5,7 +5,7 @@ import { useHydrated } from "@/lib/client/useHydrated";
 import { resumeHref, streak, useLibrary, type SavedRecipe } from "@/lib/client/library";
 import { searchRecipes, whatICanCook } from "@/lib/search";
 import { youtubeThumb } from "@/lib/youtube";
-import { DadiSays } from "@/components/ui/Dadi";
+import { NexSays } from "@/components/ui/Nex";
 
 type Tab = "saved" | "recent" | "have";
 
@@ -41,10 +41,10 @@ export function Library() {
   };
 
   const empty = (
-    <DadiSays mood="playful">
+    <NexSays mood={tab === "saved" ? "reading" : "unsure"} size={64}>
       <p className="font-bold">{tab === "saved" ? "Nothing saved yet." : "Nothing here yet."}</p>
       <Link href="/" className="btn btn-primary btn-sm mt-2">Add a recipe</Link>
-    </DadiSays>
+    </NexSays>
   );
 
   return (

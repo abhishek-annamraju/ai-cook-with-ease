@@ -5,9 +5,9 @@ import { getRecipe } from "@/lib/server/store";
 export async function generateMetadata({ params }: PageProps<"/r/[id]">): Promise<Metadata> {
   const { id } = await params;
   const r = await getRecipe(id).catch(() => null);
-  if (!r) return { title: "Recipe — Grandma's Kitchen" };
+  if (!r) return { title: "Recipe — Cook with nex" };
   return {
-    title: `${r.title} by ${r.creator.name} — Grandma's Kitchen`,
+    title: `${r.title} by ${r.creator.name} — Cook with nex`,
     description: `Cook ${r.title} step by step, hands-free. Original by ${r.creator.name}.`,
     openGraph: r.thumbnailUrl ? { images: [r.thumbnailUrl] } : undefined,
   };

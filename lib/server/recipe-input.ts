@@ -17,7 +17,7 @@ export async function resolveRecipe(body: Record<string, unknown>): Promise<Reci
   return null;
 }
 
-/** Compact, number-faithful recipe context for Dadi prompts. */
+/** Compact, number-faithful recipe context for nex prompts. */
 export function recipeContext(r: Recipe, stepIdx?: number | null): string {
   const ing = r.ingredients
     .map((i) => `- ${i.nameEn}${i.name !== i.nameEn ? ` (${i.name})` : ""}: ${i.qty != null ? `${i.qty} ${i.unit ?? ""}`.trim() : i.qtyRaw ?? "amount not stated"} [${i.source}]`)

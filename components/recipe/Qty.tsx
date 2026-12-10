@@ -8,7 +8,7 @@ export const SOURCE_LABEL: Record<QtySource, { label: string; short: string; cls
   on_screen: { label: "Shown on screen in the video", short: "On screen", cls: "q-creator", icon: "✓" },
   converted: { label: "Converted from what the creator said", short: "Converted", cls: "q-creator", icon: "↔" },
   estimated_vague: { label: "A 'by eye' measure — this is a typical amount", short: "By eye", cls: "q-estimate", icon: "≈" },
-  ai_estimated: { label: "Not stated — this is Dadi's estimate", short: "Estimate", cls: "q-estimate", icon: "≈" },
+  ai_estimated: { label: "Not stated — this is nex's estimate", short: "Estimate", cls: "q-estimate", icon: "≈" },
   unknown: { label: "Not stated in the video", short: "Not stated", cls: "q-unknown", icon: "?" },
 };
 

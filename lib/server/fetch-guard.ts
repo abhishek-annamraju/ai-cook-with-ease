@@ -30,7 +30,7 @@ export async function safeFetch(rawUrl: string, init: RequestInit = {}, maxBytes
     ...init,
     redirect: "manual",
     signal: AbortSignal.timeout(12_000),
-    headers: { "User-Agent": "GrandmasKitchenBot/0.1 (+recipe reader; respects takedowns)", Accept: "text/html,application/xhtml+xml", ...(init.headers ?? {}) },
+    headers: { "User-Agent": "CookWithNexBot/0.1 (+recipe reader; respects takedowns)", Accept: "text/html,application/xhtml+xml", ...(init.headers ?? {}) },
   });
   if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
     if (redirects <= 0) throw new FetchBlockedError("too-many-redirects");

@@ -44,8 +44,8 @@ export function pickForMeal<T extends { title: string; tags: string[] }>(recipes
 }
 
 export function weatherNudge(tempC: number, rain: boolean): { line: string; ideas: string[] } {
-  if (rain) return { line: "Baarish ho rahi hai! Perfect weather for something hot and crispy.", ideas: ["pakode", "masala chai", "bhutta", "khichdi"] };
+  if (rain) return { line: "It's raining — perfect for something hot and crispy.", ideas: ["pakode", "masala chai", "bhutta", "khichdi"] };
   if (tempC >= 32) return { line: "It's hot outside — let's keep the kitchen cool.", ideas: ["chaas", "curd rice", "kachumber", "aam panna"] };
-  if (tempC <= 15) return { line: "Thand hai! Something warm for the soul.", ideas: ["gajar ka halwa", "sarson ka saag", "soup", "adrak chai"] };
+  if (tempC <= 15) return { line: "Chilly out — something warm for the soul.", ideas: ["gajar ka halwa", "sarson ka saag", "soup", "adrak chai"] };
   return { line: "Lovely weather to cook something new.", ideas: ["rajma chawal", "paneer bhurji", "veg pulao"] };
 }

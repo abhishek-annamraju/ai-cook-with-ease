@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useHydrated } from "@/lib/client/useHydrated";
 import { loadActive, useRecipe } from "@/lib/client/useRecipe";
 import { speak, speechSupported, stopSpeaking } from "@/lib/client/speech";
-import { DadiSays } from "@/components/ui/Dadi";
+import { Nex, NexSays } from "@/components/ui/Nex";
 import { Qty } from "@/components/recipe/Qty";
 import type { Recipe } from "@/lib/types";
 
@@ -17,11 +17,11 @@ type Lang = "hi" | "en";
 export function HelperView({ id, initial }: { id: string; initial: Recipe | null }) {
   const hydrated = useHydrated();
   const { recipe, status } = useRecipe(id, initial);
-  if (!hydrated || status === "loading") return <div className="mx-auto max-w-2xl px-4 py-10" aria-busy="true"><DadiSays mood="thinking">Ek minute…</DadiSays></div>;
+  if (!hydrated || status === "loading") return <div className="mx-auto max-w-2xl px-4 py-10" aria-busy="true"><NexSays mood="reading">One moment…</NexSays></div>;
   if (!recipe) {
     return (
       <div className="mx-auto max-w-2xl space-y-4 px-4 py-10">
-        <DadiSays mood="concerned">This recipe isn&rsquo;t here. Ask for a fresh link. / यह रेसिपी नहीं मिली।</DadiSays>
+        <NexSays mood="confused">This recipe isn&rsquo;t here. Ask for a fresh link. / यह रेसिपी नहीं मिली।</NexSays>
         <Link href="/" className="btn btn-primary">Home</Link>
       </div>
     );
@@ -107,7 +107,9 @@ function Helper({ recipe }: { recipe: Recipe }) {
         <button className="btn btn-ghost btn-sm" onClick={share}>📤 {copied ? "Link copied" : L.share}</button>
       </div>
 
-      <header className="lg:col-span-2">
+      <header className="flex items-center gap-3">
+        <Nex mood="hello" seed={recipe.id} size={64} />
+        <div className="min-w-0">
         <h1 className="font-display text-3xl font-bold leading-tight">{lang === "hi" && recipe.titleHi ? recipe.titleHi : recipe.title}</h1>
         <p className="text-muted">
           {L.by}: {recipe.creator.name}
@@ -118,6 +120,7 @@ function Helper({ recipe }: { recipe: Recipe }) {
             </>
           )}
         </p>
+        </div>
       </header>
 
       {(busy || error || (lang === "hi" && missingHi)) && (
