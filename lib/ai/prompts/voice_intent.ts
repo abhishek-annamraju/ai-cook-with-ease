@@ -2,7 +2,7 @@
  * Voice intent: when the on-device parser doesn't recognise what the cook said, a cheap model maps the
  * words to ONE app action, using where they are (stage, current step, visible items). Never invents data.
  */
-export const VOICE_INTENT_VERSION = "voice_intent.v3";
+export const VOICE_INTENT_VERSION = "voice_intent.v4";
 
 export const INTENT_ACTIONS = [
   "next", "back", "repeat", "howMuch", "check", "uncheck", "missing", "checkAll", "servings", "scale", "units", "modifier", "modifierOff",
@@ -51,7 +51,7 @@ Actions:
 - back: go to the previous step/stage. repeat: say it again / they didn't catch it / "what do I do now?" / "where were we?".
 - howMuch (item): how much of an ingredient. ingredients: list everything.
 - check (item, items): they have ingredients (list EVERY one they named in items) or finished a prep task (a task covers the things listed after its name, e.g. "the onions are cut" finishes the chopping task). Items may show their group in [brackets]: "I have all the dal ingredients" → check every item of that group. uncheck (item, items): only for "untick / I ticked that by mistake".
-- missing (item): they don't have an ingredient or ran out of it ("no hing at home", "hing khatam"); the app then suggests a swap. checkAll: they have everything / all done here.
+- missing (item, question): they don't have an ingredient or ran out of it ("no hing at home", "hing khatam", "sukhi lal mirch nahi hai, hari mirch hai"). Put their full meaning in question, in plain English, including anything they say they have instead (e.g. "I don't have dry red chilli but I have green chilli. Can I use it?"). The app unticks it and nex answers. checkAll: they have everything / all done here.
 - servings (number = people) or scale (number = factor: double 2, half 0.5).
 - units: katori/cups → "indian"/"us", grams/ml → "metric". modifier: a personal version (less oil, healthier, less spicy, vrat, ghar ka / simple / homely, restaurant style, no onion-garlic, jain, cooking abroad). modifierOff: back to the original.
 - setting: talkLess (short answers), simpleSteps (simple words), voiceOn (read aloud) with settingOn true/false.

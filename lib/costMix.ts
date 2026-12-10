@@ -1,7 +1,7 @@
 /**
  * Where the AI money goes: the cost log grouped into what the user did (parse a recipe, ask nex by voice
  * or by typing, Help!, personal versions, translation), overall and per recipe. Pure, so it's tested.
- * Speech itself (listening and reading aloud) runs in the browser and costs nothing.
+ * Speech to text costs only when OpenAI hearing is on (and only while someone speaks); reading aloud is free.
  */
 export const COST_CATEGORIES = [
   { key: "parsing", label: "Recipe parsing" },
@@ -11,6 +11,7 @@ export const COST_CATEGORIES = [
   { key: "versions", label: "Personal versions" },
   { key: "translation", label: "Translation" },
   { key: "voiceIntent", label: "Voice understanding (AI)" },
+  { key: "speech", label: "Speech to text" },
 ] as const;
 export type CostCategory = (typeof COST_CATEGORIES)[number]["key"] | "other";
 
@@ -36,6 +37,8 @@ export function categoryOf(r: CostLogRow): CostCategory {
       return "translation";
     case "intent":
       return "voiceIntent";
+    case "stt":
+      return "speech";
     default:
       return "other";
   }

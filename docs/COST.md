@@ -31,6 +31,7 @@ Other features, per use (from `/admin/costs`):
 | Ask nex (one question) | cheap | ~$0.0004 |
 | Rescue | cheap | ~$0.0004 |
 | Hindi steps for the cook (once per recipe, then cached for everyone) | cheap | ~$0.0004 |
+| Speech to text (OpenAI hearing, only while someone speaks) | gpt-4o-transcribe (switchable) | ~$0.0004–0.0006 per phrase (~1–1.5 s); silence and steady noise are never sent |
 | Voice corrections ("no, I meant…" right after an action) | Claude Sonnet 5.5 (switchable) | ~$0.001–0.002 per correction; rare |
 | Voice understanding (only when the orchestrator can't place a phrase) | Claude Haiku 5.5 (or GPT-5.4 nano; switch in /admin → AI models) | ~$0.0001 per phrase; most voice commands cost $0; capped at 8 a minute |
 

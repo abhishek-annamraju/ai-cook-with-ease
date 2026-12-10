@@ -7,7 +7,7 @@ const CARDS: Array<[string, string, React.ReactNode]> = [
   ["📱", "On your phone only", <>Saved recipes, notes, photos, progress and settings. No accounts. <Link className="underline" href="/settings">Download or delete</Link> any time.</>],
   ["🔗", "Sent to us", "Links, text and photos you import. Recipes are shared by link; nothing about you. Phone numbers and emails are removed. Your IP is used briefly for limits, never stored."],
   ["💬", "Questions to nex", "Answered by an AI, then forgotten. We only count words for cost."],
-  ["🎙️", "Your voice", "Heard by your browser's speech service. We never get or keep audio."],
+  ["🎙️", "Your voice", "With hands-free on, only the seconds when you speak are sent to OpenAI to turn into text (silence never is). We never keep the audio or the words. Admins can switch to your browser's own speech service instead."],
   ["🤖", "Who processes", "AI providers (Anthropic, OpenAI; Gemini, OpenRouter optional). Videos play from YouTube when you tap."],
   ["⚕️", "Not medical advice", "Diet and allergy labels are automatic and can be wrong."],
 ];

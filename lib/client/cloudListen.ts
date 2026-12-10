@@ -1,0 +1,191 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Vad, downsample, encodeWav, rmsOf } from "@/lib/vad";
+
+/**
+ * Hands-free hearing with OpenAI speech to text (the admin's default). The microphone is analysed on this device:
+ * only the stretch where someone is speaking (plus 0.4 s before, so the first word isn't clipped) is sent, as a
+ * small 16 kHz WAV. Silence, steady noise (fan, tap) and nex's own voice are never sent. Nothing is stored.
+ */
+export type CloudState = "off" | "listening" | "idle" | "denied" | "unsupported";
+export type CloudWork = "hearing" | "writing" | null;
+
+// Tiny AudioWorklet: batches the mic's 128-sample blocks into ~43 ms frames for the loudness check.
+const WORKLET = `class GkTap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}
+process(i){const c=i[0]&&i[0][0];if(c){for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0}}}return true}}
+registerProcessor("gk-tap",GkTap);`;
+
+export const cloudHearingSupported = () =>
+  typeof window !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia) && typeof AudioContext !== "undefined";
+
+export function useCloudListener(opts: {
+  enabled: boolean;
+  paused: boolean;
+  visible: boolean;
+  lang: "en" | "hi" | "hinglish";
+  onPhrase: (text: string, alternatives: string[]) => void;
+  idleMs: number;
+  /** Recipe words, so "hing" and "hara dhaniya" come back spelled right. */
+  hints?: string;
+  recipeId?: string | null;
+  /** The server can't do OpenAI hearing (no key / switched off): fall back to the browser. */
+  onUnavailable: () => void;
+}) {
+  const { enabled, visible, lang, idleMs } = opts;
+  const live = useRef(opts);
+  useEffect(() => {
+    live.current = opts;
+  });
+  const [state, setState] = useState<CloudState>("off");
+  const [idle, setIdle] = useState(false);
+  const [heard, setHeard] = useState("");
+  const [work, setWork] = useState<CloudWork>(null);
+
+  useEffect(() => {
+    if (!enabled || idle || !visible) return;
+    if (!cloudHearingSupported()) {
+      setTimeout(() => setState("unsupported"), 0);
+      return;
+    }
+    let stopped = false;
+    let stream: MediaStream | null = null;
+    let ctx: AudioContext | null = null;
+    let teardown = () => {};
+    let lastSpeech = Date.now();
+    const idleTimer = setInterval(() => {
+      if (Date.now() - lastSpeech > idleMs) {
+        setIdle(true);
+        setWork(null);
+      }
+    }, 5000);
+    let queue = Promise.resolve();
+
+    const send = (chunks: Float32Array[], rate: number) => {
+      const all = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
+      let o = 0;
+      for (const c of chunks) {
+        all.set(c, o);
+        o += c.length;
+      }
+      const wav = encodeWav(downsample(all, rate));
+      const form = new FormData();
+      form.set("audio", new Blob([wav], { type: "audio/wav" }), "speech.wav");
+      form.set("lang", lang);
+      if (live.current.hints) form.set("hints", live.current.hints.slice(0, 600));
+      if (live.current.recipeId) form.set("recipeId", live.current.recipeId);
+      queue = queue.then(async () => {
+        if (stopped) return;
+        setWork("writing");
+        try {
+          const r = await fetch("/api/stt", { method: "POST", body: form });
+          if (r.status === 409) return live.current.onUnavailable();
+          const j = (await r.json().catch(() => ({}))) as { text?: string };
+          const text = (j.text ?? "").trim().replace(/[.。।]+$/, "");
+          if (text && !stopped) {
+            setHeard(text);
+            live.current.onPhrase(text, [text]);
+          }
+        } catch {
+          /* network blip: the phrase is lost, the cook can say it again */
+        } finally {
+          setWork(null);
+        }
+      });
+    };
+
+    (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+      } catch (e) {
+        setState(e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "denied" : "unsupported");
+        return;
+      }
+      if (stopped) return stream.getTracks().forEach((t) => t.stop());
+      ctx = new AudioContext();
+      const rate = ctx.sampleRate;
+      const src = ctx.createMediaStreamSource(stream);
+      const vad = new Vad();
+      let pre: Float32Array[] = [];
+      let preLen = 0;
+      let rec: Float32Array[] = [];
+      const onFrame = (f: Float32Array) => {
+        // nex is talking: don't record it (and don't let it count as the cook speaking).
+        if (live.current.paused) {
+          vad.reset();
+          rec = [];
+          setWork((w) => (w === "hearing" ? null : w));
+          return;
+        }
+        const ev = vad.push(rmsOf(f), performance.now());
+        if (ev?.type === "start") {
+          rec = [...pre, f];
+          pre = [];
+          preLen = 0;
+          lastSpeech = Date.now();
+          setWork("hearing");
+          return;
+        }
+        if (vad.isSpeaking) {
+          rec.push(f);
+          return;
+        }
+        if (ev?.type === "end") {
+          const chunks = rec;
+          rec = [];
+          setWork(null);
+          lastSpeech = Date.now();
+          if (!ev.noise && ev.spokeMs >= 250) send(chunks, rate);
+          return;
+        }
+        pre.push(f);
+        preLen += f.length;
+        while (preLen > rate * 0.4 && pre.length > 1) preLen -= pre.shift()!.length;
+      };
+      const sink = ctx.createGain();
+      sink.gain.value = 0; // keeps the graph running without playing the mic back
+      sink.connect(ctx.destination);
+      if (ctx.audioWorklet) {
+        const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
+        try {
+          await ctx.audioWorklet.addModule(url);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+        if (stopped) return;
+        const node = new AudioWorkletNode(ctx, "gk-tap");
+        node.port.onmessage = (e: MessageEvent<Float32Array>) => onFrame(e.data);
+        src.connect(node).connect(sink);
+        teardown = () => {
+          node.port.onmessage = null;
+          node.disconnect();
+        };
+      } else {
+        // Older browsers: the deprecated ScriptProcessor still works everywhere AudioWorklet doesn't.
+        const node = ctx.createScriptProcessor(2048, 1, 1);
+        node.onaudioprocess = (e) => onFrame(new Float32Array(e.inputBuffer.getChannelData(0)));
+        src.connect(node).connect(sink);
+        teardown = () => {
+          node.onaudioprocess = null;
+          node.disconnect();
+        };
+      }
+      if (!stopped) setState("listening");
+    })().catch(() => setState("unsupported"));
+
+    return () => {
+      stopped = true;
+      clearInterval(idleTimer);
+      teardown();
+      void ctx?.close().catch(() => undefined);
+      stream?.getTracks().forEach((t) => t.stop()); // the mic light goes off
+      setTimeout(() => {
+        setState((s) => (s === "denied" || s === "unsupported" ? s : "off"));
+        setWork(null);
+      }, 0);
+    };
+  }, [enabled, idle, visible, lang, idleMs]);
+
+  const resume = useCallback(() => setIdle(false), []);
+  const shown: CloudState = enabled && idle ? "idle" : state;
+  return { state: shown, heard, work, resume };
+}

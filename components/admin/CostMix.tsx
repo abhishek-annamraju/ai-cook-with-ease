@@ -15,6 +15,7 @@ const COLOR: Record<(typeof COST_CATEGORIES)[number]["key"], string> = {
   versions: "#ee7fac",
   translation: "#008a17",
   voiceIntent: "#6a4ce2",
+  speech: "#ec4647", // slot 8; 8-slot palette re-validated on #fffcf5
 };
 
 const usd = (n: number) => (n === 0 ? "$0" : n < 0.01 ? `$${n.toFixed(4)}` : `$${n.toFixed(3)}`);
@@ -83,7 +84,7 @@ export function CostMixPanel({ mix, total, perQuestion }: { mix: CostMix["mix"];
           <tr className="border-t border-border text-muted">
             <td className="py-1">
               <span className="mr-2 inline-block h-2.5 w-2.5 rounded-sm border border-border align-middle" aria-hidden />
-              Voice in &amp; out (browser speech)
+              Reading aloud (browser voice)
             </td>
             <td>—</td>
             <td className="text-right font-mono">$0</td>
@@ -101,7 +102,7 @@ export function CostMixPanel({ mix, total, perQuestion }: { mix: CostMix["mix"];
           <p className="font-mono text-lg font-bold">{usd(perQuestion.text)}</p>
         </div>
       </div>
-      <p className="text-xs text-muted">Listening and reading aloud run in the browser ($0). Known commands are understood on the device ($0); only unrecognised phrases use the AI (&ldquo;Voice understanding&rdquo;), and questions to nex cost the same spoken or typed.</p>
+      <p className="text-xs text-muted">Reading aloud is free (browser voice). &ldquo;Speech to text&rdquo; is OpenAI hearing, paid only for the seconds someone is speaking (silence is never sent). Known commands are understood on the device ($0); only unrecognised phrases use the AI (&ldquo;Voice understanding&rdquo;), and questions to nex cost the same spoken or typed.</p>
     </section>
   );
 }
@@ -120,7 +121,7 @@ export function PerRecipeCosts({ rows }: { rows: RecipeCost[] }) {
               <th className="text-right font-normal">Parsing</th>
               <th className="text-right font-normal">Voice Q&amp;A</th>
               <th className="text-right font-normal">Typed Q&amp;A</th>
-              <th className="text-right font-normal">Voice AI</th>
+              <th className="text-right font-normal">Voice (hearing + AI)</th>
               <th className="text-right font-normal">Help!</th>
               <th className="text-right font-normal">Versions / Hindi</th>
               <th className="text-right font-normal">Total</th>
@@ -145,8 +146,10 @@ export function PerRecipeCosts({ rows }: { rows: RecipeCost[] }) {
                   {r.by.qaText.calls > 0 && <span className="block text-xs text-muted">{r.by.qaText.calls} asked</span>}
                 </td>
                 <td className="text-right font-mono">
-                  {usd(r.by.voiceIntent.usd)}
-                  {r.by.voiceIntent.calls > 0 && <span className="block text-xs text-muted">{r.by.voiceIntent.calls} phrases</span>}
+                  {usd(r.by.voiceIntent.usd + r.by.speech.usd)}
+                  {r.by.speech.calls + r.by.voiceIntent.calls > 0 && (
+                    <span className="block text-xs text-muted">{r.by.speech.calls} heard · {r.by.voiceIntent.calls} understood</span>
+                  )}
                 </td>
                 <td className="text-right font-mono">{usd(r.by.help.usd)}</td>
                 <td className="text-right font-mono">{usd(r.by.versions.usd + r.by.translation.usd)}</td>

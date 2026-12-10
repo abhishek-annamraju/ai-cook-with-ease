@@ -34,8 +34,9 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
       current="prep"
       onGo={f.markStage}
       voice={{
+        // Short on arrival (the tasks are on screen); "what do I need?" or "repeat" reads what's left.
         text: tasks.length
-          ? `Before the flame goes on. ${tasks.map((t) => `${t.title.replace(/[.,]$/, "")}${t.items.length ? `: ${t.items.map((i) => i.text.replace(" — ", ", ")).join("; ")}` : ""}.`).join(" ")} Say next to start cooking.`
+          ? `${tasks.length} thing${tasks.length === 1 ? "" : "s"} to get ready before the flame goes on. Ask me "what's left?" to hear them.`
           : "Nothing to prepare. Say next to start cooking.",
         next: { href: `/r/${id}/cook?go=1`, stage: "cook" },
         back: { href: `/r/${id}/ingredients`, stage: "ingredients" },
@@ -43,6 +44,11 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
         recipe,
         items: tasks.map((t) => `${t.title}${t.items.length ? `: ${t.items.map((i) => i.text).join(", ")}` : ""}`),
         onCommand: (c, say) => {
+          if (c.type === "ingredients") {
+            const left = tasks.filter((t) => !prepDone.has(t.id));
+            say(left.length ? left.map((t) => `${t.title.replace(/[.,]$/, "")}${t.items.length ? `: ${t.items.map((i) => i.text.replace(" — ", ", ")).join("; ")}` : ""}.`).join(" ") : "All prepared. Say next to start cooking.");
+            return true;
+          }
           if (c.type === "check" || c.type === "uncheck") {
             const t = tasks.find((x) => looselyMatches(c.query, `${x.title} ${x.items.map((i) => i.text).join(" ")}`));
             if (!t) return "unresolved"; // the AI gets a look; if it can't place it either, nex asks again

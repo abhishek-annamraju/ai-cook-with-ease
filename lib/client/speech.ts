@@ -1,4 +1,5 @@
 "use client";
+import { useCloudListener, cloudHearingSupported } from "./cloudListen";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** Text-to-speech in Indian English / Hindi using the device's own voices (free, offline on most phones). */
@@ -81,7 +82,7 @@ export type ListenerState = "off" | "listening" | "idle" | "denied" | "unsupport
  * - Uses the speech engine's alternatives: `pick` chooses the one that makes sense (e.g. "homely" over "only").
  * - `interim` shows the words as they're being heard, so the cook can see it's working.
  */
-export function useListener(opts: {
+function useBrowserListener(opts: {
   enabled: boolean;
   paused: boolean;
   lang: "en" | "hi" | "hinglish";
@@ -174,6 +175,70 @@ export function useListener(opts: {
   const supported = useCallback(() => recognitionSupported(), []);
   const shown: ListenerState = !Recognition() ? "unsupported" : enabled && idle ? "idle" : state;
   return { state: shown, heard, interim, resume, supported };
+}
+
+/* ---------- which hearing engine: admin → AI models → Speech to text ---------- */
+
+type HearingMode = "loading" | "browser" | "openai";
+let hearingMode: HearingMode = "loading";
+let hearingFetch: Promise<void> | null = null;
+const hearingSubs = new Set<() => void>();
+const setHearingMode = (m: HearingMode) => {
+  hearingMode = m;
+  hearingSubs.forEach((f) => f());
+};
+function useHearingMode(): HearingMode {
+  const mode = useSyncExternalStore(
+    (cb) => {
+      hearingSubs.add(cb);
+      return () => hearingSubs.delete(cb);
+    },
+    () => hearingMode,
+    () => "loading" as HearingMode,
+  );
+  useEffect(() => {
+    hearingFetch ??= fetch("/api/voice-config", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j: { hearing?: string }) => setHearingMode(j.hearing?.startsWith("openai:") && cloudHearingSupported() ? "openai" : "browser"))
+      .catch(() => setHearingMode("browser"));
+  }, []);
+  return mode;
+}
+
+/**
+ * Hands-free listening, with the engine the admin chose: OpenAI speech to text (default; only the seconds where
+ * someone speaks are sent, never stored) or the browser's own recognition (free). Same interface either way.
+ * - Pauses while nex is speaking (so it doesn't hear itself) and while the tab is hidden.
+ * - Switches itself off after `idleMs` with nothing heard (state "idle"; call resume()).
+ * - `interim` shows words as they're heard (browser engine); `work` says "hearing"/"writing" (OpenAI engine).
+ * - `hints` (recipe words) help OpenAI spell "hing", "hara dhaniya", "sukhi lal mirch" right.
+ */
+export function useListener(opts: {
+  enabled: boolean;
+  paused: boolean;
+  lang: "en" | "hi" | "hinglish";
+  onPhrase: (text: string, alternatives: string[]) => void;
+  pick?: (alternatives: string[]) => string;
+  idleMs?: number;
+  hints?: string;
+  recipeId?: string | null;
+}) {
+  const mode = useHearingMode();
+  const visible = useTabVisible();
+  const browser = useBrowserListener({ ...opts, enabled: opts.enabled && mode === "browser" });
+  const cloud = useCloudListener({
+    enabled: opts.enabled && mode === "openai",
+    paused: opts.paused,
+    visible,
+    lang: opts.lang,
+    onPhrase: opts.onPhrase,
+    idleMs: opts.idleMs ?? 3 * 60_000,
+    hints: opts.hints,
+    recipeId: opts.recipeId,
+    onUnavailable: () => setHearingMode("browser"),
+  });
+  if (mode === "openai") return { state: cloud.state as ListenerState, heard: cloud.heard, interim: "", work: cloud.work, resume: cloud.resume, engine: "openai" as const };
+  return { ...browser, state: mode === "loading" && opts.enabled ? ("off" as ListenerState) : browser.state, work: null, engine: "browser" as const };
 }
 
 /** A short kitchen-timer chime, made with WebAudio (no audio file). */

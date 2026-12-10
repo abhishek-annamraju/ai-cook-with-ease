@@ -220,7 +220,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
         case "ask":
           return void sendToNex(c.question, "voice");
         case "missing":
-          return void sendToNex(missingQuestion(c.query), "voice");
+          return void sendToNex(missingQuestion(c), "voice");
         case "stopListening":
           return prefs.set({ handsFree: false });
         case "check":
@@ -259,13 +259,14 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   const onPhrase = useCallback(
     async (heard: string, alternatives: string[]) => {
       const r = await hear(heard, alternatives, { stage: "cook", recipeId: recipe.id, step: step?.text ?? null, items: stepIngredients.map((g) => g.name) }, setThinking);
+      if (r.via === "ai" && !r.commands.length && !r.say) setCaption({ text: "I didn't catch that. Could you say it another way?", mood: "confused" });
       r.commands.forEach((c, i) => (i === 0 ? runCommand(c) : setTimeout(() => runRef.current(c), 150 * i)));
       if (r.say) setTimeout(() => say(r.say!, "oops"), 150 * r.commands.length + 50);
     },
     [runCommand, recipe.id, step, stepIngredients, say],
   );
   // Cooking has long quiet waits (simmering, soaking), so listening pauses after 10 quiet minutes, not 3.
-  const listener = useListener({ enabled: started && prefs.handsFree && !done, paused: speaking || panel === "nex", lang: prefs.language, onPhrase, pick: pickCommand, idleMs: 10 * 60_000 });
+  const listener = useListener({ enabled: started && prefs.handsFree && !done, paused: speaking || panel === "nex", lang: prefs.language, onPhrase, pick: pickCommand, idleMs: 10 * 60_000, recipeId: recipe.id, hints: [...new Set(recipe.ingredients.flatMap((i) => [i.name, i.nameEn]))].join(", ") });
 
   /* ---------- keyboard + interruptions ---------- */
   useEffect(() => {
@@ -502,6 +503,8 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
             <p className="line-clamp-2 flex-1 text-sm">
               {listener.interim ? (
                 <span className="font-semibold text-leaf">&ldquo;{listener.interim}…&rdquo;</span>
+              ) : listener.work ? (
+                <span className="font-semibold text-leaf">{listener.work === "hearing" ? "Hearing you…" : "Writing it down…"}</span>
               ) : thinking ? (
                 <span className="text-muted">Working out what you meant…</span>
               ) : (

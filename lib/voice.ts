@@ -19,7 +19,7 @@ export type VoiceCommand =
   // actions + settings (hands-free beyond next/back)
   | { type: "check"; query: string; more?: string[] } // "got jeera and haldi" → query jeera, more [haldi]
   | { type: "uncheck"; query: string; more?: string[] }
-  | { type: "missing"; query: string } // "I don't have hing" → untick it and ask nex for a swap (or whether to skip it)
+  | { type: "missing"; query: string; said?: string } // "I don't have hing" → untick it and ask nex for a swap (or whether to skip it)
   | { type: "checkAll" }
   | { type: "servings"; n: number }
   | { type: "scale"; factor: number }
@@ -85,7 +85,7 @@ export function parseCommand(raw: string): VoiceCommand {
     const q = s.replace(/how much|kitna|kitni|kitne|कितना|कितनी|quantity|daalna hai|dalna hai|chahiye|of|is|the|\?/gi, " ").replace(/\s+/g, " ").trim();
     return { type: "howMuch", query: q || null };
   }
-  if (has(s, ["ingredients", "saamaan", "samaan", "सामान", "list"])) return { type: "ingredients" };
+  if (has(s, ["ingredients", "saamaan", "samaan", "सामान", "list"]) || /\b(what do i need|what('?s| is) left|kya kya chahiye|kya chahiye)\b/.test(s)) return { type: "ingredients" };
   // "what do I do (now)?" means "tell me this step again", not "skip ahead".
   if (/\b(what do i do|what should i do|where were we|what was i doing|kya karna hai|ab kya karu|ab kya karun)\b/.test(s)) return { type: "repeat" };
   if (
@@ -149,8 +149,8 @@ function parseAction(s: string): VoiceCommand | null {
   // Not having something is different from unticking it: nex suggests a swap or says it can be skipped.
   m =
     s.match(/^(?:i (?:do not|don'?t) have|(?:i )?don'?t have|i have no|no|we'?re out of|i'?m out of|out of|i ran out of|ran out of)\s+(?:any\s+)?(?:the\s+)?(.+?)(?:\s+(?:at home|today|right now))?$/) ??
-    s.match(/^(?:the\s+)?(.+?)\s+(?:nahi hai|nahin hai|nahi he|is missing|missing|khatam ho gaya|khatam ho gayi|khatam hai|is finished|is over)$/);
-  if (m && !NOT_A_THING.has(m[1])) return { type: "missing", query: m[1] };
+    s.match(/^(?:the\s+)?(.+?)\s+(?:nahi hai|nahin hai|nahi he|nahi|nahin|नहीं है|नही है|नहीं|is missing|missing|khatam ho gaya|khatam ho gayi|khatam hai|is finished|is over)$/);
+  if (m && !NOT_A_THING.has(m[1])) return { type: "missing", query: m[1], said: s };
   m = s.match(/^(?:got|i'?ve got|i have|have|tick|check|added|taken|le liya|liya|mil gaya|(?:i'?ve |i )?(?:put out|took out|taken out|laid out|kept|set out|got out))\s+(?:the\s+)?(.+)$/) ?? s.match(/^(?:the\s+)?(.+?)\s+(?:are\s+|is\s+)?(?:done|ready|ticked|ho gaya|ho gayi|mil gaya|le liya)$/);
   if (m && !NOT_A_THING.has(m[1]) && !/^(next|agla|timer|step \d+)$/.test(m[1])) return { type: "check", ...splitItems(m[1]) };
   return null;
@@ -176,7 +176,7 @@ export function fromIntent(o: {
     case "howMuch":
       return { type: "howMuch", query: o.item ?? null };
     case "missing":
-      return o.item?.trim() ? { type: "missing", query: o.item.trim() } : { type: "none" };
+      return o.item?.trim() ? { type: "missing", query: o.item.trim().replace(/\s*[([].*$/, ""), ...(o.question?.trim() ? { said: o.question.trim() } : {}) } : { type: "none" };
     case "check": case "uncheck": {
       const all = [o.item, ...(o.items ?? [])].filter((x): x is string => typeof x === "string" && x.trim().length > 0);
       const uniq = [...new Set(all)];

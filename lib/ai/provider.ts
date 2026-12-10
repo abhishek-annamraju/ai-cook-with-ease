@@ -252,7 +252,7 @@ export function textProvider(): AIProvider {
   return PROVIDERS[name];
 }
 
-const hasKey = (p: ProviderId) => Boolean(p === "anthropic" ? process.env.ANTHROPIC_API_KEY : process.env.OPENAI_API_KEY);
+const hasKey = (p: ProviderId) => p === "browser" || Boolean(p === "anthropic" ? process.env.ANTHROPIC_API_KEY : process.env.OPENAI_API_KEY);
 
 /** The model a task will use right now, given the admin setting and which keys exist (also shown in the admin). */
 export function resolveTask(taskId: AITaskId, settings: Partial<Record<AITaskId, string>>): { provider: ProviderId; model?: string; via: "setting" | "default" | "fallback" } | null {
@@ -260,6 +260,12 @@ export function resolveTask(taskId: AITaskId, settings: Partial<Record<AITaskId,
   if (!task) return null;
   const chosen = settings[taskId] ?? task.defaultChoice;
   const c = chosen === "auto" ? null : choiceById(chosen);
+  // Hearing: OpenAI transcription if chosen and keyed, else the free browser recognition.
+  if (taskId === "hearing") {
+    return c && c.provider === "openai" && hasKey("openai")
+      ? { provider: "openai", model: c.model, via: settings[taskId] ? "setting" : "default" }
+      : { provider: "browser", model: "web-speech", via: c?.provider === "browser" ? (settings[taskId] ? "setting" : "default") : "fallback" };
+  }
   if (c && hasKey(c.provider)) return { provider: c.provider, model: c.model, via: settings[taskId] ? "setting" : "default" };
   // Chosen provider has no key (or "auto"): the deployment's primary provider at the task's tier.
   const primary = textProviderName();
@@ -275,9 +281,9 @@ export function resolveTask(taskId: AITaskId, settings: Partial<Record<AITaskId,
  */
 export async function withTask<T>(taskId: AITaskId, fn: (p: AIProvider, model?: string) => Promise<T>): Promise<T> {
   const pick = resolveTask(taskId, await getAISettings());
-  if (!pick || !hasKey(pick.provider)) return withFallback((p) => fn(p));
+  if (!pick || pick.provider === "browser" || !hasKey(pick.provider)) return withFallback((p) => fn(p));
   try {
-    return await fn(PROVIDERS[pick.provider], pick.model);
+    return await fn(PROVIDERS[pick.provider as TextProviderName], pick.model);
   } catch (e) {
     if (e instanceof AIRefusalError || e instanceof SyntaxError) throw e;
     const other: ProviderId = pick.provider === "anthropic" ? "openai" : "anthropic";

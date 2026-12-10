@@ -24,8 +24,10 @@ export interface HearResult {
 }
 
 /** What nex is asked when the cook doesn't have an ingredient (the cheap "Ask nex" model answers). */
-export const missingQuestion = (name: string) =>
-  `I don't have ${name}. Can I skip it, or what can I use instead? Answer in one or two short sentences.`;
+export const missingQuestion = (c: { query: string; said?: string }) =>
+  c.said && c.said.toLowerCase() !== c.query.toLowerCase()
+    ? `${c.said} (I don't have ${c.query}.) Can I skip it, or use what I have instead? Answer in one or two short sentences.`
+    : `I don't have ${c.query}. Can I skip it, or what can I use instead? Answer in one or two short sentences.`;
 
 /**
  * A rule matched but the screen couldn't act on it ("all dal ingredients" with no such item): ask the cheap AI

@@ -40,7 +40,8 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
       current="ingredients"
       onGo={f.markStage}
       voice={{
-        text: `You need ${ings.length} things. ${ings.map((i) => `${qtyText(i, factor, prefs.measure)} ${i.name}`).join(", ")}. Tick them as you put them on the counter. Say next when everything is ready.`,
+        // Short on arrival: the list is on screen. "What do I need?" reads what's still left.
+        text: `${ings.length - done} things to gather. Tick them as you go, or ask me "what do I need?"`,
         next: { href: `/r/${id}/prep`, stage: "prep" },
         back: { href: `/r/${id}`, stage: "overview" },
         stage: "ingredients",
@@ -51,6 +52,11 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
           return `${i.name} (${i.nameEn})${g ? ` [${g}]` : ""}`;
         }),
         onCommand: (c, say) => {
+          if (c.type === "ingredients") {
+            const left = ings.filter((i) => !checked.has(i.id));
+            say(left.length ? `Still to gather: ${left.map((i) => `${qtyText(i, factor, prefs.measure)} ${i.name}`).join(", ")}.` : "You have everything. Say next when you're ready.");
+            return true;
+          }
           if (c.type === "howMuch") {
             const hit = matchIngredient(c.query, ings);
             say(hit ? `${hit.name}: ${qtyText(hit, factor, prefs.measure)}.` : "Which one? Say how much and the name.");

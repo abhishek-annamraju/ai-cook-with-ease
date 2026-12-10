@@ -51,7 +51,7 @@ describe("hands-free actions and settings", () => {
     ["chopping done", { type: "check", query: "chopping" }],
     ["tick haldi", { type: "check", query: "haldi" }],
     ["untick ghee", { type: "uncheck", query: "ghee" }],
-    ["ghee nahi hai", { type: "missing", query: "ghee" }],
+    ["ghee nahi hai", { type: "missing", query: "ghee", said: "ghee nahi hai" }],
     ["I have everything", { type: "checkAll" }],
     ["serves 6", { type: "servings", n: 6 }],
     ["make it for six", { type: "servings", n: 6 }],
@@ -168,7 +168,7 @@ describe("groups and missing ingredients", () => {
   it("tells missing apart from untick", async () => {
     const { parseCommand } = await import("./voice");
     for (const t of ["I don't have hing", "no hing at home", "hing nahi hai", "we're out of hing", "hing khatam ho gaya", "I ran out of hing"]) {
-      expect(parseCommand(t), t).toEqual({ type: "missing", query: "hing" });
+      expect(parseCommand(t), t).toMatchObject({ type: "missing", query: "hing" });
     }
     expect(parseCommand("untick hing")).toMatchObject({ type: "uncheck", query: "hing" });
     expect(parseCommand("no onion garlic")).toEqual({ type: "modifier", id: "no_onion_garlic" });
@@ -177,5 +177,18 @@ describe("groups and missing ingredients", () => {
     const { fromIntent } = await import("./voice");
     expect(fromIntent({ action: "missing", item: "hing" })).toEqual({ type: "missing", query: "hing" });
     expect(fromIntent({ action: "missing", item: null })).toEqual({ type: "none" });
+  });
+});
+
+describe("missing, with what the cook has instead", () => {
+  it("keeps the cook's words for nex, and handles Devanagari", async () => {
+    const { parseCommand, fromIntent } = await import("./voice");
+    expect(parseCommand("धनिया नहीं है")).toMatchObject({ type: "missing", query: "धनिया" });
+    expect(parseCommand("dhaniya nahi")).toMatchObject({ type: "missing", query: "dhaniya" });
+    expect(fromIntent({ action: "missing", item: "sukhi lal mirch (red chilli powder)", question: "I don't have dry red chilli but I have green chilli. Can I use it?" })).toEqual({
+      type: "missing",
+      query: "sukhi lal mirch",
+      said: "I don't have dry red chilli but I have green chilli. Can I use it?",
+    });
   });
 });

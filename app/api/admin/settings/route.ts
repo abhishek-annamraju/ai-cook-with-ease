@@ -19,7 +19,7 @@ function guard(request: Request): Response | null {
 /** What the admin sees: each AI task, its default, the current choice, and the model it will actually use now. */
 async function view() {
   const settings = await getAISettings();
-  const keys = { anthropic: Boolean(process.env.ANTHROPIC_API_KEY), openai: Boolean(process.env.OPENAI_API_KEY) };
+  const keys = { anthropic: Boolean(process.env.ANTHROPIC_API_KEY), openai: Boolean(process.env.OPENAI_API_KEY), browser: true };
   const primary = textProviderName();
   const tierModel = (provider: string, tier: "main" | "cheap") =>
     provider === "anthropic" ? (tier === "main" ? MODELS.claude() : MODELS.claudeCheap()) : tier === "main" ? MODELS.openai() : MODELS.openaiCheap();

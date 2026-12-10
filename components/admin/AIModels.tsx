@@ -4,7 +4,7 @@ import { AI_TASKS, FIXED_SYSTEMS, MODEL_CHOICES, choiceById } from "@/lib/ai/tas
 
 interface Choice {
   id: string;
-  provider: "anthropic" | "openai";
+  provider: "anthropic" | "openai" | "browser";
   model: string;
   label: string;
   available: boolean;
@@ -23,7 +23,7 @@ interface TaskView {
 }
 interface View {
   saved: "database" | "memory";
-  keys: { anthropic: boolean; openai: boolean };
+  keys: { anthropic: boolean; openai: boolean; browser: boolean };
   choices: Choice[];
   fixed: typeof FIXED_SYSTEMS;
   tasks: TaskView[];
@@ -32,7 +32,7 @@ interface View {
 /** Demo mode: the same screen with the shipped defaults, read-only. */
 const DEMO_VIEW: View = {
   saved: "database",
-  keys: { anthropic: true, openai: true },
+  keys: { anthropic: true, openai: true, browser: true },
   choices: MODEL_CHOICES.map((c) => ({ ...c, available: true, perMillion: [0, 0] })),
   fixed: FIXED_SYSTEMS,
   tasks: AI_TASKS.map((t) => ({

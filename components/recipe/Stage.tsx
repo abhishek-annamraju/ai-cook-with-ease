@@ -130,7 +130,8 @@ export interface StageVoiceProps {
 
 /**
  * Hands-free on every stage: 🔊 reads the stage aloud; 🎙️ listens for "next/agla", "back/peeche", "repeat/dobara".
- * With hands-free on, nex reads each stage as you arrive. Audio goes only to the browser's speech service.
+ * With hands-free on, nex greets each stage briefly. Hearing uses OpenAI speech to text (only while someone
+ * speaks) or the browser's speech service, as the admin chose.
  */
 export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s: RecipeStage) => void }) {
   const router = useRouter();
@@ -173,6 +174,8 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
       }
     }
     if (r.say) say(r.say);
+    // The AI looked and couldn't place it: show it (not spoken, so background talk doesn't make nex chatty).
+    else if (r.via === "ai" && !r.commands.length) setLastSaid("I didn't catch that. Could you say it another way?");
   };
   const listener = useListener({
     enabled: prefs.handsFree,
@@ -180,6 +183,9 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     lang: prefs.language,
     pick: pickCommand,
     idleMs: 3 * 60_000,
+    recipeId: voice.recipe?.id,
+    // Recipe words help OpenAI hearing spell "hing" / "hara dhaniya" right.
+    hints: voice.recipe ? [...new Set(voice.recipe.ingredients.flatMap((i) => [i.name, i.nameEn]))].join(", ") : undefined,
     onPhrase: async (heard, alternatives) => {
       // The orchestrator decides: on-device match (free), Claude Haiku for what it can't place, a stronger model to
       // fix a mistake ("no no, I meant…"), or ignore.
@@ -193,7 +199,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
       if (handled === "unresolved") return "unresolved";
       if (handled) return false;
       // "I don't have hing": nex (the cheap Ask nex model) suggests a swap or says it can be skipped.
-      if (c.type === "missing") c = { type: "ask", question: missingQuestion(c.query) };
+      if (c.type === "missing") c = { type: "ask", question: missingQuestion(c) };
       if (c.type === "ask") {
         if (!voice.recipe) {
           say("Ask me that in cook mode.");
@@ -271,7 +277,17 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
           {listener.state === "listening" && (
             <p className="font-semibold text-leaf">
               <span aria-hidden>● </span>
-              {listener.interim ? <span className="text-foreground">&ldquo;{listener.interim}…&rdquo;</span> : listener.heard ? <>Heard &ldquo;{listener.heard}&rdquo;</> : "Listening — say “next”"}
+              {listener.interim ? (
+                <span className="text-foreground">&ldquo;{listener.interim}…&rdquo;</span>
+              ) : listener.work === "hearing" ? (
+                "Hearing you…"
+              ) : listener.work === "writing" ? (
+                "Writing it down…"
+              ) : listener.heard ? (
+                <>Heard &ldquo;{listener.heard}&rdquo;</>
+              ) : (
+                "Listening — say “next”"
+              )}
             </p>
           )}
           {listener.state === "idle" && (

@@ -25,10 +25,13 @@ export async function POST(request: Request) {
   const last = messages[messages.length - 1].content;
   const stepIdx = typeof body.stepIdx === "number" ? body.stepIdx : null;
   if (hasProfanity(last)) return Response.json({ reply: "Let's keep the kitchen friendly! What do you need help with?", mood: "oops" });
-  if (isDemoId(recipe.id)) {
+  // Demo recipes use the cheap AI too (answers need understanding: "no lal mirch, I have hari mirch"); the rule-based
+  // reply is only the fallback when no AI is available or it fails.
+  const demo = isDemoId(recipe.id);
+  const canned = () => {
     const reply = demoNexReply(recipe, stepIdx, last);
     return Response.json({ reply, mood: moodFromText(reply), demo: true });
-  }
+  };
   if (!allow(request, "nex", 15)) return Response.json({ reply: "One moment — let me catch my breath. Ask me again shortly.", mood: "waiting" }, { status: 429 });
 
   const ageBand = (["young", "middle", "older"].includes(body.ageBand as string) ? body.ageBand : "young") as AgeBand;
@@ -53,6 +56,7 @@ export async function POST(request: Request) {
     const mood: NexMood = CHAT_MOODS.includes(out.mood) ? out.mood : moodFromText(clean);
     return Response.json({ reply: clean || "Hmm, say that again?", mood });
   } catch (e) {
+    if (demo && !(e instanceof AIRefusalError)) return canned();
     if (e instanceof AIRefusalError) return Response.json({ reply: "That's not something I can help with. Let's get back to the pan!", mood: "unsure" });
     if (e instanceof AIUnavailableError) return Response.json({ reply: "I'm resting right now (no AI is set up). The recipe has everything you need.", mood: "sleepy" });
     return Response.json({ reply: "I didn't quite catch that — ask me once more?", mood: "confused" }, { status: 502 });
