@@ -130,3 +130,18 @@ describe("ticking: getting things out", () => {
     expect(parseCommand("kept the onions")).toMatchObject({ type: "check", query: "onions" });
   });
 });
+
+describe("no onion-garlic, however it is said", () => {
+  it("catches Hinglish and misheard onion", async () => {
+    const { parseCommand } = await import("./voice");
+    for (const t of ["Bina aniyan aur garlic ke banana", "lehsun pyaaz ke bina", "without garlic please", "no onion no garlic", "pyaz aur lahsun ke bina banao", "make it onion free"]) {
+      expect(parseCommand(t)).toEqual({ type: "modifier", id: "no_onion_garlic" });
+    }
+  });
+  it("doesn't turn 'onions are missing' or 'got the garlic' into a version", async () => {
+    const { parseCommand } = await import("./voice");
+    expect(parseCommand("pyaaz nahi hai").type).toBe("uncheck");
+    expect(parseCommand("got the garlic").type).toBe("check");
+    expect(parseCommand("no, I didn't add the onions yet").type).not.toBe("modifier");
+  });
+});

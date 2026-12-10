@@ -133,6 +133,11 @@ function parseAction(s: string): VoiceCommand | null {
   if (/\b(read aloud|read to me|unmute|speak)\b/.test(s)) return { type: "setting", key: "voiceOn", value: true };
   // personal versions
   if (/\b(original|undo|reset|as it was)\b/.test(s)) return { type: "modifierOff" };
+  // "bina aniyan aur garlic ke", "lehsun pyaaz ke bina", "without garlic": the speech engine spells onion many ways.
+  const OG = "(?:onions?|aniyan|anian|onian|pyaa?z|pyaj|kanda|garlic|lehsu?n|lahsu?n|lasun|lehsan)";
+  if (new RegExp(`\\b(?:bina|without|skip|minus)\\b.*\\b${OG}\\b|\\bno ${OG}\\b|\\b${OG}\\b.*\\b(?:ke bina|bina|without|mat daalo|mat dalo|free)\\b`).test(s)) {
+    return { type: "modifier", id: "no_onion_garlic" };
+  }
   for (const [id, list] of Object.entries(MODIFIER_WORDS)) if (list.some((w) => s.includes(w))) return { type: "modifier", id: id as ModifierWord };
   // ticking things off
   if (/\b(i have everything|got everything|have everything|everything is ready|all ready|all gathered|all done|sab hai|sab mil gaya|sab ready|sab ho gaya)\b/.test(s)) return { type: "checkAll" };
