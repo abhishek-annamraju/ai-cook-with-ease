@@ -3,19 +3,27 @@ import Link from "next/link";
 
 export const metadata: Metadata = { title: "Terms — Grandma's Kitchen" };
 
+const CARDS: Array<[string, string, React.ReactNode]> = [
+  ["🙏", "Creators own recipes", "We credit and link back. No credit, no recipe."],
+  ["🎬", "No video hosting", "Videos play from YouTube."],
+  ["≈", "AI makes mistakes", "Check amounts marked ≈ or ?. Take care with heat and pressure cookers."],
+  ["⚕️", "Not medical advice", "Diet labels are best-effort."],
+  ["🤝", "Be kind", "Food only. Daily limits keep it fair."],
+  ["✋", "Takedowns", <>Creators can <Link className="underline" href="/takedown">remove a recipe</Link> any time.</>],
+];
+
 export default function TermsPage() {
   return (
-    <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
-      <h1 className="font-display text-3xl font-bold">Terms</h1>
-      <p className="text-sm text-muted">Version 0.1 prototype.</p>
-      <ul className="list-disc space-y-2 pl-6">
-        <li><b>Recipes belong to their creators.</b> We write cooking notes from public videos so you can cook along, always credit the creator and link back. No attribution, no recipe.</li>
-        <li><b>We don&rsquo;t host videos.</b> Videos play from YouTube.</li>
-        <li><b>AI makes mistakes.</b> Every quantity is labelled with where it came from (creator said / estimate / not stated). Check the video when something looks off, and use your judgement around heat, knives and pressure cookers.</li>
-        <li><b>Not medical or allergy advice.</b> Diet labels are best-effort.</li>
-        <li><b>Be kind.</b> Don&rsquo;t use the app to import non-food content, abuse the AI, or overload the service. We limit how many recipes one person can import per day to keep costs fair.</li>
-        <li>Creators can <Link className="underline" href="/takedown">remove their recipe</Link> at any time.</li>
+    <div className="mx-auto w-full max-w-[1200px] space-y-5 px-4 py-6 lg:flex lg:h-full lg:flex-col lg:justify-center lg:px-8">
+      <h1 className="font-display text-3xl font-bold">Terms <span className="text-base font-normal text-muted">· v0.1 prototype</span></h1>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {CARDS.map(([icon, title, body]) => (
+          <li key={title} className="card p-4">
+            <p className="font-bold"><span aria-hidden>{icon} </span>{title}</p>
+            <p className="mt-1 text-muted">{body}</p>
+          </li>
+        ))}
       </ul>
-    </main>
+    </div>
   );
 }

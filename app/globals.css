@@ -125,6 +125,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px
 
 /* Native modal dialogs: contain scroll so the page behind doesn't move. */
 dialog:modal {
+  margin: auto; /* Tailwind's reset sets margin: 0, which un-centres native dialogs */
   overscroll-behavior: contain;
   max-height: 90dvh;
   border-radius: 1.25rem;

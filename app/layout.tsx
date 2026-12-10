@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Baloo_2, Hind, Nunito } from "next/font/google";
 import { NavBar, Footer } from "@/components/ui/NavBar";
 import { SettingsSync, SETTINGS_INIT } from "@/components/ui/SettingsSync";
+import { Tutorial } from "@/components/ui/Tutorial";
 import "./globals.css";
 
 const display = Baloo_2({ variable: "--font-display", subsets: ["latin", "devanagari"], weight: ["500", "700", "800"] });
@@ -28,16 +29,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: SETTINGS_INIT }} />
       </head>
-      <body className="flex min-h-full flex-col font-sans antialiased">
+      {/* Wide screens: the app fits the window (no page scroll); long lists scroll inside their own panel. Phones stack and scroll. */}
+      <body className="flex min-h-dvh flex-col font-sans antialiased lg:relative lg:h-dvh lg:overflow-hidden">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">
           Skip to content
         </a>
         <SettingsSync />
         <NavBar />
-        <main id="main" className="flex-1">
+        <main id="main" className="flex-1 lg:relative lg:min-h-0 lg:overflow-y-auto">
           {children}
         </main>
         <Footer />
+        <Tutorial />
       </body>
     </html>
   );

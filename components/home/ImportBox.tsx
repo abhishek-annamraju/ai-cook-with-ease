@@ -77,29 +77,29 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
       return run({ url });
     }
     if (tab === "text") {
-      if (text.trim().length < 40) return setFieldError("Paste the full recipe — ingredients and method.");
-      if (!own && (!creatorName.trim() || !sourceUrl.trim())) return setFieldError("Add who made it and where it came from (or tick “my own recipe”).");
+      if (text.trim().length < 40) return setFieldError("Paste the full recipe.");
+      if (!own && (!creatorName.trim() || !sourceUrl.trim())) return setFieldError("Add the creator and source, or tick “My own recipe”.");
       return run({ text, sourceUrl: sourceUrl || undefined, creatorName: creatorName || undefined, ownRecipe: own });
     }
-    if (!file) return setFieldError("Choose a photo or screenshot first.");
-    if (!own && (!creatorName.trim() || !sourceUrl.trim())) return setFieldError("Add who made it and where it came from (or tick “my own recipe”).");
+    if (!file) return setFieldError("Choose a photo first.");
+    if (!own && (!creatorName.trim() || !sourceUrl.trim())) return setFieldError("Add the creator and source, or tick “My own recipe”.");
     try {
       const img = await fileToBase64(file);
       return run({ imageBase64: img.base64, mediaType: img.mediaType, sourceUrl: sourceUrl || undefined, creatorName: creatorName || undefined, ownRecipe: own });
     } catch {
-      setFieldError("I couldn't open that photo. Try a JPG or PNG.");
+      setFieldError("Couldn't open that photo. Try JPG or PNG.");
     }
   }
 
   const retryable = error && ["internal", "no_attribution", "ai_down", "rate_limited"].includes(error.code);
 
   return (
-    <section aria-labelledby="import-title" className="card p-4 sm:p-6">
-      <h2 id="import-title" className="sr-only">Add a recipe</h2>
+    <section aria-labelledby="import-title" className="card p-4 sm:p-6 lg:p-8">
+      <h2 id="import-title" className="mb-4 hidden font-display text-3xl font-bold lg:block">What are we cooking?</h2>
       <div role="tablist" aria-label="How to add a recipe" className="mb-4 flex gap-2 overflow-x-auto no-scrollbar">
         {([
-          ["link", "🔗 Video or recipe link"],
-          ["text", "📝 Paste text"],
+          ["link", "🔗 Link"],
+          ["text", "📝 Text"],
           ["photo", "📷 Photo"],
         ] as const).map(([id, label]) => (
           <button key={id} role="tab" type="button" aria-selected={tab === id} aria-controls={`panel-${id}`} id={`tab-${id}`} onClick={() => { setTab(id); setFieldError(null); }}
@@ -112,47 +112,47 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
       <form onSubmit={submit} noValidate>
         {tab === "link" && (
           <div role="tabpanel" id="panel-link" aria-labelledby="tab-link">
-            <label htmlFor="url" className="mb-1 block font-semibold">Paste a YouTube recipe link</label>
-            <input id="url" inputMode="url" autoComplete="off" placeholder="https://youtube.com/watch?v=…  or a Shorts link" value={url} onChange={(e) => setUrl(e.target.value)}
-              aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? "import-err" : "url-help"} disabled={busy} />
-            <p id="url-help" className="mt-1 text-sm text-muted">YouTube videos, Shorts and recipe blogs work. Instagram is coming soon.</p>
+            <label htmlFor="url" className="mb-1 block font-semibold">Recipe video link</label>
+            <input id="url" inputMode="url" autoComplete="off" placeholder="youtube.com/watch?v=…" value={url} onChange={(e) => setUrl(e.target.value)}
+              aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? "import-err" : "url-help"} disabled={busy} className="lg:!min-h-14 lg:text-lg" />
+            <p id="url-help" className="mt-1 text-sm text-muted">YouTube, Shorts or a recipe blog.</p>
           </div>
         )}
         {tab !== "link" && (
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-3">
             {tab === "text" ? (
               <div>
-                <label htmlFor="text" className="mb-1 block font-semibold">Paste the recipe (caption, description or notes)</label>
-                <textarea id="text" rows={6} value={text} onChange={(e) => setText(e.target.value)} disabled={busy} placeholder={"Ingredients:\n1 katori toor dal\n…\nMethod:\n1. …"} />
+                <label htmlFor="text" className="mb-1 block font-semibold">Paste the recipe</label>
+                <textarea id="text" rows={5} value={text} onChange={(e) => setText(e.target.value)} disabled={busy} placeholder={"Ingredients:\n1 katori toor dal\n…\nMethod:\n1. …"} />
               </div>
             ) : (
               <div>
-                <label htmlFor="photo" className="mb-1 block font-semibold">A photo or screenshot of a recipe</label>
+                <label htmlFor="photo" className="mb-1 block font-semibold">Recipe photo or screenshot</label>
                 <input id="photo" type="file" accept="image/*" capture="environment" onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={busy} />
-                <p className="mt-1 text-sm text-muted">The photo is read once and not kept.</p>
+                <p className="mt-1 text-sm text-muted">Read once, never kept.</p>
               </div>
             )}
             <fieldset className="grid gap-3 sm:grid-cols-2" disabled={busy || own}>
               <legend className="sr-only">Who made it</legend>
               <div>
-                <label htmlFor="creator" className="mb-1 block text-sm font-semibold">Creator&rsquo;s name or @handle</label>
+                <label htmlFor="creator" className="mb-1 block text-sm font-semibold">Creator</label>
                 <input id="creator" value={creatorName} onChange={(e) => setCreatorName(e.target.value)} placeholder="@dadiskitchen" />
               </div>
               <div>
-                <label htmlFor="src" className="mb-1 block text-sm font-semibold">Where it came from (link)</label>
+                <label htmlFor="src" className="mb-1 block text-sm font-semibold">Source link</label>
                 <input id="src" inputMode="url" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} placeholder="https://instagram.com/reel/…" />
               </div>
             </fieldset>
             <label className="flex min-h-[44px] items-center gap-2 text-sm">
               <input type="checkbox" className="!min-h-0 !w-5 h-5" checked={own} onChange={(e) => setOwn(e.target.checked)} disabled={busy} />
-              It&rsquo;s my own / my family&rsquo;s recipe
+              My own recipe
             </label>
           </div>
         )}
 
         {fieldError && <p id="import-err" role="alert" className="mt-2 font-semibold text-chilli">⚠️ {fieldError}</p>}
 
-        <button type="submit" className="btn btn-primary mt-4 w-full text-lg" disabled={busy}>
+        <button type="submit" className="btn btn-primary mt-4 w-full text-lg lg:min-h-14 lg:text-xl" disabled={busy}>
           {busy ? "Dadi is on it…" : "Make it cookable"}
         </button>
       </form>

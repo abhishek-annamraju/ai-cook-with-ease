@@ -28,17 +28,17 @@ export function CookMode({ id, initial }: { id: string; initial: Recipe | null }
   const { recipe: original, status } = useRecipe(id, initial);
   if (!hydrated || status === "loading") {
     return (
-      <main className="mx-auto max-w-xl px-4 py-10" aria-busy="true">
+      <div className="mx-auto max-w-xl px-4 py-10" aria-busy="true">
         <DadiSays mood="thinking">Getting the kitchen ready…</DadiSays>
-      </main>
+      </div>
     );
   }
   if (!original) {
     return (
-      <main className="mx-auto max-w-xl space-y-4 px-4 py-10">
+      <div className="mx-auto max-w-xl space-y-4 px-4 py-10">
         <DadiSays mood="concerned">I can&rsquo;t find this recipe in my book, beta.</DadiSays>
         <Link className="btn btn-primary" href="/">Add a recipe</Link>
-      </main>
+      </div>
     );
   }
   return <CookSession id={id} original={original} />;
@@ -315,8 +315,9 @@ function CookSession({ id, original }: { id: string; original: Recipe }) {
       </header>
 
       {/* step */}
-      <main className="flex-1 overflow-y-auto overscroll-contain px-4 py-4">
-        <div className="mx-auto max-w-2xl space-y-4">
+      <div className="relative flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+        <div className="mx-auto max-w-2xl space-y-4 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
+          <div className="space-y-4">
           {step?.flame && (
             <p className={clsx("inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold", step.flame === "high" ? "bg-chilli-soft text-chilli" : step.flame === "medium" ? "bg-haldi-soft" : "bg-sky-soft")}>
               <span aria-hidden>🔥</span> {step.flame} flame
@@ -328,7 +329,7 @@ function CookSession({ id, original }: { id: string; original: Recipe }) {
           {step?.modifiedBy && <p className="text-sm font-semibold text-estimate">Changed for your “{active?.summary ?? step.modifiedBy}” version</p>}
           {step?.eli5Text && step.eli5Text !== step.text && (
             <button className="text-sm font-semibold text-primary underline" onClick={() => setCreatorWords((v) => !v)}>
-              {creatorWords ? "Show simple words" : "Show the creator's exact words"}
+              {creatorWords ? "Simple words" : "Creator's words"}
             </button>
           )}
 
@@ -344,9 +345,35 @@ function CookSession({ id, original }: { id: string; original: Recipe }) {
             </ul>
           )}
 
+          <div className="flex flex-wrap gap-2">
+            {step?.timerSec ? (
+              <button className="btn btn-primary" onClick={startStepTimer}>
+                ⏱ {fmt(step.timerSec * 1000)} timer
+              </button>
+            ) : null}
+            {step?.whistles ? (
+              <button
+                className="btn btn-ghost"
+                onClick={() => {
+                  const n = whistles + 1;
+                  setWhistles(n);
+                  if (n >= (step.whistles ?? 0)) say("That's all the whistles. Turn off the flame and let the pressure drop on its own — don't open it yet.", "concerned");
+                }}
+                aria-label={`Count a whistle. ${whistles} of ${step.whistles} heard`}
+              >
+                🔔 Whistle {whistles}/{step.whistles}
+              </button>
+            ) : null}
+            {recipe.videoId && step?.timestampSec != null && (
+              <button className="btn btn-ghost" onClick={() => setPanel("video")}>▶ Watch</button>
+            )}
+            <button className="btn btn-ghost" onClick={() => say(stepSpeech(stepIdx))}>↻ Repeat</button>
+          </div>
+          </div>
+          <div className="space-y-4">
           {isTadkaStep && recipe.tadka && (
             <section className="card border-haldi bg-haldi-soft p-4" aria-labelledby="tadka-h">
-              <h2 id="tadka-h" className="mb-2 font-display text-lg font-bold">Tadka order — keep everything ready, it&rsquo;s fast!</h2>
+              <h2 id="tadka-h" className="mb-2 font-display text-lg font-bold">Tadka order — it&rsquo;s fast!</h2>
               <ol className="space-y-1.5">
                 {recipe.tadka.map((t, i) => {
                   const ing = t.ingredientId ? byId.get(t.ingredientId) : null;
@@ -364,50 +391,27 @@ function CookSession({ id, original }: { id: string; original: Recipe }) {
           )}
 
           {(step?.visualCueId || step?.doneness) && (
-            <section className="card flex flex-col items-center gap-2 p-4 sm:flex-row sm:items-center">
+            <section className="card flex flex-col items-center gap-2 p-4 sm:flex-row sm:items-center lg:flex-col lg:text-center">
               <VisualCue id={step.visualCueId} />
               {step.doneness && (
                 <p className="text-lg">
-                  <span className="font-bold">It&rsquo;s ready when: </span>
+                  <span className="font-bold">Ready when: </span>
                   {step.doneness}
                 </p>
               )}
             </section>
           )}
 
-          <div className="flex flex-wrap gap-2">
-            {step?.timerSec ? (
-              <button className="btn btn-primary" onClick={startStepTimer}>
-                ⏱ Start {fmt(step.timerSec * 1000)} timer
-              </button>
-            ) : null}
-            {step?.whistles ? (
-              <button
-                className="btn btn-ghost"
-                onClick={() => {
-                  const n = whistles + 1;
-                  setWhistles(n);
-                  if (n >= (step.whistles ?? 0)) say("That's all the whistles. Turn off the flame and let the pressure drop on its own — don't open it yet.", "concerned");
-                }}
-                aria-label={`Count a whistle. ${whistles} of ${step.whistles} heard`}
-              >
-                🔔 Whistle {whistles}/{step.whistles}
-              </button>
-            ) : null}
-            {recipe.videoId && step?.timestampSec != null && (
-              <button className="btn btn-ghost" onClick={() => setPanel("video")}>▶ Watch this bit</button>
-            )}
-            <button className="btn btn-ghost" onClick={() => say(stepSpeech(stepIdx))}>↻ Repeat</button>
           </div>
         </div>
-      </main>
+      </div>
 
       {/* Dadi caption + check-ins */}
       {(caption || checkIn || listener.state === "listening") && (
         <div className="border-t border-border bg-surface px-3 py-2" aria-live="polite">
-          <div className="mx-auto flex max-w-2xl items-center gap-2">
+          <div className="mx-auto flex max-w-6xl items-center gap-2">
             <Dadi size={36} mood={listener.state === "listening" && !speaking ? "listening" : caption?.mood ?? "happy"} />
-            <p className="line-clamp-2 flex-1 text-sm">{checkIn ?? caption?.text ?? "I'm listening — say “agla”, “dobara”, or “kitna jeera?”"}</p>
+            <p className="line-clamp-2 flex-1 text-sm">{checkIn ?? caption?.text ?? "Say “agla”, “dobara”, “kitna jeera?”"}</p>
             {listener.state === "listening" && <span className="text-xs font-bold text-leaf">● listening</span>}
             {listener.state === "denied" && <span className="text-xs font-bold text-chilli">mic blocked</span>}
           </div>
@@ -440,21 +444,23 @@ function CookSession({ id, original }: { id: string; original: Recipe }) {
       )}
 
       {/* help row */}
-      <div className="flex gap-2 border-t border-border bg-surface px-3 py-2">
+      <div className="shrink-0 border-t border-border bg-surface">
+      <div className="mx-auto flex w-full max-w-6xl gap-2 px-3 py-2">
         <button className="btn btn-ghost btn-sm flex-1" onClick={() => setPanel("dadi")}>💬 Ask Dadi</button>
         <button className="btn btn-ghost btn-sm flex-1" onClick={() => setPanel("ingredients")}>🧺 All items</button>
         <button className="btn btn-ghost btn-sm flex-1 !text-chilli" onClick={() => setPanel("rescue")}>🆘 Help!</button>
       </div>
 
       {/* big tap zones for messy hands */}
-      <nav className="grid grid-cols-[1fr_2fr] gap-2 bg-surface px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1" aria-label="Steps">
-        <button className="btn btn-ghost !rounded-2xl text-xl" style={{ minHeight: "min(22vh, 160px)" }} onClick={() => goTo(stepIdx - 1)} disabled={stepIdx === 0}>
+      <nav className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_2fr] gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1" aria-label="Steps">
+        <button className="btn btn-ghost !rounded-2xl text-xl" style={{ minHeight: "min(18vh, 140px)" }} onClick={() => goTo(stepIdx - 1)} disabled={stepIdx === 0}>
           ← Back
         </button>
-        <button className="btn btn-primary !rounded-2xl text-2xl" style={{ minHeight: "min(22vh, 160px)" }} onClick={() => goTo(stepIdx + 1)}>
+        <button className="btn btn-primary !rounded-2xl text-2xl" style={{ minHeight: "min(18vh, 140px)" }} onClick={() => goTo(stepIdx + 1)}>
           {stepIdx === steps.length - 1 ? "Finish ✓" : "Next →"}
         </button>
       </nav>
+      </div>
 
       <Dialog open={panel === "dadi"} onClose={() => setPanel(null)} title="Ask Dadi">
         <DadiChat recipe={recipe} stepIdx={stepIdx} messages={chat} busy={chatBusy} onSend={(q) => void sendToDadi(q)} />
@@ -496,13 +502,13 @@ function StartCard({ recipe, stepIdx, recap, modName, firstTime, onBegin, onRest
   const cur = recipe.steps[stepIdx];
   const canListen = recognitionSupported();
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-xl flex-col justify-center gap-5 px-4 py-8">
+    <div className="mx-auto flex min-h-[100dvh] max-w-xl flex-col justify-center gap-5 px-4 py-8">
       {recap ? (
         <DadiSays mood="happy" size={72}>
           <p className="font-bold">{recap === "away" ? "Welcome back, beta!" : "Let's pick up where you left off."}</p>
           {prev && <p className="mt-1 text-muted">Last done: <span className="text-foreground">step {stepIdx}. {prev.text}</span></p>}
           {cur && <p className="mt-1">Now: <span className="font-semibold">step {stepIdx + 1}. {cur.text}</span></p>}
-          {recap === "away" && <p className="mt-1 text-sm text-muted">Check the pan before you go on — things may have cooked a little more.</p>}
+          {recap === "away" && <p className="mt-1 text-sm text-muted">Check the pan first.</p>}
         </DadiSays>
       ) : (
         <DadiSays mood="proud" size={72}>
@@ -518,11 +524,11 @@ function StartCard({ recipe, stepIdx, recap, modName, firstTime, onBegin, onRest
         <section className="card space-y-3 p-4" aria-labelledby="coach-h">
           <h2 id="coach-h" className="font-display text-lg font-bold">How cook mode works</h2>
           <ul className="space-y-2">
-            <li className="flex gap-3"><span aria-hidden className="text-2xl">👇</span><span><b>Big buttons at the bottom</b> — tap with a knuckle or elbow when your hands are messy.</span></li>
-            <li className="flex gap-3"><span aria-hidden className="text-2xl">🔊</span><span>I <b>read each step aloud</b>, and show the words at the bottom too.</span></li>
-            {canListen && <li className="flex gap-3"><span aria-hidden className="text-2xl">🎙️</span><span>Turn on <b>hands-free</b> and say “agla / next”, “dobara / repeat”, “kitna jeera?”, “timer shuru”, “2 minute aur”. Your voice isn&rsquo;t recorded or saved.</span></li>}
-            <li className="flex gap-3"><span aria-hidden className="text-2xl">🆘</span><span><b>Help!</b> if something goes wrong — too salty, burning, too watery.</span></li>
-            <li className="flex gap-3"><span aria-hidden className="text-2xl">💡</span><span>The screen stays on while you cook.</span></li>
+            <li className="flex gap-3"><span aria-hidden className="text-2xl">👇</span><span><b>Big buttons</b> — tap with a knuckle</span></li>
+            <li className="flex gap-3"><span aria-hidden className="text-2xl">🔊</span><span>I <b>read each step aloud</b></span></li>
+            {canListen && <li className="flex gap-3"><span aria-hidden className="text-2xl">🎙️</span><span><b>Hands-free:</b> say “agla”, “dobara”, “kitna jeera?”</span></li>}
+            <li className="flex gap-3"><span aria-hidden className="text-2xl">🆘</span><span><b>Help!</b> if it goes wrong</span></li>
+            <li className="flex gap-3"><span aria-hidden className="text-2xl">💡</span><span>Screen stays on</span></li>
           </ul>
         </section>
       )}
@@ -534,7 +540,7 @@ function StartCard({ recipe, stepIdx, recap, modName, firstTime, onBegin, onRest
         <button className="btn btn-ghost w-full" onClick={onRestart}>Start again from step 1</button>
       )}
       <Link className="text-center font-semibold text-primary underline" href={`/r/${recipe.id}`}>Back to the recipe</Link>
-    </main>
+    </div>
   );
 }
 
@@ -548,10 +554,10 @@ function Finish({ recipe, cookedCount, rating, onRate, onCooked, onBack }: { rec
     setPhoto(await shrink(file));
   }
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-xl flex-col justify-center gap-5 px-4 py-8 text-center">
+    <div className="mx-auto flex min-h-[100dvh] max-w-xl flex-col justify-center gap-5 px-4 py-8 text-center">
       <Dadi mood="proud" size={120} className="mx-auto" label="Dadi, proud of you" />
       <h1 className="font-display text-3xl font-bold">Khana taiyaar hai!</h1>
-      <p className="text-lg">You cooked {recipe.title}. Dadi is proud of you, beta.</p>
+      <p className="text-lg">Dadi is proud of you, beta.</p>
       {savedIt ? (
         <p className="card p-4 font-bold text-leaf">🏅 Cooked it{cookedCount > 1 ? ` — ${cookedCount} times now!` : "!"} Saved in your kitchen notebook.</p>
       ) : (
@@ -591,8 +597,8 @@ function Finish({ recipe, cookedCount, rating, onRate, onCooked, onBack }: { rec
         {!savedIt && <button className="text-sm font-semibold text-primary underline" onClick={onBack}>Oops, I&rsquo;m not done — go back a step</button>}
         <Link href="/" className="text-sm font-semibold text-primary underline">Cook something else</Link>
       </div>
-      <p className="text-sm text-muted">Recipe by {recipe.creator.name}. Say thank you on their video!</p>
-    </main>
+      <p className="text-sm text-muted">Say thanks to {recipe.creator.name}!</p>
+    </div>
   );
 }
 

@@ -38,8 +38,11 @@ export function CostDashboard() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-5 px-4 py-6">
-      <h1 className="font-display text-3xl font-bold">AI cost per recipe</h1>
+    <div className="mx-auto w-full max-w-[1440px] space-y-4 px-4 py-6 lg:flex lg:h-full lg:flex-col lg:px-8 lg:py-5">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-display text-3xl font-bold">AI cost per recipe</h1>
+        {data && <button className="btn btn-ghost btn-sm" onClick={() => load()}>↻ Refresh</button>}
+      </div>
       {!data && (
         <form onSubmit={load} className="card max-w-md space-y-3 p-4">
           <label htmlFor="pk" className="block font-semibold">Admin passkey</label>
@@ -50,7 +53,7 @@ export function CostDashboard() {
       )}
       {data && (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               ["Total spend", usd(data.total)],
               ["Recipes extracted", String(data.recipes)],
@@ -63,8 +66,9 @@ export function CostDashboard() {
               </div>
             ))}
           </div>
-          <p className="text-sm text-muted">{data.failures} failed calls. Costs are estimates: token counts × list prices in lib/ai/pricing.ts.</p>
-          <section className="card overflow-x-auto p-4">
+          <p className="shrink-0 text-sm text-muted">{data.failures} failed calls · estimates from tokens × list prices</p>
+          <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[1.1fr_0.9fr_1.6fr] lg:grid-rows-[minmax(0,1fr)]">
+          <section className="card overflow-x-auto p-4 lg:min-h-0 lg:relative lg:overflow-y-auto">
             <h2 className="mb-2 font-bold">By feature</h2>
             <table className="w-full text-sm">
               <thead><tr className="text-left text-muted"><th className="py-1">Feature</th><th>Calls</th><th>Tokens in</th><th>Tokens out</th><th className="text-right">Spend</th></tr></thead>
@@ -75,7 +79,7 @@ export function CostDashboard() {
               </tbody>
             </table>
           </section>
-          <section className="card overflow-x-auto p-4">
+          <section className="card overflow-x-auto p-4 lg:min-h-0 lg:relative lg:overflow-y-auto">
             <h2 className="mb-2 font-bold">By model</h2>
             <table className="w-full text-sm">
               <thead><tr className="text-left text-muted"><th className="py-1">Model</th><th>Calls</th><th className="text-right">Spend</th></tr></thead>
@@ -86,7 +90,7 @@ export function CostDashboard() {
               </tbody>
             </table>
           </section>
-          <section className="card overflow-x-auto p-4">
+          <section className="card overflow-x-auto p-4 lg:min-h-0 lg:relative lg:overflow-y-auto">
             <h2 className="mb-2 font-bold">Latest calls</h2>
             <table className="w-full text-xs">
               <thead><tr className="text-left text-muted"><th className="py-1">When</th><th>Feature</th><th>Prompt</th><th>Recipe</th><th>ms</th><th className="text-right">$</th></tr></thead>
@@ -97,9 +101,9 @@ export function CostDashboard() {
               </tbody>
             </table>
           </section>
-          <button className="btn btn-ghost" onClick={() => load()}>Refresh</button>
+          </div>
         </>
       )}
-    </main>
+    </div>
   );
 }

@@ -28,94 +28,103 @@ export function Library() {
   }, [all, tab, q]);
   const haveMatches = useMemo(() => whatICanCook(all, have.split(/[,،\n]+|\s+and\s+|\s+aur\s+/i).map((s) => s.trim()).filter(Boolean)), [all, have]);
 
-  if (!hydrated) return <main className="mx-auto max-w-3xl px-4 py-8" aria-busy="true" />;
+  if (!hydrated) return <div className="px-4 py-8" aria-busy="true" />;
 
   const days = streak(cookDays);
   const inProgress = all.filter((x) => progress[x.recipe.id]?.stepIdx);
 
+  const empty = (
+    <DadiSays mood="playful">
+      <p className="font-bold">{tab === "saved" ? "Nothing saved yet." : "Nothing here yet."}</p>
+      <Link href="/" className="btn btn-primary btn-sm mt-2">Add a recipe</Link>
+    </DadiSays>
+  );
+
   return (
-    <main className="mx-auto max-w-3xl space-y-5 px-4 py-6">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <h1 className="font-display text-3xl font-bold">My recipes</h1>
-        {days > 0 && <p className="chip" aria-label={`Cooking streak: ${days} days`}>🔥 {days}-day cooking streak</p>}
-      </div>
-      <p className="text-sm text-muted">Saved on this phone only. No account needed.</p>
+    <div className="mx-auto grid w-full max-w-[1440px] gap-5 px-4 py-6 lg:h-full lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-8 lg:px-8 lg:py-5">
+      <aside className="space-y-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold">My recipes</h1>
+          <p className="text-sm text-muted">On this phone only{days > 0 ? ` · 🔥 ${days}-day streak` : ""}</p>
+        </div>
 
-      {inProgress.length > 0 && (
-        <section aria-labelledby="ip-h" className="card p-4">
-          <h2 id="ip-h" className="mb-2 font-bold">Still cooking</h2>
-          <ul className="space-y-1">
-            {inProgress.map((x) => (
-              <li key={x.recipe.id}>
-                <Link className="font-semibold text-primary underline" href={`/r/${x.recipe.id}/cook`}>
-                  {x.customName ?? x.recipe.title} — continue from step {(progress[x.recipe.id]?.stepIdx ?? 0) + 1}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        <div className="flex gap-2 lg:flex-col" role="tablist" aria-label="Which recipes">
+          {([["saved", "★ Saved"], ["recent", "🕘 All opened"], ["have", "🧺 What can I cook?"]] as const).map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={tab === id} className="chip lg:!justify-start aria-selected:!bg-foreground aria-selected:!text-surface" onClick={() => setTab(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
 
-      <div className="flex gap-2" role="tablist" aria-label="Which recipes">
-        {([["saved", "Saved"], ["recent", "Everything I opened"], ["have", "What can I cook?"]] as const).map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className="chip aria-selected:!bg-foreground aria-selected:!text-surface" onClick={() => setTab(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
+        {tab === "have" ? (
+          <div className="space-y-1">
+            <label htmlFor="have" className="block font-semibold">What do you have?</label>
+            <input id="have" className="w-full" value={have} onChange={(e) => setHave(e.target.value)} placeholder="paneer, pyaaz, tamatar" autoComplete="off" />
+            <p className="text-xs text-muted">Salt, oil and basic masalas assumed.</p>
+          </div>
+        ) : (
+          <div>
+            <label htmlFor="q" className="sr-only">Search my recipes</label>
+            <input id="q" type="search" className="w-full" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 dal, paneer, mummy wali…" autoComplete="off" />
+          </div>
+        )}
 
-      {tab === "have" ? (
-        <section className="space-y-3">
-          <label htmlFor="have" className="block font-semibold">What do you have in the kitchen?</label>
-          <input id="have" className="w-full" value={have} onChange={(e) => setHave(e.target.value)} placeholder="e.g. paneer, pyaaz, tamatar" autoComplete="off" />
-          <p className="text-sm text-muted">I assume salt, oil, haldi, jeera and the usual masalas are in your dabba.</p>
-          {have.trim() && !haveMatches.length && <p>Nothing in your notebook uses those yet, beta.</p>}
-          <ul className="space-y-2">
-            {haveMatches.map((m) => (
-              <li key={m.item.recipe.id}>
-                <RecipeRow x={m.item} extra={m.missing.length ? `Need: ${m.missing.slice(0, 5).join(", ")}${m.missing.length > 5 ? "…" : ""}` : "You have everything!"} badge={`${Math.round(m.coverage * 100)}%`} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : (
-        <section className="space-y-3">
-          <label htmlFor="q" className="sr-only">Search my recipes</label>
-          <input id="q" type="search" className="w-full" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: dal, paneer, mummy wali, jeera…" autoComplete="off" />
-          {list.length === 0 ? (
-            q ? (
-              <p>No recipe matches “{q}”.</p>
-            ) : (
-              <DadiSays mood="playful">
-                <p className="font-bold">{tab === "saved" ? "Your notebook is empty, beta." : "Nothing here yet."}</p>
-                <p className="text-muted">Paste a recipe video link on the home page. When you cook it, it&rsquo;s saved here.</p>
-                <Link href="/" className="btn btn-primary btn-sm mt-2">Add a recipe</Link>
-              </DadiSays>
-            )
-          ) : (
-            <ul className="space-y-2">
-              {list.map((x) => (
+        {inProgress.length > 0 && (
+          <section aria-labelledby="ip-h" className="card p-3">
+            <h2 id="ip-h" className="mb-1 text-sm font-bold">Still cooking</h2>
+            <ul className="space-y-1 text-sm">
+              {inProgress.map((x) => (
                 <li key={x.recipe.id}>
-                  <RecipeRow
-                    x={x}
-                    actions={
-                      <>
-                        <button className="btn btn-ghost btn-sm" onClick={() => save(x.recipe.id, !x.saved)} aria-pressed={x.saved}>
-                          {x.saved ? "★ Saved" : "☆ Save"}
-                        </button>
-                        <button className="btn btn-ghost btn-sm" onClick={() => confirm(`Remove “${x.customName ?? x.recipe.title}” from this phone?`) && remove(x.recipe.id)} aria-label={`Remove ${x.customName ?? x.recipe.title}`}>
-                          🗑
-                        </button>
-                      </>
-                    }
-                  />
+                  <Link className="font-semibold text-primary underline" href={`/r/${x.recipe.id}/cook`}>
+                    {x.customName ?? x.recipe.title} · step {(progress[x.recipe.id]?.stepIdx ?? 0) + 1}
+                  </Link>
                 </li>
               ))}
             </ul>
-          )}
-        </section>
-      )}
-    </main>
+          </section>
+        )}
+      </aside>
+
+      <section aria-label="Recipes" className="lg:min-h-0 lg:relative lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+        {tab === "have" ? (
+          !have.trim() ? (
+            <p className="text-muted">Type what&rsquo;s in your kitchen.</p>
+          ) : !haveMatches.length ? (
+            <p>No matches yet.</p>
+          ) : (
+            <ul className="grid gap-3 xl:grid-cols-2">
+              {haveMatches.map((m) => (
+                <li key={m.item.recipe.id}>
+                  <RecipeRow x={m.item} extra={m.missing.length ? `Need: ${m.missing.slice(0, 4).join(", ")}${m.missing.length > 4 ? "…" : ""}` : "You have it all!"} badge={`${Math.round(m.coverage * 100)}%`} />
+                </li>
+              ))}
+            </ul>
+          )
+        ) : list.length === 0 ? (
+          q ? <p>No match for “{q}”.</p> : empty
+        ) : (
+          <ul className="grid gap-3 xl:grid-cols-2">
+            {list.map((x) => (
+              <li key={x.recipe.id}>
+                <RecipeRow
+                  x={x}
+                  actions={
+                    <>
+                      <button className="btn btn-ghost btn-sm" onClick={() => save(x.recipe.id, !x.saved)} aria-pressed={x.saved} aria-label={x.saved ? "Unsave" : "Save"}>
+                        {x.saved ? "★" : "☆"}
+                      </button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => confirm(`Remove “${x.customName ?? x.recipe.title}” from this phone?`) && remove(x.recipe.id)} aria-label={`Remove ${x.customName ?? x.recipe.title}`}>
+                        🗑
+                      </button>
+                    </>
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -133,7 +142,7 @@ function RecipeRow({ x, extra, badge, actions }: { x: SavedRecipe; extra?: strin
       <div className="min-w-0 flex-1">
         <Link href={`/r/${r.id}`} className="block truncate font-bold hover:underline">{x.customName ?? r.title}</Link>
         <p className="truncate text-sm text-muted">
-          {x.customName ? `${r.title} · ` : ""}by {r.creator.name}
+          {x.customName ? `${r.title} · ` : ""}{r.creator.name}
           {x.rating ? ` · ${"★".repeat(x.rating)}` : ""}
           {x.cookedCount ? ` · cooked ${x.cookedCount}×` : ""}
         </p>

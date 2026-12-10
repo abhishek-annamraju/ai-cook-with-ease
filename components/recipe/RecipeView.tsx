@@ -140,12 +140,17 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
   const isSaved = Boolean(saved?.saved);
 
   return (
-    <article className="mx-auto max-w-3xl space-y-5 px-4 pb-32 pt-4" aria-labelledby="recipe-title">
+    <article
+      className="mx-auto w-full max-w-[1440px] space-y-5 px-4 pb-32 pt-4 lg:grid lg:h-full lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_minmax(0,1.3fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:space-y-0 lg:px-8 lg:py-5"
+      aria-labelledby="recipe-title"
+    >
+      {/* Column 1 (wide screens): video, title, notes, servings, my way, actions */}
+      <div className="space-y-4 lg:min-h-0 lg:relative lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
       {/* ---------- header ---------- */}
       <header className="space-y-3">
         {recipe.videoId && <VideoEmbed ref={video} videoId={recipe.videoId} title={recipe.title} thumbnailUrl={recipe.thumbnailUrl} />}
         <div>
-          <h1 id="recipe-title" className="font-display text-3xl font-extrabold leading-tight">{name}</h1>
+          <h1 id="recipe-title" className="font-display text-2xl font-extrabold leading-tight lg:text-3xl">{name}</h1>
           {(recipe.titleHi || saved?.customName) && (
             <p className="text-lg text-muted" lang={recipe.titleHi ? "hi" : undefined}>{saved?.customName ? recipe.title : recipe.titleHi}</p>
           )}
@@ -160,7 +165,7 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
               <>
                 {" · "}
                 <a className="underline" href={recipe.sourceUrl} target="_blank" rel="noopener">
-                  {recipe.platform === "youtube" ? "Watch on YouTube" : recipe.platform === "instagram" ? "See on Instagram" : "Original recipe"} ↗
+                  {recipe.platform === "youtube" ? "YouTube" : recipe.platform === "instagram" ? "Instagram" : "Original"} ↗
                 </a>
               </>
             )}
@@ -176,24 +181,22 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
           {recipe.allergens.length > 0 && <span className="chip !border-chilli">⚠️ contains {recipe.allergens.join(", ")}</span>}
         </div>
         {(recipe.dietTags.length > 0 || recipe.allergens.length > 0) && (
-          <p className="text-xs text-muted">Diet and allergen labels are worked out from the ingredient list — not medical advice. Check if you have an allergy.</p>
+          <p className="text-xs text-muted">Labels are automatic — not medical advice.</p>
         )}
       </header>
 
       {/* ---------- honesty ---------- */}
       {(showHonestBanner || recipe.gaps.length > 0 || recipe.extraction.warnings.length > 0) && (
-        <section aria-labelledby="honest-title" className={clsx("rounded-2xl border p-4", showHonestBanner ? "border-chilli bg-chilli-soft" : "border-border bg-surface-2")}>
+        <section aria-labelledby="honest-title" className={clsx("rounded-2xl border p-3", showHonestBanner ? "border-chilli bg-chilli-soft" : "border-border bg-surface-2")}>
           <div className="flex items-start gap-3">
-            <Dadi mood={showHonestBanner ? "concerned" : "thinking"} size={48} />
+            <Dadi mood={showHonestBanner ? "concerned" : "thinking"} size={40} />
             <div className="min-w-0">
-              <h2 id="honest-title" className="font-bold">{showHonestBanner ? "Here's what I could get — some of it is unclear" : "A few honest notes"}</h2>
-              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[0.95rem]">
-                {[...recipe.extraction.warnings, ...recipe.gaps].slice(0, 6).map((w, i) => <li key={i}>{w}</li>)}
-              </ul>
-              {estimates > 0 && <p className="mt-1 text-sm text-muted">{estimates} amount{estimates > 1 ? "s are" : " is"} my estimate — shown with a dotted line.</p>}
+              <h2 id="honest-title" className="font-bold">{showHonestBanner ? "Some of this is unclear" : "Honest notes"}</h2>
+              <NotesList notes={[...recipe.extraction.warnings, ...recipe.gaps]} />
+              {estimates > 0 && <p className="mt-1 text-sm text-muted">{estimates} amount{estimates > 1 ? "s are" : " is"} my guess (dotted).</p>}
               {recipe.platform === "youtube" && (showHonestBanner || estimates > 2) && (
                 <button className="btn btn-ghost btn-sm mt-2" onClick={retryHarder} disabled={Boolean(retrying)}>
-                  {retrying ? "Working…" : "🔍 Look again, more carefully"}
+                  {retrying ? "Working…" : "🔍 Look again"}
                 </button>
               )}
               {retrying && <p className="mt-1 text-sm" aria-live="polite">{retrying}</p>}
@@ -204,20 +207,20 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
 
       {/* ---------- prep ahead (prominent) ---------- */}
       {recipe.prepAhead.length > 0 && (
-        <section className="rounded-2xl border-2 border-haldi bg-haldi-soft p-4" aria-labelledby="prep-title">
+        <section className="rounded-2xl border-2 border-haldi bg-haldi-soft p-3" aria-labelledby="prep-title">
           <h2 id="prep-title" className="font-bold">⏰ Start ahead!</h2>
           <ul className="mt-1 list-disc pl-5">{recipe.prepAhead.map((p, i) => <li key={i}>{p}</li>)}</ul>
         </section>
       )}
 
       {/* ---------- quick facts ---------- */}
-      <section className="card grid gap-3 p-4 sm:grid-cols-2" aria-label="Time and servings">
+      <section className="card grid grid-cols-2 gap-3 p-3" aria-label="Time and servings">
         <div>
-          <h2 className="text-sm font-semibold text-muted">Time to table</h2>
+          <h2 className="text-sm font-semibold text-muted">Time</h2>
           <TimeToTable t={recipe.timeToTable} />
         </div>
         <div>
-          <h2 id="serv-label" className="text-sm font-semibold text-muted">{original.servings ? "Servings" : "Make more or less"}</h2>
+          <h2 id="serv-label" className="text-sm font-semibold text-muted">{original.servings ? "Servings" : "Amount"}</h2>
           <div className="mt-1 flex items-center gap-2" role="group" aria-labelledby="serv-label">
             {original.servings ? (
               <>
@@ -234,35 +237,53 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
           </div>
         </div>
         {recipe.equipment.length > 0 && (
-          <p className="text-sm sm:col-span-2"><span className="font-semibold">You&rsquo;ll need:</span> {recipe.equipment.join(", ")}</p>
+          <p className="col-span-2 text-sm"><span aria-hidden>🍳 </span><span className="sr-only">Equipment: </span>{recipe.equipment.join(", ")}</p>
         )}
       </section>
 
       {/* ---------- modifiers ---------- */}
       <section aria-labelledby="mod-title" className="space-y-2">
-        <h2 id="mod-title" className="font-display text-xl font-bold">Make it my way</h2>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar">
+        <h2 id="mod-title" className="font-display text-lg font-bold">Make it my way</h2>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
           {MOD_ORDER.map((m) => (
             <button key={m} className="chip whitespace-nowrap" aria-pressed={active?.mod === m} disabled={Boolean(modBusy)} onClick={() => applyMod(m)}>
               {modBusy === m ? "…" : MODIFIERS[m].label}
             </button>
           ))}
         </div>
-        {modBusy && <p className="text-sm" aria-live="polite">Dadi is adjusting the recipe…</p>}
+        {modBusy && <p className="text-sm" aria-live="polite">Adjusting…</p>}
         {modError && <p role="alert" className="text-sm font-semibold text-chilli">{modError}</p>}
         {active && (
           <div className="rounded-2xl border border-leaf bg-leaf-soft p-3" aria-live="polite">
             <p><b>{MODIFIERS[active.mod as ModifierId]?.label}:</b> {active.summary}</p>
             {active.notes.map((n, i) => <p key={i} className="text-sm">• {n}</p>)}
-            <button className="btn btn-ghost btn-sm mt-2" onClick={backToOriginal}>↩ Back to original</button>
+            <button className="btn btn-ghost btn-sm mt-2" onClick={backToOriginal}>↩ Original</button>
           </div>
         )}
       </section>
 
-      {/* ---------- ingredients ---------- */}
-      <section aria-labelledby="ing-title" className="card p-4">
+      <Link href={`/r/${id}/cook`} className="btn btn-primary hidden w-full text-lg lg:flex">
+        {progress?.stepIdx ? `Continue (step ${progress.stepIdx + 1})` : "Start cooking"} →
+      </Link>
+      {/* ---------- secondary actions ---------- */}
+      <section className="flex flex-wrap gap-2" aria-label="More actions">
+        <button className="btn btn-ghost btn-sm" onClick={() => (isSaved ? lib.save(id, false) : setRenameOpen(true))}>{isSaved ? "★ Saved" : "☆ Save"}</button>
+        <ShareMenu recipe={recipe} factor={factor} />
+        <Link className="btn btn-ghost btn-sm" href={`/helper/${id}`}>🧑‍🍳 For my cook</Link>
+        <button className="btn btn-ghost btn-sm" onClick={() => setFeedbackOpen(true)}>🚩 Report</button>
+        <button className="btn btn-ghost btn-sm" onClick={() => window.print()}>🖨 Print</button>
+      </section>
+      <p className="text-xs text-muted">
+        {recipe.extraction.model || "AI"} · ${recipe.extraction.costUsd.toFixed(4)}
+        {recipe.corrections ? ` · fixed by cooks ${recipe.corrections}×` : ""}
+      </p>
+
+      </div>
+
+      {/* ---------- ingredients (column 2) ---------- */}
+      <section aria-labelledby="ing-title" className="card p-4 lg:flex lg:min-h-0 lg:flex-col">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="ing-title" className="font-display text-xl font-bold">Ingredients <span className="text-base font-normal text-muted">— tick as you gather</span></h2>
+          <h2 id="ing-title" className="font-display text-xl font-bold">Ingredients <span className="text-base font-normal text-muted">{checked.size}/{recipe.ingredients.length}</span></h2>
           <div role="group" aria-label="Units" className="flex gap-1">
             {(["indian", "metric", "us"] as MeasureSystem[]).map((m) => (
               <button key={m} className="chip !min-h-[36px] !px-2.5 text-sm" aria-pressed={prefs.measure === m} onClick={() => prefs.set({ measure: m })}>
@@ -272,7 +293,7 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
           </div>
         </div>
         <SourceLegend />
-        <ul className="mt-2 divide-y divide-border">
+        <ul className="mt-2 divide-y divide-border lg:min-h-0 lg:flex-1 lg:relative lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           {recipe.ingredients.map((ing, i) => {
             const prevSection = i > 0 ? recipe.ingredients[i - 1].section : undefined;
             const sec = ing.section && ing.section !== prevSection ? sectionsById.get(ing.section) : null;
@@ -302,11 +323,13 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
         </ul>
       </section>
 
+      {/* ---------- column 3: tadka + steps ---------- */}
+      <div className="space-y-4 lg:min-h-0 lg:relative lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
       {/* ---------- tadka ---------- */}
       {recipe.tadka && recipe.tadka.length > 1 && (
         <section aria-labelledby="tadka-title" className="card p-4">
           <h2 id="tadka-title" className="font-display text-xl font-bold">🔥 Tadka order</h2>
-          <p className="text-sm text-muted">Keep these next to the stove, in this order. Hot oil waits for no one!</p>
+          <p className="text-sm text-muted">Keep these ready, in order.</p>
           <ol className="mt-2 grid gap-2 sm:grid-cols-2">
             {recipe.tadka.map((t, i) => (
               <li key={i} className="rounded-xl border border-border bg-surface-2 px-3 py-2">
@@ -335,7 +358,7 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
             return (
               <li key={s.idx}>
                 {sec && <h3 className="mb-1 mt-4 font-bold uppercase tracking-wide text-muted">{sec.title}</h3>}
-                <div className="card flex gap-3 p-4">
+                <div className="card flex gap-3 p-3">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-foreground font-bold text-surface">{i + 1}</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[1.05rem] leading-snug">{annotateTemperatures((prefs.simpleSteps && s.eli5Text) || s.text)}</p>
@@ -355,10 +378,10 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
                     </p>
                     {s.timestampSec != null && recipe.videoId && (
                       <button className="mt-1 text-sm font-semibold text-sky underline" onClick={() => video.current?.playAt(s.timestampSec)}>
-                        ▶ Watch this at {formatTimestamp(s.timestampSec)}
+                        ▶ {formatTimestamp(s.timestampSec)}
                       </button>
                     )}
-                    {s.confidence < 0.6 && <p className="mt-1 text-sm text-estimate">≈ I&rsquo;m not fully sure about this step — check the video.</p>}
+                    {s.confidence < 0.6 && <p className="mt-1 text-sm text-estimate">≈ Unsure — check the video</p>}
                   </div>
                 </div>
               </li>
@@ -366,24 +389,12 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
           })}
         </ol>
       </section>
+      </div>
 
-      {/* ---------- secondary actions ---------- */}
-      <section className="flex flex-wrap gap-2" aria-label="More actions">
-        <button className="btn btn-ghost btn-sm" onClick={() => (isSaved ? lib.save(id, false) : setRenameOpen(true))}>{isSaved ? "★ Saved" : "☆ Save"}</button>
-        <ShareMenu recipe={recipe} factor={factor} />
-        <Link className="btn btn-ghost btn-sm" href={`/helper/${id}`}>🧑‍🍳 Cook for my cook</Link>
-        <button className="btn btn-ghost btn-sm" onClick={() => setFeedbackOpen(true)}>🚩 Something&rsquo;s wrong</button>
-        <button className="btn btn-ghost btn-sm" onClick={() => window.print()}>🖨 Print / PDF</button>
-      </section>
-      <p className="text-xs text-muted">
-        Made with {recipe.extraction.model || "AI"} · cost ${recipe.extraction.costUsd.toFixed(4)} · {recipe.extraction.pipeline.join(" → ")}
-        {recipe.corrections ? ` · corrected by cooks ${recipe.corrections}×` : ""}
-      </p>
-
-      {/* ---------- primary action ---------- */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 p-3 backdrop-blur print:hidden">
+      {/* ---------- primary action (phones/tablets; wide screens use the button in column 1) ---------- */}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 p-3 backdrop-blur print:hidden lg:hidden">
         <div className="mx-auto flex max-w-3xl items-center gap-3">
-          <p className="hidden flex-1 text-sm text-muted sm:block">{checked.size}/{recipe.ingredients.length} ingredients ready</p>
+          <p className="hidden flex-1 text-sm text-muted sm:block">{checked.size}/{recipe.ingredients.length} ready</p>
           <Link href={`/r/${id}/cook`} className="btn btn-primary flex-1 text-lg sm:flex-none sm:px-10">
             {progress?.stepIdx ? `Continue cooking (step ${progress.stepIdx + 1})` : "Start cooking"} →
           </Link>
@@ -413,17 +424,32 @@ function TimeToTable({ t }: { t: Recipe["timeToTable"] }) {
   );
 }
 
+/** Shows up to 3 notes; the rest behind "more". */
+function NotesList({ notes }: { notes: string[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? notes : notes.slice(0, 3);
+  return (
+    <>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
+        {shown.map((w, i) => <li key={i}>{w}</li>)}
+      </ul>
+      {notes.length > 3 && (
+        <button className="mt-1 text-sm font-semibold underline" onClick={() => setAll(!all)} aria-expanded={all}>
+          {all ? "Less" : `+${notes.length - 3} more`}
+        </button>
+      )}
+    </>
+  );
+}
+
 function SourceLegend() {
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer text-muted underline">What do the lines under amounts mean?</summary>
-      <ul className="mt-2 space-y-1">
-        <li><span className="q-creator font-bold">✓ 1 cup</span> — the creator said it or showed it</li>
-        <li><span className="q-estimate font-bold">≈ 1–2 tbsp</span> — a &lsquo;by eye&rsquo; measure or Dadi&rsquo;s estimate</li>
-        <li><span className="q-unknown font-bold">? amount?</span> — not stated anywhere</li>
-        <li>Tap any amount to see where it came from.</li>
-      </ul>
-    </details>
+    <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm" aria-label="Amount labels">
+      <span><span className="q-creator font-bold">✓</span> said</span>
+      <span><span className="q-estimate font-bold">≈</span> guessed</span>
+      <span><span className="q-unknown font-bold">?</span> not said</span>
+      <span className="text-muted">· tap an amount for proof</span>
+    </p>
   );
 }
 

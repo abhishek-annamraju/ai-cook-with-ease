@@ -6,6 +6,7 @@ import { useLibrary, streak } from "@/lib/client/library";
 import { usePrefs } from "@/lib/client/prefs";
 import { mealFor, pickForMeal, upcomingFestival, weatherNudge } from "@/lib/nudges";
 import { DadiSays } from "@/components/ui/Dadi";
+import { openTutorial } from "@/components/ui/Tutorial";
 
 const GREET: Record<string, { en: string; hinglish: string }> = {
   breakfast: { en: "Good morning! What's for nashta?", hinglish: "Good morning beta! Nashte mein kya banayein?" },
@@ -23,8 +24,32 @@ export function HomeGreeting() {
   return (
     <DadiSays mood="happy" size={64}>
       <p className="font-display text-lg font-bold leading-tight">{language === "en" ? g.en : g.hinglish}</p>
-      <p className="text-muted">Paste a recipe video and I&rsquo;ll turn it into steps you can actually cook from — and cook along with you.</p>
+      <p className="text-muted">Paste a recipe video. I&rsquo;ll cook it with you.</p>
     </DadiSays>
+  );
+}
+
+const HOW = [
+  ["🔗", "Paste a link"],
+  ["✓", "Check the honest card"],
+  ["🎙️", "Cook hands-free"],
+  ["🆘", "Stuck? Ask Dadi"],
+] as const;
+
+export function HowItWorks() {
+  return (
+    <section aria-labelledby="how-h" className="card p-4">
+      <h2 id="how-h" className="mb-3 font-display text-lg font-bold">How it works</h2>
+      <ol className="space-y-2">
+        {HOW.map(([icon, text], i) => (
+          <li key={text} className="flex items-center gap-3">
+            <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-lg">{icon}</span>
+            <span><span className="sr-only">{i + 1}. </span>{text}</span>
+          </li>
+        ))}
+      </ol>
+      <button type="button" className="btn btn-ghost btn-sm mt-3 w-full" onClick={openTutorial}>▶ Take the tour</button>
+    </section>
   );
 }
 
@@ -69,20 +94,19 @@ export function HomeNudges() {
   return (
     <div className="space-y-3">
       {s > 0 && (
-        <p className="card px-4 py-3 font-semibold">🔥 {s}-day cooking streak! {s >= 3 ? "Dadi is very proud." : "Keep it going."}</p>
+        <p className="card px-4 py-3 font-semibold">🔥 {s}-day streak!</p>
       )}
       {fest && (
         <div className="card px-4 py-3">
           <p className="font-semibold">
-            🪔 {fest.name} {fest.inDays === 0 ? "is today!" : `${fest.approx ? "is around" : "is in"} ${fest.inDays} day${fest.inDays === 1 ? "" : "s"}`}
-            {fest.vrat ? " — vrat-friendly recipes help." : ""}
+            🪔 {fest.name} {fest.inDays === 0 ? "today!" : `in ${fest.approx ? "~" : ""}${fest.inDays} day${fest.inDays === 1 ? "" : "s"}`}
           </p>
-          <p className="text-sm text-muted">Traditional: {fest.dishes.join(", ")}. {fest.approx ? "Dates vary by region — check your panchang." : ""}</p>
+          <p className="text-sm text-muted">Try: {fest.dishes.join(", ")}</p>
         </div>
       )}
       {picks.length > 0 && (
         <div className="card px-4 py-3">
-          <p className="font-semibold">From your recipes, good for {meal}:</p>
+          <p className="font-semibold">Good for {meal}</p>
           <ul className="mt-1 flex flex-wrap gap-2">
             {picks.map((p) => (
               <li key={p.id}><Link className="chip" href={`/r/${p.id}`}>{p.title}</Link></li>
@@ -92,17 +116,17 @@ export function HomeNudges() {
       )}
       <div className="card px-4 py-3">
         {weather ? (
-          <p><span className="font-semibold">☁️ {weather.line}</span> <span className="text-muted">Ideas: {weather.ideas.join(", ")}.</span></p>
+          <p><span className="font-semibold">☁️ {weather.line}</span> <span className="text-muted">Try: {weather.ideas.join(", ")}</span></p>
         ) : (
           <button className="btn btn-ghost btn-sm" onClick={askWeather} disabled={wxState === "loading"}>
-            {wxState === "loading" ? "Checking the sky…" : wxState === "denied" ? "Couldn't check the weather" : "☁️ What suits today's weather?"}
+            {wxState === "loading" ? "Checking…" : wxState === "denied" ? "Weather unavailable" : "☁️ Ideas for today's weather"}
           </button>
         )}
       </div>
       {all.length > 0 && (
         <div>
-          <h2 className="mb-2 font-display text-lg font-bold">Recently opened</h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <h2 className="mb-2 font-display text-lg font-bold">Recent</h2>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
             {all.slice(0, 4).map((x) => (
               <li key={x.recipe.id}>
                 <Link href={`/r/${x.recipe.id}`} className="card flex items-center gap-3 p-2 hover:bg-surface-2">
@@ -114,7 +138,7 @@ export function HomeNudges() {
                   )}
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{x.customName ?? x.recipe.title}</span>
-                    <span className="block truncate text-sm text-muted">by {x.recipe.creator.name}</span>
+                    <span className="block truncate text-sm text-muted">{x.recipe.creator.name}</span>
                   </span>
                 </Link>
               </li>

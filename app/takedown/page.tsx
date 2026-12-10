@@ -5,14 +5,16 @@ export const metadata: Metadata = { title: "Creator takedown — Grandma's Kitch
 
 export default function TakedownPage() {
   return (
-    <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
-      <h1 className="font-display text-3xl font-bold">For creators: remove your recipe</h1>
-      <p>
-        Grandma&rsquo;s Kitchen turns a cooking video into step-by-step notes so people can cook along. We never copy or re-host your video — we play it from
-        YouTube, always show your name, and link back to you.
-      </p>
-      <p>If you&rsquo;d rather your recipe wasn&rsquo;t here, tell us the link. We hide it <b>immediately</b> and stop anyone from importing it again.</p>
+    <div className="mx-auto grid w-full max-w-[1100px] gap-6 px-4 py-6 lg:h-full lg:grid-cols-2 lg:content-center lg:px-8">
+      <div className="space-y-3">
+        <h1 className="font-display text-3xl font-bold">Creators: remove your recipe</h1>
+        <ul className="space-y-2 text-lg">
+          <li>🎬 We never copy your video. It plays from YouTube.</li>
+          <li>🙏 Your name and link are always shown.</li>
+          <li>⚡ Ask, and we hide it at once.</li>
+        </ul>
+      </div>
       <TakedownForm />
-    </main>
+    </div>
   );
 }

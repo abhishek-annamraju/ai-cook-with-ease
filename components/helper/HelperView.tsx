@@ -17,13 +17,13 @@ type Lang = "hi" | "en";
 export function HelperView({ id, initial }: { id: string; initial: Recipe | null }) {
   const hydrated = useHydrated();
   const { recipe, status } = useRecipe(id, initial);
-  if (!hydrated || status === "loading") return <main className="mx-auto max-w-2xl px-4 py-10" aria-busy="true"><DadiSays mood="thinking">Ek minute…</DadiSays></main>;
+  if (!hydrated || status === "loading") return <div className="mx-auto max-w-2xl px-4 py-10" aria-busy="true"><DadiSays mood="thinking">Ek minute…</DadiSays></div>;
   if (!recipe) {
     return (
-      <main className="mx-auto max-w-2xl space-y-4 px-4 py-10">
+      <div className="mx-auto max-w-2xl space-y-4 px-4 py-10">
         <DadiSays mood="concerned">This recipe isn&rsquo;t here. Ask for a fresh link. / यह रेसिपी नहीं मिली।</DadiSays>
         <Link href="/" className="btn btn-primary">Home</Link>
-      </main>
+      </div>
     );
   }
   return <Helper recipe={loadActive(id)?.recipe ?? recipe} />;
@@ -98,7 +98,7 @@ function Helper({ recipe }: { recipe: Recipe }) {
     : { need: "You need", steps: "Steps", step: "Step", listen: "Listen", stop: "Stop", by: "Recipe by", share: "Send", watch: "Watch video", whistle: "whistles", minutes: "min" };
 
   return (
-    <main className="mx-auto max-w-2xl space-y-5 px-4 py-5" lang={lang === "hi" ? "hi" : "en"}>
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 py-5 lg:h-full lg:px-8" lang={lang === "hi" ? "hi" : "en"}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex gap-1" role="group" aria-label="Language / भाषा">
           <button className="chip" aria-pressed={lang === "hi"} onClick={() => choose("hi")}>हिंदी</button>
@@ -107,7 +107,7 @@ function Helper({ recipe }: { recipe: Recipe }) {
         <button className="btn btn-ghost btn-sm" onClick={share}>📤 {copied ? "Link copied" : L.share}</button>
       </div>
 
-      <header>
+      <header className="lg:col-span-2">
         <h1 className="font-display text-3xl font-bold leading-tight">{lang === "hi" && recipe.titleHi ? recipe.titleHi : recipe.title}</h1>
         <p className="text-muted">
           {L.by}: {recipe.creator.name}
@@ -120,6 +120,8 @@ function Helper({ recipe }: { recipe: Recipe }) {
         </p>
       </header>
 
+      {(busy || error || (lang === "hi" && missingHi)) && (
+      <div className="space-y-2">
       {lang === "hi" && missingHi && !busy && !error && (
         <div className="card flex flex-wrap items-center gap-3 border-haldi bg-haldi-soft p-3">
           <p className="flex-1">Steps are in English. / तरीका अभी अंग्रेज़ी में है।</p>
@@ -128,8 +130,11 @@ function Helper({ recipe }: { recipe: Recipe }) {
       )}
       {busy && <p aria-live="polite">हिंदी में लिख रहे हैं… / Writing it in Hindi…</p>}
       {error && <p role="alert" className="font-semibold text-chilli">{error}</p>}
+      </div>
+      )}
 
-      <section aria-labelledby="need-h">
+      <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-8">
+      <section aria-labelledby="need-h" className="lg:min-h-0 lg:relative lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
         <h2 id="need-h" className="mb-2 font-display text-2xl font-bold">{L.need}</h2>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {ingredients.map((g) => (
@@ -143,7 +148,7 @@ function Helper({ recipe }: { recipe: Recipe }) {
         </ul>
       </section>
 
-      <section aria-labelledby="steps-h">
+      <section aria-labelledby="steps-h" className="lg:min-h-0 lg:relative lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
         <h2 id="steps-h" className="mb-2 font-display text-2xl font-bold">{L.steps}</h2>
         <ol className="space-y-3">
           {recipe.steps.map((s) => {
@@ -179,7 +184,7 @@ function Helper({ recipe }: { recipe: Recipe }) {
           })}
         </ol>
       </section>
-      <p className="text-center text-sm text-muted">Grandma&rsquo;s Kitchen · {recipe.creator.name}</p>
-    </main>
+      </div>
+    </div>
   );
 }

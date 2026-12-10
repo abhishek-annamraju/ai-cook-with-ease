@@ -42,7 +42,7 @@ export function Settings() {
   const wipe = useLibrary((s) => s.wipe);
   const count = useLibrary((s) => Object.keys(s.items).length);
   const [wiped, setWiped] = useState(false);
-  if (!hydrated) return <main className="mx-auto max-w-2xl px-4 py-8" aria-busy="true" />;
+  if (!hydrated) return <div className="mx-auto max-w-2xl px-4 py-8" aria-busy="true" />;
 
   function exportData() {
     const data = { exportedAt: new Date().toISOString(), prefs: localStorage.getItem("gk-prefs"), library: localStorage.getItem("gk-library") };
@@ -63,47 +63,47 @@ export function Settings() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl space-y-5 px-4 py-6">
+    <div className="mx-auto w-full max-w-[1440px] space-y-4 px-4 py-6 lg:flex lg:h-full lg:flex-col lg:px-8 lg:py-5">
       <h1 className="font-display text-3xl font-bold">Settings</h1>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 lg:min-h-0 lg:flex-1 lg:content-start">
+        <section className="card divide-y divide-border px-4 py-1" aria-labelledby="dadi-h">
+          <h2 id="dadi-h" className="py-3 font-display text-xl font-bold">👵 Dadi</h2>
+          <Choice legend="Your age" value={p.ageBand} options={[["young", "Under 35"], ["middle", "35–55"], ["older", "55+"]] as const} onChange={(ageBand) => p.set({ ageBand })} />
+          <Choice legend="Language" value={p.language} options={[["hinglish", "Hinglish"], ["en", "English"], ["hi", "हिंदी"]] as const} onChange={(language) => p.set({ language })} />
+          <Toggle k="talkLess" label="Talk less" />
+        </section>
 
-      <section className="card divide-y divide-border px-4 py-1" aria-labelledby="dadi-h">
-        <h2 id="dadi-h" className="py-3 font-display text-xl font-bold">How Dadi talks</h2>
-        <Choice legend="Your age (changes Dadi's tone)" value={p.ageBand} options={[["young", "Under 35"], ["middle", "35–55"], ["older", "Over 55"]] as const} onChange={(ageBand) => p.set({ ageBand })} />
-        <Choice legend="Language" value={p.language} options={[["hinglish", "Hinglish"], ["en", "English"], ["hi", "हिंदी"]] as const} onChange={(language) => p.set({ language })} />
-        <Toggle k="talkLess" label="Talk less" hint="Short answers, no stories." />
-      </section>
+        <section className="card divide-y divide-border px-4 py-1" aria-labelledby="cook-h">
+          <h2 id="cook-h" className="py-3 font-display text-xl font-bold">🍳 Cooking</h2>
+          <Toggle k="voiceOn" label="Read steps aloud" hint={speechSupported() ? undefined : "Not in this browser"} disabled={!speechSupported()} />
+          <Toggle k="handsFree" label="Voice commands" hint={recognitionSupported() ? "Audio is never stored" : "Not in this browser"} disabled={!recognitionSupported()} />
+          <Toggle k="simpleSteps" label="Simple words" />
+          <Choice legend="Measure in" value={p.measure} options={[["indian", "Katori"], ["metric", "Grams"], ["us", "Cups"]] as const} onChange={(measure) => p.set({ measure })} />
+        </section>
 
-      <section className="card divide-y divide-border px-4 py-1" aria-labelledby="cook-h">
-        <h2 id="cook-h" className="py-3 font-display text-xl font-bold">Cooking</h2>
-        <Toggle k="voiceOn" label="Read steps aloud" hint={speechSupported() ? "Uses your phone's own voice." : "Your browser can't speak."} disabled={!speechSupported()} />
-        <Toggle k="handsFree" label="Hands-free voice commands" hint={recognitionSupported() ? "Say “agla”, “dobara”, “kitna jeera?”. Your browser's speech service hears you; we never record or store audio." : "Not available in this browser (try Chrome or Safari)."} disabled={!recognitionSupported()} />
-        <Toggle k="simpleSteps" label="Simple words for steps" hint="You can always see the creator's exact words." />
-        <Choice legend="Measurements" value={p.measure} options={[["indian", "Katori & chammach"], ["metric", "Grams & ml"], ["us", "Cups & spoons"]] as const} onChange={(measure) => p.set({ measure })} />
-        <label className="block py-3">
-          <span className="mb-1 block font-semibold">Your region (for festival ideas)</span>
-          <select value={p.region} onChange={(e) => p.set({ region: e.target.value })} className="w-full">
-            {REGIONS.map((r) => <option key={r}>{r}</option>)}
-          </select>
-        </label>
-      </section>
+        <section className="card divide-y divide-border px-4 py-1" aria-labelledby="see-h">
+          <h2 id="see-h" className="py-3 font-display text-xl font-bold">👀 Comfort</h2>
+          <Toggle k="elder" label="Large text" />
+          <Toggle k="reducedMotion" label="Less movement" />
+          <label className="block py-3">
+            <span className="mb-1 block font-semibold">Region (festivals)</span>
+            <select value={p.region} onChange={(e) => p.set({ region: e.target.value })} className="w-full">
+              {REGIONS.map((r) => <option key={r}>{r}</option>)}
+            </select>
+          </label>
+        </section>
 
-      <section className="card divide-y divide-border px-4 py-1" aria-labelledby="see-h">
-        <h2 id="see-h" className="py-3 font-display text-xl font-bold">Seeing & moving</h2>
-        <Toggle k="elder" label="Large text" hint="Bigger letters and buttons everywhere." />
-        <Toggle k="reducedMotion" label="Less movement" hint="Stops the little animations. (We also follow your phone's setting.)" />
-      </section>
-
-      <section className="card space-y-3 p-4" aria-labelledby="data-h">
-        <h2 id="data-h" className="font-display text-xl font-bold">Your data</h2>
-        <p>Your recipes, notes, ratings and photos are saved <b>only on this phone</b> ({count} recipe{count === 1 ? "" : "s"}). We don&rsquo;t have accounts yet, so nothing personal is on our servers.</p>
-        <p className="text-sm text-muted">Recipes you import are shared with other cooks who paste the same link (that&rsquo;s what makes them instant). They contain the creator&rsquo;s recipe, never anything about you.</p>
-        <div className="flex flex-wrap gap-2">
-          <button className="btn btn-ghost" onClick={exportData}>⬇ Download my data</button>
-          <button className="btn btn-ghost !text-chilli" onClick={deleteAll}>🗑 Delete everything on this phone</button>
-        </div>
-        {wiped && <p role="status" className="font-semibold text-leaf">Done. Everything is deleted from this phone.</p>}
-        <p className="text-sm"><Link className="underline" href="/privacy">Privacy</Link> · <Link className="underline" href="/terms">Terms</Link></p>
-      </section>
-    </main>
+        <section className="card space-y-3 p-4" aria-labelledby="data-h">
+          <h2 id="data-h" className="font-display text-xl font-bold">🔒 Your data</h2>
+          <p>Saved <b>only on this phone</b> · {count} recipe{count === 1 ? "" : "s"}</p>
+          <div className="flex flex-col gap-2">
+            <button className="btn btn-ghost" onClick={exportData}>⬇ Download</button>
+            <button className="btn btn-ghost !text-chilli" onClick={deleteAll}>🗑 Delete all</button>
+          </div>
+          {wiped && <p role="status" className="font-semibold text-leaf">Deleted.</p>}
+          <p className="text-sm"><Link className="underline" href="/privacy">Privacy</Link> · <Link className="underline" href="/terms">Terms</Link></p>
+        </section>
+      </div>
+    </div>
   );
 }

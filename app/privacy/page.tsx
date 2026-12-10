@@ -3,26 +3,27 @@ import Link from "next/link";
 
 export const metadata: Metadata = { title: "Privacy — Grandma's Kitchen" };
 
+const CARDS: Array<[string, string, React.ReactNode]> = [
+  ["📱", "On your phone only", <>Saved recipes, notes, photos, progress and settings. No accounts. <Link className="underline" href="/settings">Download or delete</Link> any time.</>],
+  ["🔗", "Sent to us", "Links, text and photos you import. Recipes are shared by link; nothing about you. Phone numbers and emails are removed. Your IP is used briefly for limits, never stored."],
+  ["💬", "Questions to Dadi", "Answered by an AI, then forgotten. We only count words for cost."],
+  ["🎙️", "Your voice", "Heard by your browser's speech service. We never get or keep audio."],
+  ["🤖", "Who processes", "AI providers (Anthropic, OpenAI; Gemini, OpenRouter optional). Videos play from YouTube when you tap."],
+  ["⚕️", "Not medical advice", "Diet and allergy labels are automatic and can be wrong."],
+];
+
 export default function PrivacyPage() {
   return (
-    <main className="prose-gk mx-auto max-w-2xl space-y-4 px-4 py-6">
-      <h1 className="font-display text-3xl font-bold">Privacy, in plain words</h1>
-      <p className="text-sm text-muted">Version 0.1 · This is a prototype, not a finished product.</p>
-      <h2 className="font-display text-xl font-bold">What stays on your phone</h2>
-      <p>Your saved recipes, notes, ratings, cooking progress, dish photos and settings are stored only in this browser. We have no accounts yet, so we can&rsquo;t see them. You can download or delete them any time in <Link className="underline" href="/settings">Settings</Link>.</p>
-      <h2 className="font-display text-xl font-bold">What goes to our server</h2>
-      <ul className="list-disc space-y-1 pl-6">
-        <li><b>Links and text you import.</b> The recipe we make from a public video is shared with anyone who imports the same link — it holds the creator&rsquo;s recipe, never anything about you. Pasted text and photos are processed and cached the same way; we strip phone numbers and emails first.</li>
-        <li><b>Questions you ask Dadi.</b> Sent to an AI provider to get an answer, then forgotten. We don&rsquo;t keep chat history. We log only the number of words used (to track cost).</li>
-        <li><b>Corrections and feedback</b> you choose to send.</li>
-        <li><b>Your IP address</b>, briefly, in memory, to stop abuse (rate limits). Not stored.</li>
+    <div className="mx-auto w-full max-w-[1200px] space-y-5 px-4 py-6 lg:flex lg:h-full lg:flex-col lg:justify-center lg:px-8">
+      <h1 className="font-display text-3xl font-bold">Privacy <span className="text-base font-normal text-muted">· v0.1 prototype</span></h1>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {CARDS.map(([icon, title, body]) => (
+          <li key={title} className="card p-4">
+            <p className="font-bold"><span aria-hidden>{icon} </span>{title}</p>
+            <p className="mt-1 text-muted">{body}</p>
+          </li>
+        ))}
       </ul>
-      <h2 className="font-display text-xl font-bold">Your voice</h2>
-      <p>Hands-free mode uses your browser&rsquo;s built-in speech recognition. Your browser (for example Chrome or Safari) may send audio to its maker to turn it into words. We never receive, record or store audio. Reading aloud uses your phone&rsquo;s own voice.</p>
-      <h2 className="font-display text-xl font-bold">Who processes data</h2>
-      <p>AI providers (Anthropic, OpenAI, and optionally Google Gemini or OpenRouter) process the recipe text or video link to write the recipe. Videos are played from YouTube (privacy-enhanced mode) only when you tap play. We never download or re-host videos.</p>
-      <h2 className="font-display text-xl font-bold">Not medical advice</h2>
-      <p>Diet labels (veg, Jain, vrat, allergens) are worked out from the ingredient list and can be wrong. Always check if you have an allergy or medical diet.</p>
-    </main>
+    </div>
   );
 }
