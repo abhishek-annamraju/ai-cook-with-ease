@@ -145,3 +145,14 @@ describe("no onion-garlic, however it is said", () => {
     expect(parseCommand("no, I didn't add the onions yet").type).not.toBe("modifier");
   });
 });
+
+describe("undo", () => {
+  it("reverses the actions that have a clear opposite", async () => {
+    const { invertCommand } = await import("./voice");
+    expect(invertCommand({ type: "next" })).toEqual({ type: "back" });
+    expect(invertCommand({ type: "check", query: "jeera", more: ["haldi"] })).toEqual({ type: "uncheck", query: "jeera", more: ["haldi"] });
+    expect(invertCommand({ type: "modifier", id: "ghar_ka" })).toEqual({ type: "modifierOff" });
+    expect(invertCommand({ type: "setting", key: "talkLess", value: true })).toEqual({ type: "setting", key: "talkLess", value: false });
+    expect(invertCommand({ type: "servings", n: 4 })).toBeNull();
+  });
+});

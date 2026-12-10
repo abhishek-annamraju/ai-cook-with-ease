@@ -22,7 +22,7 @@ export const MODEL_CHOICES: ModelChoice[] = [
 const CHEAPEST = ["anthropic:claude-haiku-5-5", "openai:gpt-5.4-nano"];
 const ALL = MODEL_CHOICES.map((c) => c.id);
 
-export type AITaskId = "voiceIntent" | "chat" | "gate" | "parsing" | "enrich" | "names" | "steps" | "versions" | "rescue";
+export type AITaskId = "voiceIntent" | "voiceFix" | "chat" | "gate" | "parsing" | "enrich" | "names" | "steps" | "versions" | "rescue";
 
 export interface AITask {
   id: AITaskId;
@@ -37,6 +37,7 @@ export interface AITask {
 
 export const AI_TASKS: AITask[] = [
   { id: "voiceIntent", group: "Understanding the cook", label: "Voice understanding", what: "Spoken phrases the on-device rules can't place (\"lighter on the stomach\")", defaultChoice: "anthropic:claude-haiku-5-5", tier: "cheap", options: CHEAPEST },
+  { id: "voiceFix", group: "Understanding the cook", label: "Voice corrections", what: "When the cook says nex got it wrong (\"no, I meant…\"): works out the right action. Rare, so a stronger model", defaultChoice: "anthropic:claude-sonnet-5-5", tier: "main", options: ALL },
   { id: "chat", group: "Understanding the cook", label: "Ask nex (typed or spoken)", what: "Answers questions about the recipe, including swaps and alternative ingredients", defaultChoice: "anthropic:claude-haiku-5-5", tier: "cheap", options: CHEAPEST },
   { id: "gate", group: "Recipe parsing", label: "Is it a cooking video?", what: "A quick check before parsing; refuses non-recipes", defaultChoice: "auto", tier: "cheap", options: ALL },
   { id: "parsing", group: "Recipe parsing", label: "Recipe parsing", what: "Turns captions and description into ingredients and steps", defaultChoice: "auto", tier: "main", options: ALL },

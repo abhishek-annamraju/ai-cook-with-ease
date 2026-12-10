@@ -57,3 +57,20 @@ describe("voice orchestrator: long phrases", () => {
     expect(routePhrase("and then my cousin said we should go to the next wedding in Pune together with everyone", { now: 1 })).toMatchObject({ via: "ai", reason: "long phrase, confirm" });
   });
 });
+
+describe("voice orchestrator: corrections", () => {
+  const now = 5_000_000;
+  it("routes 'no no, I meant…' right after an action to the fixer", () => {
+    for (const t of ["no no", "not that", "no, I meant simple words", "galat hai", "that's wrong", "nahi nahi, jeera tick karo", "I said ingredients", "undo that", "no that's not what I wanted", "galat"]) {
+      expect(routePhrase(t, { lastActionAt: now - 5000, now }).via, t).toBe("fix");
+    }
+  });
+  it("doesn't treat requests that start with 'no' as corrections", () => {
+    expect(routePhrase("no onion garlic", { lastActionAt: now - 5000, now })).toMatchObject({ via: "device" });
+    expect(routePhrase("pyaaz nahi hai", { lastActionAt: now - 5000, now })).toMatchObject({ via: "device" });
+  });
+  it("only counts soon after an action", () => {
+    expect(routePhrase("no no", { lastActionAt: now - 60_000, now }).via).not.toBe("fix");
+    expect(routePhrase("not that", { now }).via).not.toBe("fix");
+  });
+});

@@ -247,13 +247,20 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
     },
     [goTo, stepIdx, stepMood, say, stepSpeech, stepIngredients, ingredients, factor, prefs, timers, startStepTimer, sendToNex, steps.length, original.servings, setProgress, id],
   );
-  // The orchestrator: known phrases on the device, Claude Haiku (with the step for context) only when needed.
+  // Later commands of a voice fix (undo, then the right action) must see the step the first one moved to.
+  const runRef = useRef(runCommand);
+  useEffect(() => {
+    runRef.current = runCommand;
+  }, [runCommand]);
+  // The orchestrator: known phrases on the device, Claude Haiku (with the step for context) only when needed,
+  // a stronger model when the cook says nex got it wrong ("no no, I meant…").
   const onPhrase = useCallback(
     async (heard: string, alternatives: string[]) => {
-      const c = await hear(heard, alternatives, { stage: "cook", recipeId: recipe.id, step: step?.text ?? null, items: stepIngredients.map((g) => g.name) }, setThinking, () => setCaption({ text: DEMO_MISS, mood: "thinking" }));
-      runCommand(c);
+      const r = await hear(heard, alternatives, { stage: "cook", recipeId: recipe.id, step: step?.text ?? null, items: stepIngredients.map((g) => g.name) }, setThinking, () => setCaption({ text: DEMO_MISS, mood: "thinking" }));
+      r.commands.forEach((c, i) => (i === 0 ? runCommand(c) : setTimeout(() => runRef.current(c), 150 * i)));
+      if (r.say) setTimeout(() => say(r.say!, "oops"), 150 * r.commands.length + 50);
     },
-    [runCommand, recipe.id, step, stepIngredients],
+    [runCommand, recipe.id, step, stepIngredients, say],
   );
   // Cooking has long quiet waits (simmering, soaking), so listening pauses after 10 quiet minutes, not 3.
   const listener = useListener({ enabled: started && prefs.handsFree && !done, paused: speaking || panel === "nex", lang: prefs.language, onPhrase, pick: pickCommand, idleMs: 10 * 60_000 });

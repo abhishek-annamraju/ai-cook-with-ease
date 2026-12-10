@@ -1,15 +1,18 @@
-import { parseCommand, type VoiceCommand } from "./voice";
+import { isCorrection, parseCommand, type VoiceCommand } from "./voice";
 
 /**
  * The voice orchestrator: for every phrase the mic hears, decide on the spot who handles it.
  *  - "device": the free on-device matcher is sure (next, chalo, got the jeera, serves 6…). No network, no cost.
  *  - "ai":     it isn't, and the phrase looks like it was meant for nex → ask Claude Haiku (~$0.0001).
+ *  - "fix":    right after an action, the cook says it was wrong ("no no, I meant…") → a stronger model works out
+ *              what they wanted and whether to undo (Voice corrections in the admin).
  *  - "skip":   it isn't meant for nex at all (nex's own voice echoing back, "hmm", a repeat, chatter, over budget).
  * Pure and synchronous, so it is unit-tested and costs nothing to run on every phrase.
  */
 export type Route =
   | { via: "device"; command: VoiceCommand; reason: string }
   | { via: "ai"; reason: string }
+  | { via: "fix"; reason: string }
   | { via: "skip"; reason: string };
 
 export interface RouteContext {
@@ -19,6 +22,8 @@ export interface RouteContext {
   lastSpoken?: { text: string; at: number } | null;
   /** Phrases recently sent to the AI, to avoid paying twice for the same words. */
   recentAi?: { text: string; at: number }[];
+  /** When nex last acted on something the cook said (corrections only count soon after). */
+  lastActionAt?: number | null;
   /** Max AI calls per rolling minute. */
   budgetPerMinute?: number;
   now?: number;
@@ -55,6 +60,13 @@ export function routePhrase(heard: string, ctx: RouteContext = {}): Route {
   // nex's own voice coming back through the mic (speaker in a quiet kitchen).
   if (ctx.lastSpoken && now - ctx.lastSpoken.at < 15_000 && w.length >= 3 && echoOf(text, ctx.lastSpoken.text) >= 0.7) {
     return { via: "skip", reason: "echo of nex" };
+  }
+
+  // "No no, not that" right after nex did something: the cook is correcting it.
+  if (ctx.lastActionAt && now - ctx.lastActionAt < 30_000 && isCorrection(text)) {
+    const recent = (ctx.recentAi ?? []).filter((r) => now - r.at < 60_000);
+    if (recent.length >= (ctx.budgetPerMinute ?? 8)) return { via: "skip", reason: "AI budget for this minute used" };
+    return { via: "fix", reason: "correction" };
   }
 
   // Very long = people talking to each other, not to nex (a stray "next" or "again" inside must not fire).

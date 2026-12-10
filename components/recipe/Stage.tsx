@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { usePrefs } from "@/lib/client/prefs";
 import { recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
 import { pickCommand, type VoiceCommand } from "@/lib/voice";
-import { DEMO_MISS, hear } from "@/lib/client/intent";
+import { DEMO_MISS, handOver, hear, takeHandOver, type HearResult } from "@/lib/client/intent";
 import { askNex } from "@/components/cook/NexChat";
 import type { Recipe } from "@/lib/types";
 import { NexSays } from "@/components/ui/Nex";
@@ -143,11 +143,23 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     setSpeaking(true);
     speak(t, usePrefs.getState().language, { onEnd: () => setSpeaking(false) });
   };
-  const go = (to?: { href: string; stage: RecipeStage }) => {
-    if (!to) return;
+  const go = (to?: { href: string; stage: RecipeStage }): boolean => {
+    if (!to) return false;
     stopSpeaking();
     onGo?.(to.stage);
     router.push(to.href);
+    return true;
+  };
+  /** Runs what the orchestrator decided. If one command moves to another stage, the rest (and nex's reply) go with it. */
+  const apply = (r: HearResult) => {
+    for (let i = 0; i < r.commands.length; i++) {
+      if (run(r.commands[i])) {
+        const rest = r.commands.slice(i + 1);
+        if (rest.length || r.say) handOver({ commands: rest, say: r.say });
+        return;
+      }
+    }
+    if (r.say) say(r.say);
   };
   const listener = useListener({
     enabled: prefs.handsFree,
@@ -156,26 +168,29 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     pick: pickCommand,
     idleMs: 3 * 60_000,
     onPhrase: async (heard, alternatives) => {
-      // The orchestrator decides: on-device match (free), Claude Haiku for what it can't place, or ignore.
-      const c = await hear(heard, alternatives, { stage: voice.stage, recipeId: voice.recipe?.id, items: voice.items }, setThinking, () => setLastSaid(DEMO_MISS));
-      if (c.type === "none") return;
-      run(c);
+      // The orchestrator decides: on-device match (free), Claude Haiku for what it can't place, a stronger model to
+      // fix a mistake ("no no, I meant…"), or ignore.
+      apply(await hear(heard, alternatives, { stage: voice.stage, recipeId: voice.recipe?.id, items: voice.items }, setThinking, () => setLastSaid(DEMO_MISS)));
     },
   });
-  const run = (c: VoiceCommand) => {
-      if (voice.onCommand?.(c, say)) return;
+  /** Returns true when it moved to another stage. */
+  const run = (c: VoiceCommand): boolean => {
+      if (voice.onCommand?.(c, say)) return false;
       if (c.type === "ask") {
-        if (!voice.recipe) return say("Ask me that in cook mode.");
+        if (!voice.recipe) {
+          say("Ask me that in cook mode.");
+          return false;
+        }
         setThinking(true);
         void askNex(voice.recipe, 0, [{ role: "user", content: c.question }], "voice").then(({ reply }) => {
           setThinking(false);
           say(reply);
         });
-        return;
+        return false;
       }
-      if (c.type === "next" || c.type === "check" || c.type === "checkAll") go(voice.next); // "done" with nothing to tick → move on
-      else if (c.type === "back") go(voice.back);
-      else if (c.type === "repeat") say(voice.text);
+      if (c.type === "next" || c.type === "check" || c.type === "checkAll") return go(voice.next); // "done" with nothing to tick → move on
+      if (c.type === "back") return go(voice.back);
+      if (c.type === "repeat") say(voice.text);
       else if (c.type === "stopListening") prefs.set({ handsFree: false });
       else if (c.type === "units") {
         prefs.set({ measure: c.system });
@@ -185,11 +200,15 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
         if (c.key === "voiceOn" && !c.value) stopSpeaking();
         else say(c.key === "talkLess" ? (c.value ? "Okay, I'll keep it short." : "Okay, I'll explain more.") : c.key === "simpleSteps" ? (c.value ? "Simple words it is." : "Showing the creator's exact words.") : "I'll read things aloud.");
       } else if (c.type !== "none") say("I can't do that here. Try next, back, or repeat.");
+      return false;
   };
   // Hands-free: read the stage as the cook arrives.
   useEffect(() => {
-    if (!usePrefs.getState().handsFree) return;
-    const t = setTimeout(() => say(voice.text), 400);
+    const t = setTimeout(() => {
+      const handed = takeHandOver(); // the rest of a voice fix that moved us here
+      if (handed) apply(handed);
+      else if (usePrefs.getState().handsFree) say(voice.text);
+    }, 400);
     return () => {
       clearTimeout(t);
       stopSpeaking();

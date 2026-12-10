@@ -1,4 +1,7 @@
-import { VOICE_INTENT_SCHEMA, VOICE_INTENT_SYSTEM, VOICE_INTENT_VERSION, type VoiceIntentOutput } from "@/lib/ai/prompts/voice_intent";
+import {
+  VOICE_FIX_SCHEMA, VOICE_FIX_SYSTEM, VOICE_FIX_VERSION, VOICE_INTENT_SCHEMA, VOICE_INTENT_SYSTEM, VOICE_INTENT_VERSION,
+  type VoiceFixOutput, type VoiceIntentOutput,
+} from "@/lib/ai/prompts/voice_intent";
 import { withTask } from "@/lib/ai/provider";
 import { CostTracker } from "@/lib/ai/cost";
 import { allow } from "@/lib/server/rate-limit";
@@ -19,7 +22,8 @@ export async function POST(request: Request) {
   if (!body) return Response.json({ action: "none" }, { status: 400 });
   const text = redactPII(clip(body.text, 200)).trim();
   const recipeId = clip(body.recipeId, 80) || null;
-  if (!text || text.split(/\s+/).length < 2) return Response.json({ action: "none" });
+  const fix = body.fix && typeof body.fix === "object" ? (body.fix as Record<string, unknown>) : null;
+  if (!text || (!fix && text.split(/\s+/).length < 2)) return Response.json({ action: "none" });
   if (isDemoId(recipeId)) return Response.json({ action: "none", demo: true }); // demo mode makes no AI calls
   if (!allow(request, "intent", 30)) return Response.json({ action: "none", limited: true }, { status: 429 });
 
@@ -32,6 +36,38 @@ export async function POST(request: Request) {
     .filter(Boolean)
     .join("\n");
   const tracker = new CostTracker("intent", recipeId ?? undefined, "voice");
+
+  // A correction: "no no, I meant…" right after the app acted. Stronger model (Voice corrections in the admin).
+  if (fix) {
+    const fixCtx = [
+      ctx.replace(/^Heard.*$/m, ""),
+      `First they said (best guess first): ${[clip(fix.said, 200), ...list(fix.alternatives, 3)].map((t) => `"${redactPII(t)}"`).join(" | ")}`,
+      `The app then did: ${clip(fix.did, 300)}`,
+      `Now they say: "${text}"`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    try {
+      const out = await withTask("voiceFix", (p, model) =>
+        p.generateStructured<VoiceFixOutput>({
+          label: VOICE_FIX_VERSION,
+          system: VOICE_FIX_SYSTEM,
+          tier: "main",
+          model,
+          fast: true,
+          maxTokens: 600,
+          schema: VOICE_FIX_SCHEMA as unknown as Record<string, unknown>,
+          schemaName: "voice_fix",
+          parts: [{ type: "text", text: fixCtx }],
+          tracker,
+        }),
+      );
+      return Response.json(out.confidence >= 0.45 ? out : { ...out, action: "none" });
+    } catch {
+      return Response.json({ action: "none", undo: false, reply: "" });
+    }
+  }
+
   try {
     // Default: Claude Haiku (smallest, cheapest Claude), thinking off for speed; OpenAI nano if no Claude key. Admin can switch.
     const out = await withTask("voiceIntent", (p, model) =>

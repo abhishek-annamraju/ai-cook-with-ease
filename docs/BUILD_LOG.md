@@ -18,6 +18,7 @@ Commit after every meaningful change; history is never squashed. Times are commi
 | latest | — | **Smarter voice.** "Let's go ahead" moves on; phrases the free on-device matcher can't place go to a cheap AI intent call (DECISIONS 18b). Multi-item ticks ("cumin and turmeric"), and "Voice understanding" is its own cost line in the admin. | Tested with real phrases against the live model. |
 | latest | — | **Voice orchestrator + cost fix.** Per phrase: device / Claude Haiku / skip (echo, filler, chatter, budget). Admin $0 on Neon traced to fire-and-forget inserts on serverless; fixed with `after()`, and the admin now shows where costs are stored. | A long background sentence containing "next" would have moved the step; caught by a test. |
 | latest | — | **Admin → AI models.** Every AI job listed with its default and a model picker, saved in Neon; understanding the cook (voice + typed) is limited to Claude Haiku or GPT-5.4 nano. | Tested by switching Help! to GPT-5.4 mini and seeing the next call logged on it. |
+| latest | — | **Voice corrections.** "No no, I wanted to tick the jeera" right after a wrong "next" goes back and ticks jeera: a stronger model (Sonnet by default) gets the first words, what was done and the correction. | First browser run failed: the fixer saw the Prep screen's items, not the Ingredients list where the mistake happened. Now it gets the screen the action came from. |
 
 ## AI moments
 

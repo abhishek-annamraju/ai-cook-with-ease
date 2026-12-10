@@ -1,10 +1,13 @@
 "use client";
-import { fromIntent, type VoiceCommand } from "@/lib/voice";
+import { fromIntent, invertCommand, type VoiceCommand } from "@/lib/voice";
 import { routePhrase } from "@/lib/voiceRoute";
 import { lastSpoken } from "@/lib/client/speech";
 import { isDemoId } from "@/lib/demo";
 
 const recentAi: { text: string; at: number }[] = [];
+
+/** The last thing nex did because of something the cook said: kept so "no no, I meant…" can fix it. */
+let lastAction: { said: string; alternatives: string[]; command: VoiceCommand; at: number; ctx: HearContext } | null = null;
 
 export interface HearContext {
   stage: string;
@@ -13,54 +16,114 @@ export interface HearContext {
   items?: string[];
 }
 
-/**
- * Every phrase the mic hears goes through the orchestrator (lib/voiceRoute.ts), which decides on the spot:
- * free on-device match, Claude Haiku for what it can't place, or ignore (echo, filler, chatter, over budget).
- * `onThinking` fires only when the AI is actually asked, so the UI can say "working out what you meant…".
- */
+/** What to do with a phrase: run these commands in order (an undo first, when fixing a mistake), then maybe say `say`. */
+export interface HearResult {
+  commands: VoiceCommand[];
+  say?: string;
+}
+
 /** Shown when the demo recipe hears something only the AI could place (the demo makes no AI calls). */
 export const DEMO_MISS = "In the demo, nex only knows set phrases (no AI). Try “no onion-garlic”, “serves 4” or “next”.";
+const SORRY_AGAIN = "Sorry about that! Undone. Could you say it again?";
+const SORRY_UNCLEAR = "Sorry, I didn't catch what you wanted. Could you say it another way?";
 
+/** Remembers the action and where it happened (an undo of "next" lands back there, so the fix needs that screen). */
+const remember = (said: string, alternatives: string[], command: VoiceCommand, ctx: HearContext) => {
+  lastAction = command.type === "none" ? lastAction : { said, alternatives, command, at: Date.now(), ctx };
+};
+
+/**
+ * Every phrase the mic hears goes through the orchestrator (lib/voiceRoute.ts), which decides on the spot:
+ * free on-device match, Claude Haiku for what it can't place, a stronger model when the cook says nex got it
+ * wrong, or ignore (echo, filler, chatter, over budget). `onThinking` fires only while an AI is asked.
+ */
 export async function hear(
   text: string,
   alternatives: string[],
   ctx: HearContext,
   onThinking?: (on: boolean) => void,
   onDemoMiss?: () => void,
-): Promise<VoiceCommand> {
+): Promise<HearResult> {
   const now = Date.now();
   while (recentAi.length && now - recentAi[0].at > 60_000) recentAi.shift();
-  const route = routePhrase(text, { items: ctx.items, lastSpoken: lastSpoken(), recentAi, now });
-  if (route.via === "device") return route.command;
-  if (route.via === "skip") return { type: "none" };
+  const route = routePhrase(text, { items: ctx.items, lastSpoken: lastSpoken(), recentAi, now, lastActionAt: lastAction?.at ?? null });
+
+  if (route.via === "device") {
+    remember(text, alternatives, route.command, ctx);
+    return { commands: [route.command] };
+  }
+  if (route.via === "skip") return { commands: [] };
+
+  if (route.via === "fix" && lastAction) {
+    const wrong = lastAction;
+    lastAction = null; // a second "no" shouldn't undo twice
+    const undo = invertCommand(wrong.command);
+    // Demo (no AI): undo what we can and ask again.
+    if (isDemoId(ctx.recipeId)) return undo ? { commands: [undo], say: SORRY_AGAIN } : { commands: [], say: SORRY_UNCLEAR };
+    recentAi.push({ text, at: now });
+    onThinking?.(true);
+    try {
+      const fix = await askFix(text, wrong);
+      if (!fix) return undo ? { commands: [undo], say: SORRY_AGAIN } : { commands: [], say: SORRY_UNCLEAR };
+      const commands = [...(fix.undo && undo ? [undo] : []), ...(fix.command.type === "none" ? [] : [fix.command])];
+      remember(wrong.said, wrong.alternatives, fix.command, wrong.ctx);
+      return { commands, say: fix.reply || (commands.length ? undefined : SORRY_UNCLEAR) };
+    } finally {
+      onThinking?.(false);
+    }
+  }
+
   if (isDemoId(ctx.recipeId)) {
     onDemoMiss?.();
-    return { type: "none" };
+    return { commands: [] };
   }
   recentAi.push({ text, at: now });
   onThinking?.(true);
   try {
-    return await understand(text, alternatives, ctx);
+    const c = await understand(text, alternatives, ctx);
+    remember(text, alternatives, c, ctx);
+    return { commands: c.type === "none" ? [] : [c] };
   } finally {
     onThinking?.(false);
   }
 }
 
-/** Asks the server what the cook meant (voice_intent, Claude Haiku). Short timeout; any failure means "do nothing". */
-export async function understand(text: string, alternatives: string[], ctx: HearContext): Promise<VoiceCommand> {
+async function post(body: unknown, ms: number): Promise<Record<string, unknown> | null> {
   const ac = new AbortController();
-  const t = setTimeout(() => ac.abort(), 6000);
+  const t = setTimeout(() => ac.abort(), ms);
   try {
-    const r = await fetch("/api/intent", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text, alternatives: alternatives.filter((a) => a !== text), ...ctx }),
-      signal: ac.signal,
-    });
-    return fromIntent(await r.json());
+    const r = await fetch("/api/intent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: ac.signal });
+    return r.ok ? await r.json() : null;
   } catch {
-    return { type: "none" };
+    return null;
   } finally {
     clearTimeout(t);
   }
+}
+
+/** Asks the server what the cook meant (voice_intent, Claude Haiku). Short timeout; any failure means "do nothing". */
+export async function understand(text: string, alternatives: string[], ctx: HearContext): Promise<VoiceCommand> {
+  const j = await post({ text, alternatives: alternatives.filter((a) => a !== text), ...ctx }, 6000);
+  return j ? fromIntent(j) : { type: "none" };
+}
+
+/** A correction: sends the first words, what the app did and the correction to the stronger model (voice_fix). */
+async function askFix(text: string, wrong: NonNullable<typeof lastAction>) {
+  const j = await post(
+    { text, ...wrong.ctx, fix: { said: wrong.said, alternatives: wrong.alternatives.filter((a) => a !== wrong.said), did: JSON.stringify(wrong.command) } },
+    9000,
+  );
+  if (!j) return null;
+  return { command: fromIntent(j), undo: j.undo === true, reply: typeof j.reply === "string" ? j.reply.slice(0, 200) : "" };
+}
+
+/** When an undo moves to another stage page, the rest of the fix runs once that page's voice is ready. */
+let pending: { result: HearResult; at: number } | null = null;
+export function handOver(result: HearResult) {
+  pending = { result, at: Date.now() };
+}
+export function takeHandOver(): HearResult | null {
+  const p = pending;
+  pending = null;
+  return p && Date.now() - p.at < 10_000 ? p.result : null;
 }

@@ -211,3 +211,38 @@ export function matchIngredient<T extends { name: string; nameEn: string; canoni
     null
   );
 }
+
+/**
+ * Is the cook telling nex it got the last action wrong? Only checked right after an action (see voiceRoute).
+ * Strong signals always count; a bare leading "no"/"nahi" counts only when the rest isn't a command itself
+ * ("no onion" is a version request, not a correction).
+ */
+const STRONG_FIX = /^(?:(?:no+|nope|nahi+n?|na|arre|arey|oops|wait|sorry)[\s,!.]+)*(?:no+|nahi+n?)?[\s,!.]*(?:no+ no+|nahi+n? nahi+n?|not that|not this|that'?s wrong|that'?s not (?:what|it|right)|wrong|galat|i said|i meant|i did ?n'?t (?:say|mean|want|ask)|mera matlab|maine (?:.+ )?(?:bola|kaha)|undo(?: that)?|why did you|that was wrong|you got it wrong)\b/;
+export function isCorrection(raw: string): boolean {
+  const s = raw.toLowerCase().replace(/\s+/g, " ").trim();
+  if (STRONG_FIX.test(s)) return true;
+  const m = s.match(/^(?:no+|nope|nahi+n?)[\s,!.]+(.+)$/);
+  return Boolean(m && m[1].split(" ").length >= 2 && parseCommand(s).type === "none");
+}
+
+/** The action that reverses `c`, where there is a clear one (used when the cook says nex got it wrong). */
+export function invertCommand(c: VoiceCommand): VoiceCommand | null {
+  switch (c.type) {
+    case "next":
+      return { type: "back" };
+    case "back":
+      return { type: "next" };
+    case "check":
+      return { ...c, type: "uncheck" };
+    case "uncheck":
+      return { ...c, type: "check" };
+    case "modifier":
+      return { type: "modifierOff" };
+    case "setting":
+      return { ...c, value: !c.value };
+    case "timerStart":
+      return { type: "timerPause" };
+    default:
+      return null;
+  }
+}
