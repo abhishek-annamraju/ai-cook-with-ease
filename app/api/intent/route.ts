@@ -1,5 +1,6 @@
 import { VOICE_INTENT_SCHEMA, VOICE_INTENT_SYSTEM, VOICE_INTENT_VERSION, type VoiceIntentOutput } from "@/lib/ai/prompts/voice_intent";
-import { withFallback } from "@/lib/ai/provider";
+import { withClaudeFirst } from "@/lib/ai/provider";
+import { MODELS } from "@/lib/ai/config";
 import { CostTracker } from "@/lib/ai/cost";
 import { allow } from "@/lib/server/rate-limit";
 import { isDemoId } from "@/lib/demo";
@@ -11,7 +12,7 @@ const clip = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) :
 const list = (v: unknown, max: number) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, max).map((x: string) => x.slice(0, 60)) : []);
 
 /**
- * What did the cook mean? Called only when the on-device parser didn't recognise a phrase. Cheap model,
+ * What did the cook mean? Called only when the on-device orchestrator (lib/voiceRoute.ts) decides it needs the AI. Claude Haiku,
  * tiny prompt (~300 tokens), logged as "voice understanding" in the admin cost mix. Never stores the words.
  */
 export async function POST(request: Request) {
@@ -33,11 +34,14 @@ export async function POST(request: Request) {
     .join("\n");
   const tracker = new CostTracker("intent", recipeId ?? undefined, "voice");
   try {
-    const out = await withFallback((p) =>
+    // Claude Haiku (smallest, cheapest Claude) with thinking off for speed; OpenAI's cheap model if no Claude key.
+    const out = await withClaudeFirst((p) =>
       p.generateStructured<VoiceIntentOutput>({
         label: VOICE_INTENT_VERSION,
         system: VOICE_INTENT_SYSTEM,
         tier: "cheap",
+        model: MODELS.voiceIntent(),
+        fast: true,
         maxTokens: 400,
         schema: VOICE_INTENT_SCHEMA as unknown as Record<string, unknown>,
         schemaName: "voice_intent",

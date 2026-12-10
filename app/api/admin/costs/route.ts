@@ -1,4 +1,4 @@
-import { getRecipe, listCosts } from "@/lib/server/store";
+import { getRecipe, listCosts, storageStatus } from "@/lib/server/store";
 import { costMix } from "@/lib/costMix";
 import { allow } from "@/lib/server/rate-limit";
 import { isAdmin } from "@/lib/server/admin";
@@ -43,6 +43,7 @@ export async function GET(request: Request) {
     avgPerRecipe: parsingPerRecipe.length ? parsingPerRecipe.reduce((a, b) => a + b, 0) / parsingPerRecipe.length : 0,
     p90PerRecipe: sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.9))] : 0,
     failures: rows.filter((r) => !r.ok).length,
+    ...storageStatus(),
     byScope,
     byModel,
     recent: rows.slice(0, 50),

@@ -41,13 +41,18 @@ export interface CostRow {
   channel?: "voice" | "text" | null; // how the user asked (Q&A cost split)
 }
 
+let lastDbError: string | null = null;
+/** Where cost rows live, for the admin page: "database" (kept) or "memory" (lost on restart / per server instance). */
+export const storageStatus = () => ({ storage: hasDatabase() ? ("database" as const) : ("memory" as const), dbError: lastDbError });
+
 async function db<T>(fn: () => Promise<T>, fallback: () => T | Promise<T>): Promise<T> {
   if (!hasDatabase()) return fallback();
   try {
     await ensureTables();
     return await fn();
-  } catch {
-    console.error("store: database error, using memory");
+  } catch (e) {
+    lastDbError = e instanceof Error ? e.message.slice(0, 160) : "unknown error";
+    console.error(`store: database error (${lastDbError}); using memory`);
     return fallback();
   }
 }

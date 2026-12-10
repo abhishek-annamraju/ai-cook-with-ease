@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { usePrefs } from "@/lib/client/prefs";
 import { recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
-import { parseCommand, pickCommand, worthUnderstanding, type VoiceCommand } from "@/lib/voice";
-import { understand } from "@/lib/client/intent";
+import { pickCommand, type VoiceCommand } from "@/lib/voice";
+import { hear } from "@/lib/client/intent";
 import { askNex } from "@/components/cook/NexChat";
 import type { Recipe } from "@/lib/types";
 import { NexSays } from "@/components/ui/Nex";
@@ -156,17 +156,9 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     pick: pickCommand,
     idleMs: 3 * 60_000,
     onPhrase: async (heard, alternatives) => {
-      let c = parseCommand(heard);
-      // Not a phrase we know? Ask the AI what the cook meant (cheap, only for real phrases; never in demo mode).
-      if (c.type === "none" && worthUnderstanding(heard)) {
-        setThinking(true);
-        c = await understand(heard, alternatives, { stage: voice.stage, recipeId: voice.recipe?.id, items: voice.items });
-        setThinking(false);
-        if (c.type === "none") {
-          setLastSaid(null);
-          return;
-        }
-      }
+      // The orchestrator decides: on-device match (free), Claude Haiku for what it can't place, or ignore.
+      const c = await hear(heard, alternatives, { stage: voice.stage, recipeId: voice.recipe?.id, items: voice.items }, setThinking);
+      if (c.type === "none") return;
       run(c);
     },
   });

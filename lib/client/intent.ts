@@ -1,20 +1,39 @@
 "use client";
 import { fromIntent, type VoiceCommand } from "@/lib/voice";
+import { routePhrase } from "@/lib/voiceRoute";
+import { lastSpoken } from "@/lib/client/speech";
 
-let last = 0;
+const recentAi: { text: string; at: number }[] = [];
+
+export interface HearContext {
+  stage: string;
+  recipeId?: string | null;
+  step?: string | null;
+  items?: string[];
+}
 
 /**
- * Asks the server what the cook meant (voice_intent.v1), for phrases the on-device parser didn't catch.
- * Throttled, with a short timeout so the kitchen never waits long; any failure means "do nothing".
+ * Every phrase the mic hears goes through the orchestrator (lib/voiceRoute.ts), which decides on the spot:
+ * free on-device match, Claude Haiku for what it can't place, or ignore (echo, filler, chatter, over budget).
+ * `onThinking` fires only when the AI is actually asked, so the UI can say "working out what you meant…".
  */
-export async function understand(
-  text: string,
-  alternatives: string[],
-  ctx: { stage: string; recipeId?: string | null; step?: string | null; items?: string[] },
-): Promise<VoiceCommand> {
+export async function hear(text: string, alternatives: string[], ctx: HearContext, onThinking?: (on: boolean) => void): Promise<VoiceCommand> {
   const now = Date.now();
-  if (now - last < 1200) return { type: "none" };
-  last = now;
+  while (recentAi.length && now - recentAi[0].at > 60_000) recentAi.shift();
+  const route = routePhrase(text, { items: ctx.items, lastSpoken: lastSpoken(), recentAi, now });
+  if (route.via === "device") return route.command;
+  if (route.via === "skip") return { type: "none" };
+  recentAi.push({ text, at: now });
+  onThinking?.(true);
+  try {
+    return await understand(text, alternatives, ctx);
+  } finally {
+    onThinking?.(false);
+  }
+}
+
+/** Asks the server what the cook meant (voice_intent, Claude Haiku). Short timeout; any failure means "do nothing". */
+export async function understand(text: string, alternatives: string[], ctx: HearContext): Promise<VoiceCommand> {
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), 6000);
   try {

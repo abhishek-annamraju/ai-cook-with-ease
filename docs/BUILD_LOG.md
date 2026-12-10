@@ -16,6 +16,7 @@ Commit after every meaningful change; history is never squashed. Times are commi
 | later | 8+ | Docs and write-up; heritage palette and kitchen background; guided overlay tour; demo mode (`/demo`); four-stage guided recipe (Overview → Ingredients → Prepare → Cook); hands-free voice on every stage; no-scroll layouts | Each change verified in a browser at several screen sizes. |
 | latest | — | **Rebrand: Dadi → nex.** "Cook with nex": a gender- and culture-neutral companion with 75 context-matched expressions (DECISIONS 8c, 8d). | Chat replies now carry a mood from the AI. |
 | latest | — | **Smarter voice.** "Let's go ahead" moves on; phrases the free on-device matcher can't place go to a cheap AI intent call (DECISIONS 18b). Multi-item ticks ("cumin and turmeric"), and "Voice understanding" is its own cost line in the admin. | Tested with real phrases against the live model. |
+| latest | — | **Voice orchestrator + cost fix.** Per phrase: device / Claude Haiku / skip (echo, filler, chatter, budget). Admin $0 on Neon traced to fire-and-forget inserts on serverless; fixed with `after()`, and the admin now shows where costs are stored. | A long background sentence containing "next" would have moved the step; caught by a test. |
 
 ## AI moments
 

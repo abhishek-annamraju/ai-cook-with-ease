@@ -25,6 +25,10 @@ export interface StructuredRequest {
   schemaName: string;
   tier?: Tier;
   maxTokens?: number;
+  /** Claude only: use this exact model instead of the tier's. */
+  model?: string;
+  /** Short, latency-sensitive calls (voice): no thinking. */
+  fast?: boolean;
   tracker: CostTracker;
 }
 
@@ -63,12 +67,13 @@ const anthropic = () => (anthropicClient ??= new Anthropic({ apiKey: process.env
 const claudeProvider: AIProvider = {
   name: "anthropic",
   async generateStructured<T>(req: StructuredRequest): Promise<T> {
-    const model = req.tier === "cheap" ? MODELS.claudeCheap() : MODELS.claude();
+    const model = req.model ?? (req.tier === "cheap" ? MODELS.claudeCheap() : MODELS.claude());
     const started = Date.now();
     try {
       const res = await anthropic().messages.create({
         model,
         max_tokens: req.maxTokens ?? 16000,
+        ...(req.fast ? { thinking: { type: "disabled" as const } } : {}),
         system: req.system,
         output_config: { effort: "low", format: { type: "json_schema", schema: req.schema } },
         messages: [{ role: "user", content: req.parts.map(toClaudeBlock) }],
@@ -243,6 +248,21 @@ export function textProvider(): AIProvider {
   const name = textProviderName();
   if (!name) throw new AIUnavailableError();
   return PROVIDERS[name];
+}
+
+/**
+ * Runs on Claude when a Claude key is set (whatever the primary provider is), else the usual primary + fallback.
+ * Used where a specific Claude model is wanted, e.g. Haiku for voice understanding.
+ */
+export async function withClaudeFirst<T>(fn: (p: AIProvider) => Promise<T>): Promise<T> {
+  if (!process.env.ANTHROPIC_API_KEY) return withFallback(fn);
+  try {
+    return await fn(PROVIDERS.anthropic);
+  } catch (e) {
+    if (e instanceof AIRefusalError || e instanceof SyntaxError || !process.env.OPENAI_API_KEY) throw e;
+    console.error(`ai: anthropic failed (${e instanceof Error ? e.message.slice(0, 80) : "error"}); falling back to openai`);
+    return fn(PROVIDERS.openai);
+  }
 }
 
 /** Runs on the primary provider; on an outage (not a refusal) retries once on the fallback provider. */

@@ -17,7 +17,12 @@ export function speechSupported() {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
+let spoken: { text: string; at: number } | null = null;
+/** What nex said last and when it finished: the voice orchestrator ignores the mic hearing it back. */
+export const lastSpoken = () => spoken;
+
 export function speak(text: string, lang: "en" | "hi" | "hinglish", opts: { rate?: number; onEnd?: () => void } = {}) {
+  spoken = { text, at: Date.now() };
   if (!speechSupported()) return opts.onEnd?.();
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/[⟦⟧*_#]/g, ""));
@@ -25,7 +30,10 @@ export function speak(text: string, lang: "en" | "hi" | "hinglish", opts: { rate
   if (v) u.voice = v;
   u.lang = v?.lang ?? (lang === "hi" ? "hi-IN" : "en-IN");
   u.rate = opts.rate ?? 0.95;
-  u.onend = () => opts.onEnd?.();
+  u.onend = () => {
+    spoken = { text, at: Date.now() };
+    opts.onEnd?.();
+  };
   u.onerror = () => opts.onEnd?.();
   speechSynthesis.speak(u);
 }

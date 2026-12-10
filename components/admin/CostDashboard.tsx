@@ -10,6 +10,8 @@ interface Data {
   avgPerRecipe: number;
   p90PerRecipe: number;
   failures: number;
+  storage?: "database" | "memory";
+  dbError?: string | null;
   byScope: Record<string, { calls: number; usd: number; tokensIn: number; tokensOut: number }>;
   byModel: Record<string, { calls: number; usd: number }>;
   recent: Array<{ at?: string; scope: string; recipeKey: string | null; label: string; provider: string; model: string; tokensIn: number; tokensOut: number; costUsd: number; ms: number; ok: boolean }>;
@@ -119,7 +121,10 @@ export function CostDashboard() {
               </div>
             ))}
           </div>
-          <p className="shrink-0 text-sm text-muted">{data === DEMO_DATA ? "Sample numbers (demo) · " : ""}{data.failures} failed calls · estimates from tokens × list prices</p>
+          <p className="shrink-0 text-sm text-muted">{data === DEMO_DATA ? "Sample numbers (demo) · " : ""}{data.failures} failed calls · estimates from tokens × list prices
+            {data.storage === "memory" && <> · <strong className="text-foreground">not saved</strong>: no database set, so this resets on restart</>}
+            {data.storage === "database" && (data.dbError ? <> · <strong className="text-foreground">database error</strong>: {data.dbError}</> : " · saved in the database")}
+          </p>
           <div className="flex shrink-0 gap-2" role="tablist" aria-label="Views">
             <button role="tab" aria-selected={tab === "mix"} className="chip aria-selected:!bg-foreground aria-selected:!text-surface" onClick={() => setTab("mix")}>Activity mix</button>
             <button role="tab" aria-selected={tab === "calls"} className="chip aria-selected:!bg-foreground aria-selected:!text-surface" onClick={() => setTab("calls")}>Models &amp; calls</button>

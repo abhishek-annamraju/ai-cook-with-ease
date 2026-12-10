@@ -1,5 +1,6 @@
 import "server-only";
 import { costOf } from "./pricing";
+import { after } from "next/server";
 import { recordCost } from "@/lib/server/store";
 
 export interface CallRecord {
@@ -22,8 +23,14 @@ export class CostTracker {
   add(r: Omit<CallRecord, "costUsd"> & { costUsd?: number }) {
     const rec: CallRecord = { ...r, costUsd: r.costUsd ?? costOf(r.model, r.tokensIn, r.tokensOut) };
     this.calls.push(rec);
-    // Fire and forget: cost logging must never break the user flow.
-    void recordCost({ scope: this.scope, recipeKey: this.recipeKey ?? null, channel: this.channel, ...rec }).catch(() => undefined);
+    // Never blocks or breaks the user flow, but must still land: on serverless hosts the function is frozen as soon as
+    // the response is sent, so a plain fire-and-forget insert into Postgres is often lost. `after` keeps it alive.
+    const write = recordCost({ scope: this.scope, recipeKey: this.recipeKey ?? null, channel: this.channel, ...rec }).catch(() => undefined);
+    try {
+      after(() => write);
+    } catch {
+      // Outside a request (scripts, tests): the promise simply runs.
+    }
   }
 
   get totals() {

@@ -8,6 +8,8 @@ export const MODELS = {
   openaiCheap: () => process.env.OPENAI_CHEAP_MODEL || "gpt-5.4-nano",
   gemini: () => process.env.GEMINI_MODEL || "gemini-flash-lite-latest",
   geminiEscalation: () => process.env.GEMINI_ESCALATION_MODEL || "gemini-flash-latest",
+  /** Voice understanding: Claude's smallest, cheapest model (fast, ~$0.0001 a phrase). */
+  voiceIntent: () => process.env.VOICE_INTENT_MODEL || "claude-haiku-5-5",
   openrouter: () => process.env.OPENROUTER_MODEL || "anthropic/claude-sonnet-5.5",
 };
 

@@ -8,8 +8,8 @@ import { usePrefs } from "@/lib/client/prefs";
 import { loadActive, useRecipe } from "@/lib/client/useRecipe";
 import { useWakeLock } from "@/lib/client/wakelock";
 import { chime, recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
-import { matchIngredient, parseCommand, pickCommand, worthUnderstanding, type VoiceCommand } from "@/lib/voice";
-import { understand } from "@/lib/client/intent";
+import { matchIngredient, pickCommand, type VoiceCommand } from "@/lib/voice";
+import { hear } from "@/lib/client/intent";
 import { annotateTemperatures, scaleFactor } from "@/lib/units";
 import { Nex, NexSays, type NexMood } from "@/components/ui/Nex";
 import { moodForStep } from "@/lib/nex";
@@ -247,15 +247,10 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
     },
     [goTo, stepIdx, stepMood, say, stepSpeech, stepIngredients, ingredients, factor, prefs, timers, startStepTimer, sendToNex, steps.length, original.servings, setProgress, id],
   );
-  // Known phrases are understood on the device; anything else goes to the AI with the step for context.
+  // The orchestrator: known phrases on the device, Claude Haiku (with the step for context) only when needed.
   const onPhrase = useCallback(
     async (heard: string, alternatives: string[]) => {
-      let c = parseCommand(heard);
-      if (c.type === "none" && worthUnderstanding(heard)) {
-        setThinking(true);
-        c = await understand(heard, alternatives, { stage: "cook", recipeId: recipe.id, step: step?.text ?? null, items: stepIngredients.map((g) => g.name) });
-        setThinking(false);
-      }
+      const c = await hear(heard, alternatives, { stage: "cook", recipeId: recipe.id, step: step?.text ?? null, items: stepIngredients.map((g) => g.name) }, setThinking);
       runCommand(c);
     },
     [runCommand, recipe.id, step, stepIngredients],
