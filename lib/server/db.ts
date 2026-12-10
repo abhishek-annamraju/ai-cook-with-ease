@@ -41,6 +41,7 @@ export async function ensureTables() {
          ms int not null,
          ok boolean not null
        );
+       alter table gk_costs add column if not exists channel text;
        create table if not exists gk_corrections (
          recipe_key text not null,
          field text not null,

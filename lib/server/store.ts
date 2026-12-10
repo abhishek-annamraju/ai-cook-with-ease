@@ -38,6 +38,7 @@ export interface CostRow {
   costUsd: number;
   ms: number;
   ok: boolean;
+  channel?: "voice" | "text" | null; // how the user asked (Q&A cost split)
 }
 
 async function db<T>(fn: () => Promise<T>, fallback: () => T | Promise<T>): Promise<T> {
@@ -90,9 +91,9 @@ export async function recordCost(row: CostRow) {
   await db(
     async () => {
       await getPool().query(
-        `insert into gk_costs (scope, recipe_key, label, provider, model, tokens_in, tokens_out, cost_usd, ms, ok)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-        [row.scope, row.recipeKey, row.label, row.provider, row.model, row.tokensIn, row.tokensOut, row.costUsd, row.ms, row.ok],
+        `insert into gk_costs (scope, recipe_key, label, provider, model, tokens_in, tokens_out, cost_usd, ms, ok, channel)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+        [row.scope, row.recipeKey, row.label, row.provider, row.model, row.tokensIn, row.tokensOut, row.costUsd, row.ms, row.ok, row.channel ?? null],
       );
     },
     () => undefined,
@@ -103,13 +104,13 @@ export async function listCosts(limit = 500): Promise<CostRow[]> {
   return db<CostRow[]>(
     async () => {
       const r = await getPool().query(
-        `select at, scope, recipe_key, label, provider, model, tokens_in, tokens_out, cost_usd, ms, ok
+        `select at, scope, recipe_key, label, provider, model, tokens_in, tokens_out, cost_usd, ms, ok, channel
          from gk_costs order by at desc limit $1`,
         [limit],
       );
       return r.rows.map((x) => ({
         at: new Date(x.at).toISOString(), scope: x.scope, recipeKey: x.recipe_key, label: x.label, provider: x.provider, model: x.model,
-        tokensIn: x.tokens_in, tokensOut: x.tokens_out, costUsd: Number(x.cost_usd), ms: x.ms, ok: x.ok,
+        tokensIn: x.tokens_in, tokensOut: x.tokens_out, costUsd: Number(x.cost_usd), ms: x.ms, ok: x.ok, channel: x.channel ?? null,
       }));
     },
     () => [...mem.costs].reverse().slice(0, limit),

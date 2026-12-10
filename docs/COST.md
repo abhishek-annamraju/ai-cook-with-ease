@@ -2,6 +2,16 @@
 
 Every AI call is logged with feature, prompt version, model, tokens, USD and latency (`lib/ai/cost.ts`). The live view is at `/admin/costs`. Prices are in `lib/ai/pricing.ts` and can be overridden with `PRICING_JSON`.
 
+## Cost mix in the admin (`/admin/costs` → Activity mix)
+
+Every AI call is tagged with what the cook was doing, and questions to nex also record whether they were asked **by voice or typed**. The dashboard shows:
+
+- **Where the money goes:** one bar and table across recipe parsing, Q&A by voice, Q&A typed, Help!, personal versions and translation (`lib/costMix.ts`, tested).
+- **Average per question:** voice vs typed. They cost about the same, because listening and reading aloud happen in the browser at **$0**. Only the question's AI answer is paid for.
+- **Cost per recipe:** each recipe's spend split by activity, with how many questions were asked by voice and by typing.
+
+Measured once on 10 Dec: a recipe parsed for $0.015, a voice question cost $0.0003, and a typed question cost $0.0003.
+
 ## Measured (v0.1, OpenAI as primary, 8 Dec 2026)
 
 From `eval/results.md`, 5 recipes extracted from pasted text:

@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useDemo } from "@/lib/client/demo";
+import { costMix, type CostMix, type RecipeCost } from "@/lib/costMix";
+import { CostMixPanel, PerRecipeCosts } from "./CostMix";
 
 interface Data {
   total: number;
@@ -11,12 +13,29 @@ interface Data {
   byScope: Record<string, { calls: number; usd: number; tokensIn: number; tokensOut: number }>;
   byModel: Record<string, { calls: number; usd: number }>;
   recent: Array<{ at?: string; scope: string; recipeKey: string | null; label: string; provider: string; model: string; tokensIn: number; tokensOut: number; costUsd: number; ms: number; ok: boolean }>;
+  mix?: CostMix["mix"];
+  perRecipe?: RecipeCost[];
+  perQuestion?: CostMix["perQuestion"];
 }
+
+/** Sample activity log for demo mode, run through the same costMix() the server uses. */
+const DEMO_LOG = (() => {
+  const r = (recipeKey: string, scope: string, costUsd: number, channel?: "voice" | "text") => ({ recipeKey, scope, costUsd, channel });
+  return [
+    r("t_dal", "extract", 0.0104), r("t_dal", "nex", 0.0004, "voice"), r("t_dal", "nex", 0.0005, "voice"), r("t_dal", "nex", 0.0004, "voice"), r("t_dal", "nex", 0.0004, "text"), r("t_dal", "modify", 0.0021), r("t_dal", "translate", 0.0004),
+    r("t_rajma", "extract", 0.0147), r("t_rajma", "nex", 0.0005, "voice"), r("t_rajma", "rescue", 0.0004), r("t_rajma", "nex", 0.0004, "text"),
+    r("t_poha", "extract", 0.0105), r("t_poha", "nex", 0.0004, "text"), r("t_poha", "modify", 0.0021),
+    r("t_chai", "extract", 0.0076), r("t_chai", "nex", 0.0003, "voice"),
+    r("t_paratha", "extract", 0.0099), r("t_paratha", "rescue", 0.0004), r("t_paratha", "nex", 0.0005, "voice"), r("t_paratha", "translate", 0.0004),
+  ];
+})();
+const DEMO_MIX = costMix(DEMO_LOG);
+const DEMO_TITLES: Record<string, string> = { t_dal: "Dal Tadka", t_rajma: "Punjabi Rajma", t_poha: "Kanda Poha", t_chai: "Adrak Chai", t_paratha: "Aloo Paratha" };
 
 /** Demo mode: numbers shaped like the measured eval run (eval/results.md), clearly marked as sample. */
 const at = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 const DEMO_DATA: Data = {
-  total: 0.0583,
+  total: DEMO_MIX.total,
   recipes: 5,
   avgPerRecipe: 0.01,
   p90PerRecipe: 0.0147,
@@ -29,6 +48,9 @@ const DEMO_DATA: Data = {
     rescue: { calls: 3, usd: 0.0012, tokensIn: 2004, tokensOut: 636 },
   },
   byModel: { "openai/gpt-5.4-mini": { calls: 7, usd: 0.0473 }, "openai/gpt-5.4-nano": { calls: 20, usd: 0.011 } },
+  mix: DEMO_MIX.mix,
+  perRecipe: DEMO_MIX.perRecipe.map((r) => ({ ...r, title: DEMO_TITLES[r.recipeKey] })),
+  perQuestion: DEMO_MIX.perQuestion,
   recent: [
     { at: at(2), scope: "nex", recipeKey: "t_sample01", label: "nex_persona.v1", provider: "openai", model: "gpt-5.4-nano", tokensIn: 644, tokensOut: 187, costUsd: 0.0004, ms: 2557, ok: true },
     { at: at(5), scope: "extract", recipeKey: "t_sample01", label: "translate_names.v1", provider: "openai", model: "gpt-5.4-nano", tokensIn: 310, tokensOut: 160, costUsd: 0.0001, ms: 973, ok: true },
@@ -47,6 +69,7 @@ export function CostDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const demo = useDemo();
+  const [tab, setTab] = useState<"mix" | "calls">("mix");
 
   async function load(e?: React.FormEvent) {
     e?.preventDefault();
@@ -90,13 +113,26 @@ export function CostDashboard() {
               ["Avg per recipe", usd(data.avgPerRecipe)],
               ["p90 per recipe", usd(data.p90PerRecipe)],
             ].map(([k, v]) => (
-              <div key={k} className="card p-4">
-                <p className="text-sm text-muted">{k}</p>
-                <p className="font-mono text-2xl font-bold tabular-nums">{v}</p>
+              <div key={k} className="card px-4 py-2.5">
+                <p className="text-xs text-muted">{k}</p>
+                <p className="font-mono text-xl font-bold tabular-nums">{v}</p>
               </div>
             ))}
           </div>
           <p className="shrink-0 text-sm text-muted">{data === DEMO_DATA ? "Sample numbers (demo) · " : ""}{data.failures} failed calls · estimates from tokens × list prices</p>
+          <div className="flex shrink-0 gap-2" role="tablist" aria-label="Views">
+            <button role="tab" aria-selected={tab === "mix"} className="chip aria-selected:!bg-foreground aria-selected:!text-surface" onClick={() => setTab("mix")}>Activity mix</button>
+            <button role="tab" aria-selected={tab === "calls"} className="chip aria-selected:!bg-foreground aria-selected:!text-surface" onClick={() => setTab("calls")}>Models &amp; calls</button>
+          </div>
+          {tab === "mix" && (
+            <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-rows-[minmax(0,1fr)]">
+              <div className="lg:relative lg:min-h-0 lg:overflow-y-auto">
+                {data.mix && data.perQuestion ? <CostMixPanel mix={data.mix} total={data.total} perQuestion={data.perQuestion} /> : <p className="text-muted">No activity yet.</p>}
+              </div>
+              <PerRecipeCosts rows={data.perRecipe ?? []} />
+            </div>
+          )}
+          {tab === "calls" && (
           <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[1.1fr_0.9fr_1.6fr] lg:grid-rows-[minmax(0,1fr)]">
           <section className="card overflow-x-auto p-4 lg:min-h-0 lg:relative lg:overflow-y-auto">
             <h2 className="mb-2 font-bold">By feature</h2>
@@ -132,6 +168,7 @@ export function CostDashboard() {
             </table>
           </section>
           </div>
+          )}
         </>
       )}
     </div>

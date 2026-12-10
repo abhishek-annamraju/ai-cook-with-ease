@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 
   const ageBand = (["young", "middle", "older"].includes(body.ageBand as string) ? body.ageBand : "young") as AgeBand;
   const language = (["en", "hi", "hinglish"].includes(body.language as string) ? body.language : "en") as "en" | "hi" | "hinglish";
-  const tracker = new CostTracker("nex", recipe.id);
+  const tracker = new CostTracker("nex", recipe.id, body.channel === "voice" ? "voice" : "text");
   try {
     const transcript = messages.map((m) => `${m.role === "user" ? "Cook" : "nex"}: ${m.content}`).join("\n");
     const out = await withFallback((p) =>

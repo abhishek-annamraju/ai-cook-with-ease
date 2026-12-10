@@ -16,13 +16,14 @@ export interface CallRecord {
 /** Collects every AI call for one user action (one recipe, one chat turn). Never stores prompt text. */
 export class CostTracker {
   calls: CallRecord[] = [];
-  constructor(public readonly scope: string, public recipeKey?: string) {}
+  /** channel: how the user asked — "voice" (hands-free) or "text" (typed/tapped). Lets the admin split Q&A cost by channel. */
+  constructor(public readonly scope: string, public recipeKey?: string, public readonly channel: "voice" | "text" | null = null) {}
 
   add(r: Omit<CallRecord, "costUsd"> & { costUsd?: number }) {
     const rec: CallRecord = { ...r, costUsd: r.costUsd ?? costOf(r.model, r.tokensIn, r.tokensOut) };
     this.calls.push(rec);
     // Fire and forget: cost logging must never break the user flow.
-    void recordCost({ scope: this.scope, recipeKey: this.recipeKey ?? null, ...rec }).catch(() => undefined);
+    void recordCost({ scope: this.scope, recipeKey: this.recipeKey ?? null, channel: this.channel, ...rec }).catch(() => undefined);
   }
 
   get totals() {

@@ -1,4 +1,5 @@
-import { listCosts } from "@/lib/server/store";
+import { getRecipe, listCosts } from "@/lib/server/store";
+import { costMix } from "@/lib/costMix";
 import { allow } from "@/lib/server/rate-limit";
 import { isAdmin } from "@/lib/server/admin";
 
@@ -23,12 +24,20 @@ export async function GET(request: Request) {
     m.usd += r.costUsd;
     if (r.scope === "extract" && r.recipeKey) byRecipe[r.recipeKey] = (byRecipe[r.recipeKey] ?? 0) + r.costUsd;
   }
-  const perRecipe = Object.values(byRecipe);
-  const sorted = [...perRecipe].sort((a, b) => a - b);
+  const parsingPerRecipe = Object.values(byRecipe);
+  const sorted = [...parsingPerRecipe].sort((a, b) => a - b);
+  // Where the money goes: by activity (parsing, Q&A by voice/typed, Help!, versions, translation), overall and per recipe.
+  const mix = costMix(rows);
+  const recipeBreakdown = await Promise.all(
+    mix.perRecipe.slice(0, 30).map(async (r) => ({ ...r, title: (await getRecipe(r.recipeKey).catch(() => null))?.title ?? null })),
+  );
   return Response.json({
+    mix: mix.mix,
+    perRecipe: recipeBreakdown,
+    perQuestion: mix.perQuestion,
     total: rows.reduce((a, r) => a + r.costUsd, 0),
-    recipes: perRecipe.length,
-    avgPerRecipe: perRecipe.length ? perRecipe.reduce((a, b) => a + b, 0) / perRecipe.length : 0,
+    recipes: parsingPerRecipe.length,
+    avgPerRecipe: parsingPerRecipe.length ? parsingPerRecipe.reduce((a, b) => a + b, 0) / parsingPerRecipe.length : 0,
     p90PerRecipe: sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.9))] : 0,
     failures: rows.filter((r) => !r.ok).length,
     byScope,

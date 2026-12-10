@@ -11,13 +11,13 @@ export interface ChatMsg {
 }
 
 /** Ask nex anything about the step you're on. Nothing is stored. */
-export async function askNex(recipe: Recipe, stepIdx: number, messages: ChatMsg[]): Promise<{ reply: string; mood: NexMood }> {
+export async function askNex(recipe: Recipe, stepIdx: number, messages: ChatMsg[], channel: "voice" | "text" = "text"): Promise<{ reply: string; mood: NexMood }> {
   const p = usePrefs.getState();
   try {
     const r = await fetch("/api/nex", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ recipeId: recipe.id, recipe, stepIdx, messages, ageBand: p.ageBand, language: p.language, talkLess: p.talkLess }),
+      body: JSON.stringify({ recipeId: recipe.id, recipe, stepIdx, messages: messages.map(({ role, content }) => ({ role, content })), ageBand: p.ageBand, language: p.language, talkLess: p.talkLess, channel }),
     });
     const j = await r.json().catch(() => ({}));
     return { reply: j.reply ?? j.error ?? "Hmm, I didn't catch that.", mood: j.mood ?? "thinking" };

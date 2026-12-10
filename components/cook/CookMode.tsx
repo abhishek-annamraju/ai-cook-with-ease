@@ -172,12 +172,12 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
 
   /* ---------- nex chat ---------- */
   const sendToNex = useCallback(
-    async (q: string) => {
+    async (q: string, channel: "voice" | "text" = "text") => {
       setPanel("nex");
       const msgs: ChatMsg[] = [...chat, { role: "user", content: q }];
       setChat(msgs);
       setChatBusy(true);
-      const { reply, mood } = await askNex(recipe, Math.min(stepIdx, steps.length - 1), msgs);
+      const { reply, mood } = await askNex(recipe, Math.min(stepIdx, steps.length - 1), msgs, channel);
       setChat([...msgs, { role: "assistant", content: reply, mood }]);
       setChatBusy(false);
       say(reply, mood);
@@ -217,7 +217,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
         case "rescue":
           return setPanel("rescue");
         case "ask":
-          return void sendToNex(c.question);
+          return void sendToNex(c.question, "voice");
         case "stopListening":
           return prefs.set({ handsFree: false });
         case "check":
