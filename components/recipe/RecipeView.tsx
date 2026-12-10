@@ -81,6 +81,7 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
   const showHonestBanner = lowConfidence || level === "low";
   const sectionsById = new Map(recipe.sections.map((s) => [s.id, s]));
   const estimates = recipe.ingredients.filter((i) => i.source === "ai_estimated" || i.source === "unknown").length;
+  const firstEstimateId = (recipe.ingredients.find((i) => i.source === "ai_estimated") ?? recipe.ingredients.find((i) => i.source === "estimated_vague") ?? recipe.ingredients[0])?.id;
 
   async function applyMod(m: ModifierId) {
     if (!original) return;
@@ -242,7 +243,7 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
       </section>
 
       {/* ---------- modifiers ---------- */}
-      <section aria-labelledby="mod-title" className="space-y-2">
+      <section aria-labelledby="mod-title" className="space-y-2" data-tour="modifiers">
         <h2 id="mod-title" className="font-display text-lg font-bold">Make it my way</h2>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 no-scrollbar lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
           {MOD_ORDER.map((m) => (
@@ -262,7 +263,7 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
         )}
       </section>
 
-      <Link href={`/r/${id}/cook`} className="btn btn-primary hidden w-full text-lg lg:flex">
+      <Link href={`/r/${id}/cook`} data-tour="start-cooking" className="btn btn-primary hidden w-full text-lg lg:flex">
         {progress?.stepIdx ? `Continue (step ${progress.stepIdx + 1})` : "Start cooking"} →
       </Link>
       {/* ---------- secondary actions ---------- */}
@@ -312,7 +313,7 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
                       {ing.modifiedBy && <span className="block text-sm text-leaf">changed: {ing.note}</span>}
                     </span>
                   </label>
-                  <button className="min-h-[44px] shrink-0 rounded-lg px-2 text-right hover:bg-surface-2" onClick={() => setEvidence(ing)} aria-label={`${ing.nameEn}: ${qtyText(ing, factor, prefs.measure)}. ${SOURCE_LABEL[ing.source].label}. Show where this came from.`}>
+                  <button className="min-h-[44px] shrink-0 rounded-lg px-2 text-right hover:bg-surface-2" data-tour={ing.id === firstEstimateId ? "amount-estimate" : undefined} onClick={() => setEvidence(ing)} aria-label={`${ing.nameEn}: ${qtyText(ing, factor, prefs.measure)}. ${SOURCE_LABEL[ing.source].label}. Show where this came from.`}>
                     <Qty ing={ing} factor={factor} system={prefs.measure} />
                     {ing.optional && <span className="block text-xs text-muted">optional</span>}
                   </button>
@@ -395,7 +396,7 @@ export function RecipeView({ id, initial }: { id: string; initial: Recipe | null
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 p-3 backdrop-blur print:hidden lg:hidden">
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <p className="hidden flex-1 text-sm text-muted sm:block">{checked.size}/{recipe.ingredients.length} ready</p>
-          <Link href={`/r/${id}/cook`} className="btn btn-primary flex-1 text-lg sm:flex-none sm:px-10">
+          <Link href={`/r/${id}/cook`} data-tour="start-cooking" className="btn btn-primary flex-1 text-lg sm:flex-none sm:px-10">
             {progress?.stepIdx ? `Continue cooking (step ${progress.stepIdx + 1})` : "Start cooking"} →
           </Link>
         </div>
@@ -444,7 +445,7 @@ function NotesList({ notes }: { notes: string[] }) {
 
 function SourceLegend() {
   return (
-    <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm" aria-label="Amount labels">
+    <p className="flex w-fit flex-wrap gap-x-3 gap-y-1 text-sm" aria-label="Amount labels" data-tour="amount-legend">
       <span><span className="q-creator font-bold">✓</span> said</span>
       <span><span className="q-estimate font-bold">≈</span> guessed</span>
       <span><span className="q-unknown font-bold">?</span> not said</span>

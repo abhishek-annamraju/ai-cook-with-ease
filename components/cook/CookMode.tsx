@@ -303,7 +303,7 @@ function CookSession({ id, original }: { id: string; original: Recipe }) {
             <span className="sr-only sm:not-sr-only">Read aloud</span>
           </button>
           {recognitionSupported() && (
-            <button className="chip" aria-pressed={prefs.handsFree} onClick={() => prefs.set({ handsFree: !prefs.handsFree })}>
+            <button className="chip" data-tour="cook-mic" aria-pressed={prefs.handsFree} onClick={() => prefs.set({ handsFree: !prefs.handsFree })}>
               <span aria-hidden>🎙️</span>
               <span className="sr-only sm:not-sr-only">Hands-free</span>
             </button>
@@ -448,7 +448,7 @@ function CookSession({ id, original }: { id: string; original: Recipe }) {
       <div className="mx-auto flex w-full max-w-6xl gap-2 px-3 py-2">
         <button className="btn btn-ghost btn-sm flex-1" onClick={() => setPanel("dadi")}>💬 Ask Dadi</button>
         <button className="btn btn-ghost btn-sm flex-1" onClick={() => setPanel("ingredients")}>🧺 All items</button>
-        <button className="btn btn-ghost btn-sm flex-1 !text-chilli" onClick={() => setPanel("rescue")}>🆘 Help!</button>
+        <button className="btn btn-ghost btn-sm flex-1 !text-chilli" data-tour="cook-help" onClick={() => setPanel("rescue")}>🆘 Help!</button>
       </div>
 
       {/* big tap zones for messy hands */}
@@ -456,7 +456,7 @@ function CookSession({ id, original }: { id: string; original: Recipe }) {
         <button className="btn btn-ghost !rounded-2xl text-xl" style={{ minHeight: "min(18vh, 140px)" }} onClick={() => goTo(stepIdx - 1)} disabled={stepIdx === 0}>
           ← Back
         </button>
-        <button className="btn btn-primary !rounded-2xl text-2xl" style={{ minHeight: "min(18vh, 140px)" }} onClick={() => goTo(stepIdx + 1)}>
+        <button className="btn btn-primary !rounded-2xl text-2xl" data-tour="cook-next" style={{ minHeight: "min(18vh, 140px)" }} onClick={() => goTo(stepIdx + 1)}>
           {stepIdx === steps.length - 1 ? "Finish ✓" : "Next →"}
         </button>
       </nav>
@@ -533,7 +533,7 @@ function StartCard({ recipe, stepIdx, recap, modName, firstTime, onBegin, onRest
         </section>
       )}
 
-      <button className="btn btn-primary w-full text-xl" style={{ minHeight: 72 }} onClick={onBegin} autoFocus>
+      <button className="btn btn-primary w-full text-xl" style={{ minHeight: 72 }} onClick={onBegin} autoFocus data-tour="cook-begin">
         {recap || stepIdx > 0 ? `Continue from step ${stepIdx + 1}` : "Let's cook"} →
       </button>
       {(recap || stepIdx > 0) && (

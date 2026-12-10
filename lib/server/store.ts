@@ -1,6 +1,7 @@
 import "server-only";
 import { ensureTables, getPool, hasDatabase } from "./db";
 import type { Recipe } from "@/lib/types";
+import { DEMO_ID, demoRecipe } from "@/lib/demo";
 
 /**
  * Global recipe cache + logs. Postgres when DATABASE_URL is set; otherwise an in-memory map per server
@@ -51,6 +52,7 @@ async function db<T>(fn: () => Promise<T>, fallback: () => T | Promise<T>): Prom
 }
 
 export async function getRecipe(key: string): Promise<Recipe | null> {
+  if (key === DEMO_ID) return demoRecipe(); // built-in sample for the tour
   return db(
     async () => {
       const r = await getPool().query("select recipe from gk_recipes where key = $1 and not hidden", [key]);
@@ -61,6 +63,7 @@ export async function getRecipe(key: string): Promise<Recipe | null> {
 }
 
 export async function putRecipe(recipe: Recipe): Promise<void> {
+  if (recipe.id === DEMO_ID) return; // the sample never changes
   mem.recipes.set(recipe.id, recipe);
   await db(
     async () => {

@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Paste a recipe video. Get an honest recipe card and a warm Dadi who cooks along with you, hands-free.",
     start_url: "/",
     display: "standalone",
-    background_color: "#fff8ec",
-    theme_color: "#b9400f",
+    background_color: "#fff7e9",
+    theme_color: "#b94e2d",
     orientation: "portrait",
     categories: ["food", "lifestyle"],
     icons: [

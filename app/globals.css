@@ -2,25 +2,28 @@
 
 /* Grandma's kitchen — haldi, chilli, cardamom on warm cream. Same tokens reskin everything. */
 :root {
-  --background: #fff8ec;
-  --surface: #fffdf8;
-  --surface-2: #fcefd8;
-  --border: #ecd6b1;
-  --foreground: #3a2313;
-  --muted: #6f5038;
-  --primary: #b9400f; /* deep saffron — white text 5.4:1 */
-  --primary-soft: #ffe4cf;
-  --haldi: #e8a317;
-  --haldi-soft: #fff1c9;
-  --leaf: #2d6e47;
-  --leaf-soft: #def1e2;
-  --chilli: #b42318;
-  --chilli-soft: #fde3df;
-  --estimate: #9a5b00; /* amber for AI-estimated values (with a dotted border, never colour alone) */
-  --estimate-soft: #fff4dc;
-  --sky: #1f5f86;
-  --sky-soft: #dceefa;
-  --shadow: 0 1px 0 #ecd6b1, 0 12px 28px -18px rgba(110, 60, 15, 0.45);
+  /* "Indian heritage kitchen" palette — warm, earthy, familiar, calm. Contrast checked against parchment/ivory. */
+  --background: #fff7e9; /* parchment cream — page */
+  --surface: #fffcf5; /* warm ivory — cards, inputs */
+  --surface-2: #f7ead6; /* between parchment and sandstone — quiet fills */
+  --border: #e8d3b8; /* sandstone — borders, separators */
+  --foreground: #40291e; /* coffee brown — text 12.7:1 */
+  --muted: #6b5140; /* softer coffee — secondary text 6.9:1 */
+  --primary: #b94e2d; /* terracotta — CTA; white text 5.0:1 */
+  --primary-hover: #9e3f22;
+  --primary-soft: #f6ddd0;
+  --haldi: #d5a044; /* turmeric gold — highlights/borders only (too light for text) */
+  --haldi-soft: #f8ebcb;
+  --brass: #ae8750; /* antique brass — decorative accents, icons */
+  --leaf: #68764f; /* leaf green — success, "creator said" 4.6:1 */
+  --leaf-soft: #e6eadb;
+  --chilli: #a8321f; /* errors, "not said" (always with ? + dashed line, never colour alone) */
+  --chilli-soft: #f8ded6;
+  --estimate: #8a5a12; /* estimates (with ≈ + dotted line) 5.6:1 */
+  --estimate-soft: #faeed6;
+  --sky: #2f5f7a; /* focus rings */
+  --sky-soft: #dde9ef;
+  --shadow: 0 1px 0 #e8d3b8, 0 14px 30px -20px rgba(64, 41, 30, 0.45);
   --text-scale: 1;
 }
 
@@ -39,6 +42,7 @@
   --color-primary-soft: var(--primary-soft);
   --color-haldi: var(--haldi);
   --color-haldi-soft: var(--haldi-soft);
+  --color-brass: var(--brass);
   --color-leaf: var(--leaf);
   --color-leaf-soft: var(--leaf-soft);
   --color-chilli: var(--chilli);
@@ -60,6 +64,20 @@ html {
 
 body {
   min-height: 100dvh;
+  position: relative;
+  isolation: isolate;
+}
+
+/* The kitchen: a sunlit wall and marble counter behind everything, washed with parchment so text stays readable. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to bottom, rgb(255 247 233 / 0.55), rgb(255 247 233 / 0.35) 45%, rgb(255 247 233 / 0.6)),
+    url("/kitchen-bg.webp") center bottom / cover no-repeat;
+  pointer-events: none;
 }
 
 :focus-visible {
@@ -68,6 +86,8 @@ body {
   border-radius: 6px;
 }
 
+/* Components live in a layer so Tailwind utilities (hidden, lg:flex, p-*) can override them. */
+@layer components {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -89,7 +109,7 @@ body {
 .btn:active { transform: scale(0.98); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-primary { background: var(--primary); color: #fff; }
-.btn-primary:hover:not(:disabled) { background: #9c350b; }
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
 .btn-ghost { background: var(--surface); border: 1.5px solid var(--border); color: var(--foreground); }
 .btn-ghost:hover:not(:disabled) { background: var(--surface-2); }
 .btn-sm { min-height: 40px; padding: 0.35rem 0.9rem; font-size: 0.9rem; }
@@ -112,6 +132,7 @@ body {
 .q-creator { border-bottom: 2px solid var(--leaf); }
 .q-estimate { border-bottom: 2px dotted var(--estimate); color: var(--estimate); }
 .q-unknown { border-bottom: 2px dashed var(--chilli); color: var(--chilli); }
+}
 
 input, textarea, select {
   background: var(--surface);

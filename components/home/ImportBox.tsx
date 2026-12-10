@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import clsx from "clsx";
 import { classifyLink } from "@/lib/youtube";
 import { fileToBase64, streamExtract, type ExtractBody } from "@/lib/client/extract";
@@ -60,6 +61,19 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
     setBusy(false);
   }
 
+  // The guided tour types a sample link here (and clears it after).
+  useEffect(() => {
+    const onFill = (e: Event) => {
+      const d = (e as CustomEvent<{ target: string; value: string }>).detail;
+      if (d?.target === "url-input") {
+        setTab("link");
+        setUrl(d.value);
+      }
+    };
+    window.addEventListener("gk-tour-fill", onFill);
+    return () => window.removeEventListener("gk-tour-fill", onFill);
+  }, []);
+
   useEffect(() => {
     if (initialUrl && !started.current) {
       started.current = true;
@@ -96,7 +110,7 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
   return (
     <section aria-labelledby="import-title" className="card p-4 sm:p-6 lg:p-8">
       <h2 id="import-title" className="mb-4 hidden font-display text-3xl font-bold lg:block">What are we cooking?</h2>
-      <div role="tablist" aria-label="How to add a recipe" className="mb-4 flex gap-2 overflow-x-auto no-scrollbar">
+      <div role="tablist" aria-label="How to add a recipe" data-tour="import-tabs" className="mb-4 flex w-fit max-w-full gap-2 overflow-x-auto no-scrollbar">
         {([
           ["link", "🔗 Link"],
           ["text", "📝 Text"],
@@ -113,7 +127,7 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
         {tab === "link" && (
           <div role="tabpanel" id="panel-link" aria-labelledby="tab-link">
             <label htmlFor="url" className="mb-1 block font-semibold">Recipe video link</label>
-            <input id="url" inputMode="url" autoComplete="off" placeholder="youtube.com/watch?v=…" value={url} onChange={(e) => setUrl(e.target.value)}
+            <input id="url" data-tour="url-input" inputMode="url" autoComplete="off" placeholder="youtube.com/watch?v=…" value={url} onChange={(e) => setUrl(e.target.value)}
               aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? "import-err" : "url-help"} disabled={busy} className="lg:!min-h-14 lg:text-lg" />
             <p id="url-help" className="mt-1 text-sm text-muted">YouTube, Shorts or a recipe blog.</p>
           </div>
@@ -152,10 +166,15 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
 
         {fieldError && <p id="import-err" role="alert" className="mt-2 font-semibold text-chilli">⚠️ {fieldError}</p>}
 
-        <button type="submit" className="btn btn-primary mt-4 w-full text-lg lg:min-h-14 lg:text-xl" disabled={busy}>
+        <button type="submit" data-tour="make-btn" className="btn btn-primary mt-4 w-full text-lg lg:min-h-14 lg:text-xl" disabled={busy}>
           {busy ? "Dadi is on it…" : "Make it cookable"}
         </button>
       </form>
+      {!busy && (
+        <p className="mt-3 text-center text-sm">
+          No link handy? <Link href="/r/demo" className="font-semibold text-primary underline">Try a sample recipe</Link>
+        </p>
+      )}
 
       {(busy || lines.length > 0) && !error && (
         <div className="mt-4 flex items-start gap-3" aria-live="polite">

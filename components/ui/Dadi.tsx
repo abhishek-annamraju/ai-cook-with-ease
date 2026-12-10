@@ -33,14 +33,14 @@ export function Dadi({ mood = "happy", size = 72, className, label }: { mood?: D
       {/* bindi */}
       <circle cx="50" cy="38" r="2.6" fill="#b42318" />
       {/* glasses */}
-      <g fill="none" stroke="#3a2313" strokeWidth="1.8">
+      <g fill="none" stroke="#40291e" strokeWidth="1.8">
         <circle cx="38" cy="50" r="7.5" />
         <circle cx="62" cy="50" r="7.5" />
         <path d="M45.5 50 H54.5" />
       </g>
       {/* eyes */}
-      <circle cx="38" cy="50.5" r="2" fill="#3a2313" />
-      {wink ? <path d="M59 51 Q62 48 65 51" stroke="#3a2313" strokeWidth="1.8" fill="none" /> : <circle cx="62" cy="50.5" r="2" fill="#3a2313" />}
+      <circle cx="38" cy="50.5" r="2" fill="#40291e" />
+      {wink ? <path d="M59 51 Q62 48 65 51" stroke="#40291e" strokeWidth="1.8" fill="none" /> : <circle cx="62" cy="50.5" r="2" fill="#40291e" />}
       <g stroke="#6b4a33" strokeWidth="1.8" fill="none" strokeLinecap="round">
         <path d={brows[0]} />
         <path d={brows[1]} />
@@ -50,8 +50,8 @@ export function Dadi({ mood = "happy", size = 72, className, label }: { mood?: D
       <circle cx="67" cy="62" r="3.5" fill="#e3875f" opacity="0.5" />
       <path d={mouth} stroke="#7a2e1b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
       {/* saree border */}
-      <path d="M14 92 Q50 74 86 92 L86 100 L14 100Z" fill="#b9400f" />
-      <path d="M16 91 Q50 75 84 91" stroke="#e8a317" strokeWidth="3" fill="none" />
+      <path d="M14 92 Q50 74 86 92 L86 100 L14 100Z" fill="#b94e2d" />
+      <path d="M16 91 Q50 75 84 91" stroke="#d5a044" strokeWidth="3" fill="none" />
     </svg>
   );
 }
