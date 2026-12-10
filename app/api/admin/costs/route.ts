@@ -8,6 +8,9 @@ export const runtime = "nodejs";
 /** Cost dashboard data. Passkey in a header (never in the URL, so it doesn't land in logs). */
 export async function GET(request: Request) {
   if (!allow(request, "admin", 10)) return Response.json({ error: "Slow down" }, { status: 429 });
+  if (!process.env.ADMIN_PASSKEY) {
+    return Response.json({ error: "The admin passkey isn't set up on this server. Add ADMIN_PASSKEY to the environment variables (e.g. in Vercel) and redeploy." }, { status: 503 });
+  }
   if (!isAdmin(request)) return Response.json({ error: "Wrong passkey" }, { status: 401 });
   const rows = await listCosts(2000);
   const byScope: Record<string, { calls: number; usd: number; tokensIn: number; tokensOut: number }> = {};
