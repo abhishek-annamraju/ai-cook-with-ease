@@ -1,21 +1,8 @@
 import type { VisualCueId } from "@/lib/types";
+import { CUE_LABEL as LABEL } from "@/lib/cueLabels";
 
 /** Small animated drawings of what "done" looks like. Original SVGs; animation stops under reduced motion (CSS). */
-const LABEL: Record<Exclude<VisualCueId, "none">, string> = {
-  stir: "Keep stirring so nothing sticks",
-  oil_separates: "Oil separates and shines at the edges",
-  golden_onions: "Onions turn golden brown",
-  mushy: "Soft and mushy — mash easily with a spoon",
-  toss: "Toss everything together",
-  pressure_whistle: "Count the pressure-cooker whistles",
-  simmer: "Small, lazy bubbles — a gentle simmer",
-  boil: "Big rolling bubbles — a full boil",
-  tadka_splutter: "Seeds splutter and crackle in hot oil",
-  knead: "Knead until smooth and soft",
-  rest: "Cover and let it rest",
-  chop: "Chop finely",
-  fry_golden: "Fry until golden and crisp",
-};
+
 
 const Pan = ({ children, fill = "#f5c26b" }: { children?: React.ReactNode; fill?: string }) => (
   <>

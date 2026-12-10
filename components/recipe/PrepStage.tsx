@@ -9,6 +9,8 @@ import { Nex, NexSays } from "@/components/ui/Nex";
 import { Dialog } from "@/components/ui/Dialog";
 import { fmt, remaining, useTimers } from "@/components/cook/useTimers";
 import { Qty } from "./Qty";
+import { PhotoCueImg } from "@/components/cook/PhotoCue";
+import { chopPhotoCue, prepPhotoCue } from "@/lib/cueMatch";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
 import { useRecipeFlow, type RecipeFlow } from "./useRecipeFlow";
 import { looselyMatches, servingsCommand } from "./voiceActions";
@@ -108,10 +110,15 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
               {tasks.map((t) => {
                 const isDone = prepDone.has(t.id);
                 const timer = timers.timers.find((x) => x.label === t.id);
+                const photo = prepPhotoCue(t);
                 return (
                   <li key={t.id} className={clsx("card flex flex-col gap-2 p-4 transition-opacity", isDone && "opacity-60")}>
                     <div className="flex items-start gap-2.5">
-                      <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xl">{t.icon}</span>
+                      {photo ? (
+                        <PhotoCueImg cue={photo} width={56} caption={false} className="shrink-0" />
+                      ) : (
+                        <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xl">{t.icon}</span>
+                      )}
                       <h2 className={clsx("flex-1 pt-1 font-bold leading-snug", isDone && "line-through")}>{t.title}</h2>
                       <button
                         className={clsx("grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 text-lg font-bold", isDone ? "border-leaf bg-leaf text-white" : "border-border bg-surface text-muted hover:border-leaf")}
@@ -126,8 +133,10 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
                       <ul className={clsx("space-y-0.5 pl-12", t.kind === "arrange" && "list-decimal pl-[3.75rem]")}>
                         {t.items.map((it, n) => {
                           const ing: Ingredient | undefined = it.ingredientId ? byId.get(it.ingredientId) : undefined;
+                          const cut = t.kind === "chop" ? chopPhotoCue(it.text) : null;
                           return (
-                            <li key={n}>
+                            <li key={n} className={clsx(cut && "flex items-center gap-2 py-0.5")}>
+                              {cut && <PhotoCueImg cue={cut} width={44} caption={false} className="shrink-0" />}
                               {it.text}
                               {ing && (t.kind === "measure" || t.kind === "arrange") && <> · <Qty ing={ing} factor={factor} system={prefs.measure} /></>}
                             </li>

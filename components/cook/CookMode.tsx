@@ -18,6 +18,9 @@ import { Qty, qtyText } from "@/components/recipe/Qty";
 import { VideoAt } from "@/components/recipe/VideoEmbed";
 import { StageNav } from "@/components/recipe/Stage";
 import { VisualCue } from "./VisualCue";
+import { PhotoCueImg } from "./PhotoCue";
+import { cueFamiliesFor, stepPhotoCue } from "@/lib/cueMatch";
+import { CUE_LABEL } from "@/lib/cueLabels";
 import { fmt, remaining, useTimers, type KitchenTimer } from "./useTimers";
 import { askNex, NexChat, type ChatMsg } from "./NexChat";
 import { Rescue } from "./Rescue";
@@ -93,6 +96,16 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   const stepText = step ? annotateTemperatures(!creatorWords && step.eli5Text ? step.eli5Text : step.text) : "";
   // Show the tadka order on the step where the tempering starts (not on every step of a "Tadka" section).
   const tadkaIds = new Set((recipe.tadka ?? []).map((t) => t.ingredientId).filter(Boolean));
+  const photoCue = useMemo(
+    () =>
+      step
+        ? stepPhotoCue(
+            { text: step.text, doneness: step.doneness, hint: step.visualCueId && step.visualCueId !== "none" ? CUE_LABEL[step.visualCueId] : null },
+            cueFamiliesFor(recipe.cuisineRegion),
+          )
+        : null,
+    [step, recipe.cuisineRegion],
+  );
   const isTadkaStep = !!step && !!recipe.tadka?.length && (step.visualCueId === "tadka_splutter" || /tadka|tempering|chhaunk|baghar/i.test(step.text) || step.ingredientIds.some((i) => tadkaIds.has(i)));
 
   /* ---------- speaking + captions ---------- */
@@ -409,7 +422,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
       </header>
 
       {/* step */}
-      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 lg:py-4">
+      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2 lg:py-4">
         <div className="mx-auto max-w-2xl space-y-3 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
           <div className="space-y-3">
           {step?.flame && (
@@ -463,8 +476,11 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
             )}
             <button className="btn btn-ghost btn-sm" onClick={() => say(stepSpeech(stepIdx), stepMood)}>↻ Repeat</button>
           </div>
+
           </div>
           <div className="space-y-4">
+
+
           {isTadkaStep && recipe.tadka && (
             <section className="card border-haldi bg-haldi-soft p-3 lg:p-4" aria-labelledby="tadka-h">
               <h2 id="tadka-h" className="mb-1.5 font-display text-base font-bold lg:mb-2 lg:text-lg">Tadka order — it&rsquo;s fast!</h2>
@@ -472,11 +488,12 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
                 {recipe.tadka.map((t, i) => {
                   const ing = t.ingredientId ? byId.get(t.ingredientId) : null;
                   return (
-                    <li key={i} className="flex flex-wrap items-baseline gap-2">
-                      <span className="grid h-6 w-6 place-items-center rounded-full bg-foreground text-xs font-bold text-surface lg:h-7 lg:w-7 lg:text-sm">{i + 1}</span>
-                      <span className="font-bold">{t.name}</span>
-                      {ing && <Qty ing={ing} factor={factor} system={prefs.measure} />}
-                      <span className="text-muted">— {t.cue}</span>
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-foreground text-xs font-bold text-surface">{i + 1}</span>
+                      <p className="min-w-0 leading-snug lg:truncate" title={`${t.name} — ${t.cue}`}>
+                        <span className="font-bold">{t.name}</span> {ing && <Qty ing={ing} factor={factor} system={prefs.measure} />}{" "}
+                        <span className="text-muted">— {t.cue}</span>
+                      </p>
                     </li>
                   );
                 })}
@@ -484,9 +501,28 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
             </section>
           )}
 
-          <section className="card flex items-center gap-3 p-3" aria-label="nex">
+          {photoCue ? (
+            // What "ready" looks like, as a photo: the picture leads, the words sit beside it.
+            <section className="card flex items-center gap-3 p-3" aria-label="What it should look like">
+              <PhotoCueImg cue={photoCue} width={136} caption={false} className="shrink-0" />
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="font-bold leading-tight">
+                  {photoCue.label}
+                  {photoCue.note && <span className="block text-sm font-normal text-muted">{photoCue.note}</span>}
+                </p>
+                {step?.doneness && (
+                  <p className="text-base lg:text-lg">
+                    <span className="font-bold">Ready when: </span>
+                    {step.doneness}
+                  </p>
+                )}
+              </div>
+            </section>
+          ) : (
+                    <section className="card flex items-center gap-3 p-3" aria-label="nex">
             <Nex mood={idleMood ?? stepMood} seed={stepIdx} size={72} className="hidden shrink-0 sm:block lg:!h-[88px] lg:!w-[88px]" />
             <div className="min-w-0 flex-1 space-y-1.5">
+              {/* No photo fits this step: the animated drawing. */}
               {step?.visualCueId && step.visualCueId !== "none" && <VisualCue id={step.visualCueId} size={80} />}
               {step?.doneness ? (
                 <p className="text-base lg:text-lg">
@@ -498,6 +534,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
               )}
             </div>
           </section>
+          )}
 
           </div>
         </div>
