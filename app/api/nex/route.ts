@@ -1,5 +1,5 @@
 import { CHAT_SCHEMA, NEX_VERSION, nexSystem, type AgeBand, type ChatOutput } from "@/lib/ai/prompts/nex_persona";
-import { AIRefusalError, AIUnavailableError, withFallback } from "@/lib/ai/provider";
+import { AIRefusalError, AIUnavailableError, withTask } from "@/lib/ai/provider";
 import { CostTracker } from "@/lib/ai/cost";
 import { recipeContext, resolveRecipe } from "@/lib/server/recipe-input";
 import { allow } from "@/lib/server/rate-limit";
@@ -36,11 +36,12 @@ export async function POST(request: Request) {
   const tracker = new CostTracker("nex", recipe.id, body.channel === "voice" ? "voice" : "text");
   try {
     const transcript = messages.map((m) => `${m.role === "user" ? "Cook" : "nex"}: ${m.content}`).join("\n");
-    const out = await withFallback((p) =>
+    const out = await withTask("chat", (p, model) =>
       p.generateStructured<ChatOutput>({
         label: NEX_VERSION,
         system: nexSystem({ ageBand, talkLess: body.talkLess === true, language, recipeContext: recipeContext(recipe, stepIdx) }),
         tier: "cheap",
+        model,
         maxTokens: 1500,
         schema: CHAT_SCHEMA as unknown as Record<string, unknown>,
         schemaName: "nex_reply",

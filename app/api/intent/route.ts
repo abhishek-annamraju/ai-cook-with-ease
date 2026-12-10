@@ -1,6 +1,5 @@
 import { VOICE_INTENT_SCHEMA, VOICE_INTENT_SYSTEM, VOICE_INTENT_VERSION, type VoiceIntentOutput } from "@/lib/ai/prompts/voice_intent";
-import { withClaudeFirst } from "@/lib/ai/provider";
-import { MODELS } from "@/lib/ai/config";
+import { withTask } from "@/lib/ai/provider";
 import { CostTracker } from "@/lib/ai/cost";
 import { allow } from "@/lib/server/rate-limit";
 import { isDemoId } from "@/lib/demo";
@@ -34,13 +33,13 @@ export async function POST(request: Request) {
     .join("\n");
   const tracker = new CostTracker("intent", recipeId ?? undefined, "voice");
   try {
-    // Claude Haiku (smallest, cheapest Claude) with thinking off for speed; OpenAI's cheap model if no Claude key.
-    const out = await withClaudeFirst((p) =>
+    // Default: Claude Haiku (smallest, cheapest Claude), thinking off for speed; OpenAI nano if no Claude key. Admin can switch.
+    const out = await withTask("voiceIntent", (p, model) =>
       p.generateStructured<VoiceIntentOutput>({
         label: VOICE_INTENT_VERSION,
         system: VOICE_INTENT_SYSTEM,
         tier: "cheap",
-        model: MODELS.voiceIntent(),
+        model,
         fast: true,
         maxTokens: 400,
         schema: VOICE_INTENT_SCHEMA as unknown as Record<string, unknown>,

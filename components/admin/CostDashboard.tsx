@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useDemo } from "@/lib/client/demo";
 import { costMix, type CostMix, type RecipeCost } from "@/lib/costMix";
 import { CostMixPanel, PerRecipeCosts } from "./CostMix";
+import { AIModels } from "./AIModels";
 
 interface Data {
   total: number;
@@ -71,7 +72,7 @@ export function CostDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const demo = useDemo();
-  const [tab, setTab] = useState<"mix" | "calls">("mix");
+  const [tab, setTab] = useState<"mix" | "calls" | "models">("mix");
 
   async function load(e?: React.FormEvent) {
     e?.preventDefault();
@@ -92,14 +93,14 @@ export function CostDashboard() {
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-4 px-4 py-6 lg:flex lg:h-full lg:flex-col lg:px-8 lg:py-5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-3xl font-bold">AI cost per recipe</h1>
+        <h1 className="font-display text-3xl font-bold">AI costs &amp; models</h1>
         {data && <button className="btn btn-ghost btn-sm" onClick={() => load()}>↻ Refresh</button>}
       </div>
       {!data && (
         <form onSubmit={load} className="card max-w-md space-y-3 p-4">
           <label htmlFor="pk" className="block font-semibold">Admin passkey</label>
           <input id="pk" type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="current-password" className="w-full" />
-          <button className="btn btn-primary" disabled={busy || !key}>{busy ? "Loading…" : "Show costs"}</button>
+          <button className="btn btn-primary" disabled={busy || !key}>{busy ? "Loading…" : "Open admin"}</button>
           {error && <p role="alert" className="font-semibold text-chilli">{error}</p>}
           {demo && (
             <button type="button" className="btn btn-ghost w-full" onClick={() => setData(DEMO_DATA)}>🧪 Show sample numbers (demo)</button>
@@ -127,8 +128,10 @@ export function CostDashboard() {
           </p>
           <div className="flex shrink-0 gap-2" role="tablist" aria-label="Views">
             <button role="tab" aria-selected={tab === "mix"} className="chip aria-selected:!bg-foreground aria-selected:!text-surface" onClick={() => setTab("mix")}>Activity mix</button>
-            <button role="tab" aria-selected={tab === "calls"} className="chip aria-selected:!bg-foreground aria-selected:!text-surface" onClick={() => setTab("calls")}>Models &amp; calls</button>
+            <button role="tab" aria-selected={tab === "calls"} className="chip aria-selected:!bg-foreground aria-selected:!text-surface" onClick={() => setTab("calls")}>Calls &amp; spend</button>
+            <button role="tab" aria-selected={tab === "models"} className="chip aria-selected:!bg-foreground aria-selected:!text-surface" onClick={() => setTab("models")}>⚙️ AI models</button>
           </div>
+          {tab === "models" && <AIModels passkey={key} demo={data === DEMO_DATA} />}
           {tab === "mix" && (
             <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:grid-rows-[minmax(0,1fr)]">
               <div className="lg:relative lg:min-h-0 lg:overflow-y-auto">

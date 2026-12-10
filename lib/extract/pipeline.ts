@@ -5,7 +5,7 @@ import { fetchTranscript, fetchVideoInfo, pickTrack, type VideoInfo } from "@/li
 import { safeFetch, FetchBlockedError } from "@/lib/server/fetch-guard";
 import { parsePage } from "./jsonld";
 import { heuristicIngredients, looksLikeFullRecipe } from "./heuristic";
-import { AIRefusalError, AIUnavailableError, geminiProvider, withFallback, type Part } from "@/lib/ai/provider";
+import { AIRefusalError, AIUnavailableError, geminiProvider, withTask, type Part } from "@/lib/ai/provider";
 import { CostTracker } from "@/lib/ai/cost";
 import { confidenceThreshold, hasGemini, textProviderName } from "@/lib/ai/config";
 import { EXTRACT_SCHEMA, EXTRACT_VERSION, extractSystemPrompt, type ExtractOutput } from "@/lib/ai/prompts/extract_recipe";
@@ -298,11 +298,12 @@ async function* fromImage(input: Extract<ExtractInput, { kind: "image" }>, start
 async function runGate(info: VideoInfo, description: string, transcript: string, tracker: CostTracker): Promise<GateOutput | null> {
   if (!textProviderName()) return null;
   try {
-    return await withFallback((p) =>
+    return await withTask("gate", (p, model) =>
       p.generateStructured<GateOutput>({
         label: GATE_VERSION,
         system: GATE_SYSTEM,
         tier: "cheap",
+        model,
         maxTokens: 2000,
         schema: GATE_SCHEMA as unknown as Record<string, unknown>,
         schemaName: "gate",
@@ -322,7 +323,7 @@ async function runGate(info: VideoInfo, description: string, transcript: string,
 }
 
 async function runExtract(mode: "text" | "image", parts: Part[], tracker: CostTracker): Promise<ExtractOutput> {
-  return withFallback((p) =>
+  return withTask("parsing", (p, model) =>
     p.generateStructured<ExtractOutput>({
       label: EXTRACT_VERSION,
       system: extractSystemPrompt(mode),
@@ -330,6 +331,7 @@ async function runExtract(mode: "text" | "image", parts: Part[], tracker: CostTr
       schema: EXTRACT_SCHEMA as unknown as Record<string, unknown>,
       schemaName: "recipe",
       tier: "main",
+      model,
       tracker,
     }),
   );
@@ -345,11 +347,12 @@ async function* finish(x: ExtractOutput, meta: BuildMeta, tracker: CostTracker, 
   // ELI5 + doneness + visual cues + tadka (cheap model). Optional: the recipe stands without it.
   yield progress("eli5", recipe.steps.some((s) => /tadka|temper|chhaunk/i.test(s.text)) ? "Working out the tadka order…" : "Making each step easy to follow…");
   try {
-    const enrich = await withFallback((p) =>
+    const enrich = await withTask("enrich", (p, model) =>
       p.generateStructured<EnrichOutput>({
         label: ENRICH_VERSION,
         system: ENRICH_SYSTEM,
         tier: "cheap",
+        model,
         schema: ENRICH_SCHEMA as unknown as Record<string, unknown>,
         schemaName: "enrich",
         parts: [{ type: "text", text: JSON.stringify({ title: recipe.title, steps: recipe.steps.map((s) => ({ idx: s.idx, text: s.text })), ingredients: recipe.ingredients.map((i) => i.nameEn) }) }],
@@ -365,11 +368,12 @@ async function* finish(x: ExtractOutput, meta: BuildMeta, tracker: CostTracker, 
   const unknownNames = recipe.ingredients.filter((i) => !i.nameHi).map((i) => i.nameEn);
   if (unknownNames.length || !recipe.titleHi) {
     try {
-      const t = await withFallback((p) =>
+      const t = await withTask("names", (p, model) =>
         p.generateStructured<TranslateOutput>({
           label: TRANSLATE_VERSION,
           system: TRANSLATE_SYSTEM,
           tier: "cheap",
+          model,
           maxTokens: 3000,
           schema: TRANSLATE_SCHEMA as unknown as Record<string, unknown>,
           schemaName: "names",

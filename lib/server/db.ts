@@ -42,6 +42,11 @@ export async function ensureTables() {
          ok boolean not null
        );
        alter table gk_costs add column if not exists channel text;
+       create table if not exists gk_settings (
+         key text primary key,
+         value jsonb not null,
+         updated_at timestamptz not null default now()
+       );
        create table if not exists gk_corrections (
          recipe_key text not null,
          field text not null,

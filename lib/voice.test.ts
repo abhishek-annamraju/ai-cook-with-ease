@@ -121,3 +121,12 @@ describe("'what do I do now' repeats the step", () => {
   it.each(["okay what do I do now", "where were we", "ab kya karna hai"])("%s → repeat", (t) => expect(parseCommand(t).type).toBe("repeat"));
   it("but 'what's next' still moves on", () => expect(parseCommand("what's next").type).toBe("next"));
 });
+
+describe("ticking: getting things out", () => {
+  it("understands put out / took out / kept", async () => {
+    const { parseCommand } = await import("./voice");
+    expect(parseCommand("I've put out the cumin and the turmeric")).toMatchObject({ type: "check", query: "cumin", more: ["turmeric"] });
+    expect(parseCommand("took out the ghee")).toMatchObject({ type: "check", query: "ghee" });
+    expect(parseCommand("kept the onions")).toMatchObject({ type: "check", query: "onions" });
+  });
+});

@@ -138,7 +138,7 @@ function parseAction(s: string): VoiceCommand | null {
   if (/\b(i have everything|got everything|have everything|everything is ready|all ready|all gathered|all done|sab hai|sab mil gaya|sab ready|sab ho gaya)\b/.test(s)) return { type: "checkAll" };
   let m = s.match(/^(?:untick|uncheck|remove|i don'?t have|don'?t have|no)\s+(.+)$/) ?? s.match(/^(.+?)\s+(?:nahi hai|missing|is missing)$/);
   if (m && !NOT_A_THING.has(m[1])) return { type: "uncheck", ...splitItems(m[1]) };
-  m = s.match(/^(?:got|i'?ve got|i have|have|tick|check|added|taken|le liya|liya|mil gaya)\s+(?:the\s+)?(.+)$/) ?? s.match(/^(?:the\s+)?(.+?)\s+(?:are\s+|is\s+)?(?:done|ready|ticked|ho gaya|ho gayi|mil gaya|le liya)$/);
+  m = s.match(/^(?:got|i'?ve got|i have|have|tick|check|added|taken|le liya|liya|mil gaya|(?:i'?ve |i )?(?:put out|took out|taken out|laid out|kept|set out|got out))\s+(?:the\s+)?(.+)$/) ?? s.match(/^(?:the\s+)?(.+?)\s+(?:are\s+|is\s+)?(?:done|ready|ticked|ho gaya|ho gayi|mil gaya|le liya)$/);
   if (m && !NOT_A_THING.has(m[1]) && !/^(next|agla|timer|step \d+)$/.test(m[1])) return { type: "check", ...splitItems(m[1]) };
   return null;
 }

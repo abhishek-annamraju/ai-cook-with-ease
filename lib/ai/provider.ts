@@ -2,6 +2,8 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { MODELS, fallbackProviderName, textProviderName, type TextProviderName } from "./config";
 import type { CostTracker } from "./cost";
+import { MODEL_CHOICES, choiceById, taskById, type AITaskId, type ProviderId } from "./tasks";
+import { getAISettings } from "@/lib/server/settings";
 
 /**
  * One interface for every AI provider: generateStructured, chat, costOf (see ./pricing).
@@ -25,7 +27,7 @@ export interface StructuredRequest {
   schemaName: string;
   tier?: Tier;
   maxTokens?: number;
-  /** Claude only: use this exact model instead of the tier's. */
+  /** Use this exact model instead of the tier's (set from the admin's AI models settings). */
   model?: string;
   /** Short, latency-sensitive calls (voice): no thinking. */
   fast?: boolean;
@@ -144,7 +146,7 @@ function openAICompatible(name: "openai" | "openrouter"): AIProvider {
   return {
     name,
     async generateStructured<T>(req: StructuredRequest): Promise<T> {
-      const m = model(req.tier);
+      const m = (name === "openai" && req.model) || model(req.tier);
       const content = req.parts.map((p) =>
         p.type === "image"
           ? { type: "image_url", image_url: { url: `data:${p.mediaType};base64,${p.base64}` } }
@@ -250,18 +252,38 @@ export function textProvider(): AIProvider {
   return PROVIDERS[name];
 }
 
+const hasKey = (p: ProviderId) => Boolean(p === "anthropic" ? process.env.ANTHROPIC_API_KEY : process.env.OPENAI_API_KEY);
+
+/** The model a task will use right now, given the admin setting and which keys exist (also shown in the admin). */
+export function resolveTask(taskId: AITaskId, settings: Partial<Record<AITaskId, string>>): { provider: ProviderId; model?: string; via: "setting" | "default" | "fallback" } | null {
+  const task = taskById(taskId);
+  if (!task) return null;
+  const chosen = settings[taskId] ?? task.defaultChoice;
+  const c = chosen === "auto" ? null : choiceById(chosen);
+  if (c && hasKey(c.provider)) return { provider: c.provider, model: c.model, via: settings[taskId] ? "setting" : "default" };
+  // Chosen provider has no key (or "auto"): the deployment's primary provider at the task's tier.
+  const primary = textProviderName();
+  if (!primary || primary === "openrouter") return null; // OpenRouter deployments keep their env model
+  // For the cheapest-only tasks, keep it cheapest on the other provider too.
+  const cheapest = c && task.options.length <= 2 ? MODEL_CHOICES.find((x) => x.provider === primary && task.options.includes(x.id)) : undefined;
+  return { provider: primary, model: cheapest?.model, via: c ? "fallback" : "default" };
+}
+
 /**
- * Runs on Claude when a Claude key is set (whatever the primary provider is), else the usual primary + fallback.
- * Used where a specific Claude model is wanted, e.g. Haiku for voice understanding.
+ * Runs an AI task on the model the admin chose for it (AI models tab), falling back to the other provider on an
+ * outage. `model` is undefined when the provider's own default for the tier should be used.
  */
-export async function withClaudeFirst<T>(fn: (p: AIProvider) => Promise<T>): Promise<T> {
-  if (!process.env.ANTHROPIC_API_KEY) return withFallback(fn);
+export async function withTask<T>(taskId: AITaskId, fn: (p: AIProvider, model?: string) => Promise<T>): Promise<T> {
+  const pick = resolveTask(taskId, await getAISettings());
+  if (!pick || !hasKey(pick.provider)) return withFallback((p) => fn(p));
   try {
-    return await fn(PROVIDERS.anthropic);
+    return await fn(PROVIDERS[pick.provider], pick.model);
   } catch (e) {
-    if (e instanceof AIRefusalError || e instanceof SyntaxError || !process.env.OPENAI_API_KEY) throw e;
-    console.error(`ai: anthropic failed (${e instanceof Error ? e.message.slice(0, 80) : "error"}); falling back to openai`);
-    return fn(PROVIDERS.openai);
+    if (e instanceof AIRefusalError || e instanceof SyntaxError) throw e;
+    const other: ProviderId = pick.provider === "anthropic" ? "openai" : "anthropic";
+    if (!hasKey(other)) throw e;
+    console.error(`ai: ${pick.provider} failed for ${taskId} (${e instanceof Error ? e.message.slice(0, 80) : "error"}); falling back to ${other}`);
+    return fn(PROVIDERS[other]);
   }
 }
 

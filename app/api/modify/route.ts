@@ -1,5 +1,5 @@
 import { MODIFIERS, MODIFIER_SCHEMA, MODIFIER_SYSTEM, MODIFIER_VERSION, type ModifierId, type ModifierOutput } from "@/lib/ai/prompts/modifier";
-import { AIUnavailableError, withFallback } from "@/lib/ai/provider";
+import { AIUnavailableError, withTask } from "@/lib/ai/provider";
 import { CostTracker } from "@/lib/ai/cost";
 import { applyModifier } from "@/lib/recipe/modify";
 import { resolveRecipe } from "@/lib/server/recipe-input";
@@ -31,11 +31,12 @@ export async function POST(request: Request) {
       steps: recipe.steps.map((s) => ({ idx: s.idx, text: s.text })),
     };
     try {
-      diff = await withFallback((p) =>
+      diff = await withTask("versions", (p, model) =>
         p.generateStructured<ModifierOutput>({
           label: MODIFIER_VERSION,
           system: MODIFIER_SYSTEM,
           tier: "main",
+          model,
           schema: MODIFIER_SCHEMA as unknown as Record<string, unknown>,
           schemaName: "modifier",
           parts: [{ type: "text", text: JSON.stringify(payload) }],

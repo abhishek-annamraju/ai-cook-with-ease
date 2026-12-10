@@ -1,5 +1,5 @@
 import { RESCUE_PROBLEMS, RESCUE_SCHEMA, RESCUE_SYSTEM, RESCUE_VERSION, type RescueOutput } from "@/lib/ai/prompts/nex_persona";
-import { AIUnavailableError, withFallback } from "@/lib/ai/provider";
+import { AIUnavailableError, withTask } from "@/lib/ai/provider";
 import { CostTracker } from "@/lib/ai/cost";
 import { recipeContext, resolveRecipe } from "@/lib/server/recipe-input";
 import { allow } from "@/lib/server/rate-limit";
@@ -38,11 +38,12 @@ export async function POST(request: Request) {
   if (!recipe || !allow(request, "rescue", 10)) return Response.json({ ...(fallback ?? { diagnosis: "Let's slow down.", fixes: [{ title: "Lower the flame", how: "Turn the flame to low while we think." }], comfort: "Breathe.", stopNow: null }), offline: true });
   const tracker = new CostTracker("rescue", recipe.id);
   try {
-    const out = await withFallback((p) =>
+    const out = await withTask("rescue", (p, model) =>
       p.generateStructured<RescueOutput>({
         label: RESCUE_VERSION,
         system: RESCUE_SYSTEM,
         tier: "cheap",
+        model,
         maxTokens: 2500,
         schema: RESCUE_SCHEMA as unknown as Record<string, unknown>,
         schemaName: "rescue",

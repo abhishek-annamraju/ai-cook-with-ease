@@ -1,0 +1,69 @@
+/**
+ * Every AI job in the app, the model it uses by default, and what the admin may switch it to.
+ * Shared by the server (to pick the model) and the admin page (to show and change it). No secrets here.
+ */
+export type ProviderId = "anthropic" | "openai";
+
+export interface ModelChoice {
+  id: string; // "anthropic:claude-haiku-5-5"
+  provider: ProviderId;
+  model: string;
+  label: string;
+}
+
+export const MODEL_CHOICES: ModelChoice[] = [
+  { id: "anthropic:claude-haiku-5-5", provider: "anthropic", model: "claude-haiku-5-5", label: "Claude Haiku 5.5 — cheapest Claude" },
+  { id: "anthropic:claude-sonnet-5-5", provider: "anthropic", model: "claude-sonnet-5-5", label: "Claude Sonnet 5.5" },
+  { id: "anthropic:claude-opus-5-5", provider: "anthropic", model: "claude-opus-5-5", label: "Claude Opus 5.5 — best quality" },
+  { id: "openai:gpt-5.4-nano", provider: "openai", model: "gpt-5.4-nano", label: "GPT-5.4 nano — cheapest OpenAI" },
+  { id: "openai:gpt-5.4-mini", provider: "openai", model: "gpt-5.4-mini", label: "GPT-5.4 mini" },
+];
+/** Understanding what a cook said or typed: only the two cheapest models, per the product decision. */
+const CHEAPEST = ["anthropic:claude-haiku-5-5", "openai:gpt-5.4-nano"];
+const ALL = MODEL_CHOICES.map((c) => c.id);
+
+export type AITaskId = "voiceIntent" | "chat" | "gate" | "parsing" | "enrich" | "names" | "steps" | "versions" | "rescue";
+
+export interface AITask {
+  id: AITaskId;
+  label: string;
+  what: string;
+  group: "Understanding the cook" | "Recipe parsing" | "Cooking help";
+  /** "auto" = the deployment's default (primary provider from env, by tier); else a choice id. */
+  defaultChoice: string;
+  tier: "main" | "cheap";
+  options: string[];
+}
+
+export const AI_TASKS: AITask[] = [
+  { id: "voiceIntent", group: "Understanding the cook", label: "Voice understanding", what: "Spoken phrases the on-device rules can't place (\"lighter on the stomach\")", defaultChoice: "anthropic:claude-haiku-5-5", tier: "cheap", options: CHEAPEST },
+  { id: "chat", group: "Understanding the cook", label: "Ask nex (typed or spoken)", what: "Answers questions about the recipe, including swaps and alternative ingredients", defaultChoice: "anthropic:claude-haiku-5-5", tier: "cheap", options: CHEAPEST },
+  { id: "gate", group: "Recipe parsing", label: "Is it a cooking video?", what: "A quick check before parsing; refuses non-recipes", defaultChoice: "auto", tier: "cheap", options: ALL },
+  { id: "parsing", group: "Recipe parsing", label: "Recipe parsing", what: "Turns captions and description into ingredients and steps", defaultChoice: "auto", tier: "main", options: ALL },
+  { id: "enrich", group: "Recipe parsing", label: "Simple steps & visual cues", what: "Plain-words steps, \"what it should look like\", tadka notes", defaultChoice: "auto", tier: "cheap", options: ALL },
+  { id: "names", group: "Recipe parsing", label: "Hindi ingredient names", what: "Hindi names for each ingredient", defaultChoice: "auto", tier: "cheap", options: ALL },
+  { id: "steps", group: "Cooking help", label: "Hindi steps", what: "Hindi steps for the helper page (once per recipe, then cached)", defaultChoice: "auto", tier: "cheap", options: ALL },
+  { id: "versions", group: "Cooking help", label: "Personal versions", what: "Less oil, vrat, Jain, healthier… with ingredient alternatives", defaultChoice: "auto", tier: "main", options: ALL },
+  { id: "rescue", group: "Cooking help", label: "Help! (fix a mistake)", what: "Too salty, burnt, too runny", defaultChoice: "auto", tier: "cheap", options: ALL },
+];
+
+export const taskById = (id: string) => AI_TASKS.find((t) => t.id === id);
+export const choiceById = (id: string) => MODEL_CHOICES.find((c) => c.id === id);
+
+/** Fixed parts of the voice system, shown for completeness (not switchable yet: the alternatives are paid or store audio). */
+export const FIXED_SYSTEMS = [
+  { label: "Speech to text (hearing)", value: "Browser speech recognition", note: "Free. Chrome sends audio to Google, Safari to Apple; we never store audio." },
+  { label: "nex's voice (speaking)", value: "Browser voice", note: "Free, built into the device." },
+  { label: "Video understanding", value: "Gemini (only when captions aren't enough)", note: "Set with GEMINI_MODEL; off without a Gemini key." },
+];
+
+/** Validates a saved settings object: unknown tasks or choices not allowed for that task are dropped. */
+export function cleanSettings(raw: unknown): Partial<Record<AITaskId, string>> {
+  const out: Partial<Record<AITaskId, string>> = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const t = taskById(k);
+    if (t && typeof v === "string" && (v === "auto" || t.options.includes(v))) out[t.id] = v;
+  }
+  return out;
+}
