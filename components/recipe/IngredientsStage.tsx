@@ -8,6 +8,7 @@ import { Qty, SOURCE_LABEL, qtyText } from "./Qty";
 import { EvidenceDialog, SourceLegend } from "./parts";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
 import { useRecipeFlow, type RecipeFlow } from "./useRecipeFlow";
+import { servingsCommand } from "./voiceActions";
 import type { Ingredient, Recipe } from "@/lib/types";
 
 /** Stage 2 — gather everything: one calm checklist, amounts with their source, and units you understand. */
@@ -44,10 +45,29 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
         back: { href: `/r/${id}`, stage: "overview" },
         onPhrase: (heard, say) => {
           const c = parseCommand(heard);
-          if (c.type !== "howMuch") return false;
-          const hit = matchIngredient(c.query, ings);
-          say(hit ? `${hit.name}: ${qtyText(hit, factor, prefs.measure)}.` : "Which one? Say how much and the name.");
-          return true;
+          if (c.type === "howMuch") {
+            const hit = matchIngredient(c.query, ings);
+            say(hit ? `${hit.name}: ${qtyText(hit, factor, prefs.measure)}.` : "Which one? Say how much and the name.");
+            return true;
+          }
+          if (c.type === "check" || c.type === "uncheck") {
+            const hit = matchIngredient(c.query, ings);
+            if (!hit) {
+              say(`I couldn't find ${c.query} in this recipe.`);
+              return true;
+            }
+            const want = c.type === "check";
+            if (checked.has(hit.id) !== want) f.toggleCheck(hit.id);
+            const left = ings.length - done - (want && !checked.has(hit.id) ? 1 : 0) + (!want && checked.has(hit.id) ? 1 : 0);
+            say(want ? (left <= 0 ? `${hit.name}, ticked. That's everything!` : `${hit.name}, ticked. ${left} to go.`) : `${hit.name}, unticked.`);
+            return true;
+          }
+          if (c.type === "checkAll") {
+            f.setAllChecked(ings.map((i) => i.id));
+            say("Everything's ticked. Say next when you're ready.");
+            return true;
+          }
+          return servingsCommand(c, f, say);
         },
       }}
       footer={

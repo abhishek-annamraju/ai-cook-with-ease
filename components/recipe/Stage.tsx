@@ -128,6 +128,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
   const router = useRouter();
   const prefs = usePrefs();
   const [speaking, setSpeaking] = useState(false);
+  const [heard, setHeard] = useState<string | null>(null);
   const say = (t: string) => {
     if (!speechSupported()) return;
     setSpeaking(true);
@@ -144,12 +145,21 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     paused: speaking,
     lang: prefs.language,
     onPhrase: (heard) => {
+      setHeard(heard);
       if (voice.onPhrase?.(heard, say)) return;
       const c = parseCommand(heard);
-      if (c.type === "next") go(voice.next);
+      if (c.type === "next" || c.type === "check" || c.type === "checkAll") go(voice.next); // "done" with nothing to tick → move on
       else if (c.type === "back") go(voice.back);
       else if (c.type === "repeat") say(voice.text);
       else if (c.type === "stopListening") prefs.set({ handsFree: false });
+      else if (c.type === "units") {
+        prefs.set({ measure: c.system });
+        say(c.system === "metric" ? "Showing grams and millilitres." : c.system === "us" ? "Showing cups and spoons." : "Showing katori and chammach.");
+      } else if (c.type === "setting") {
+        prefs.set({ [c.key]: c.value });
+        if (c.key === "voiceOn" && !c.value) stopSpeaking();
+        else say(c.key === "talkLess" ? (c.value ? "Okay, I'll keep it short." : "Okay, I'll explain more.") : c.key === "simpleSteps" ? (c.value ? "Simple words it is." : "Showing the creator's exact words.") : "I'll read things aloud.");
+      } else if (c.type !== "none") say("I can't do that here. Try next, back, or repeat.");
     },
   });
   // Hands-free: read the stage as the cook arrives.
@@ -165,7 +175,11 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
 
   return (
     <div className="flex shrink-0 items-center gap-1.5 print:hidden">
-      {listener.state === "listening" && <span className="hidden text-sm font-semibold text-leaf md:inline">● say &ldquo;next&rdquo;</span>}
+      {listener.state === "listening" && (
+        <span className="hidden max-w-[14rem] truncate text-sm font-semibold text-leaf md:inline" aria-live="polite">
+          {heard ? <>● heard &ldquo;{heard}&rdquo;</> : <>● listening</>}
+        </span>
+      )}
       {speechSupported() && (
         <button
           className="chip"

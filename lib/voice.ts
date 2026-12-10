@@ -16,7 +16,38 @@ export type VoiceCommand =
   | { type: "rescue" }
   | { type: "ask"; question: string }
   | { type: "stopListening" }
+  // actions + settings (hands-free beyond next/back)
+  | { type: "check"; query: string }
+  | { type: "uncheck"; query: string }
+  | { type: "checkAll" }
+  | { type: "servings"; n: number }
+  | { type: "scale"; factor: number }
+  | { type: "units"; system: "indian" | "metric" | "us" }
+  | { type: "modifier"; id: ModifierWord }
+  | { type: "modifierOff" }
+  | { type: "setting"; key: "talkLess" | "simpleSteps" | "voiceOn"; value: boolean }
   | { type: "none" };
+
+/** Spoken names for the "Make it my way" options (ids match lib/ai/prompts/modifier.ts). */
+const MODIFIER_WORDS = {
+  less_oil: ["less oil", "kam tel", "low oil", "less ghee"],
+  healthier: ["healthier", "make it healthy", "healthy version"],
+  less_spicy: ["less spicy", "kam teekha", "kam tikha", "mild", "not spicy"],
+  vrat: ["vrat", "fasting", "upvas", "navratri"],
+  ghar_ka: ["ghar ka", "simple version", "simpler"],
+  restaurant: ["restaurant style", "restaurant"],
+  no_onion_garlic: ["no onion", "without onion", "no garlic", "bina pyaaz", "bina pyaz"],
+  jain: ["jain"],
+  abroad: ["abroad", "cooking abroad", "supermarket"],
+} as const;
+export type ModifierWord = keyof typeof MODIFIER_WORDS;
+
+const NUM_WORDS: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, che: 6, saat: 7, aath: 8, nau: 9, das: 10,
+};
+const toNum = (w: string) => (/^\d+$/.test(w) ? Number(w) : NUM_WORDS[w] ?? null);
+const NOT_A_THING = new Set(["all", "it", "that", "this", "step", "everything", "sab", "the step", "cooking"]);
 
 const has = (s: string, words: string[]) => words.some((w) => new RegExp(`(^|\\s)${w}(\\s|$|[?.!,])`, "i").test(s));
 
@@ -24,13 +55,14 @@ export function parseCommand(raw: string): VoiceCommand {
   const s = raw.toLowerCase().replace(/[।]/g, " ").replace(/\s+/g, " ").trim();
   if (!s) return { type: "none" };
 
-  // "nex, ..." → a question for Dadi (unless it's clearly a navigation word)
   // "nex, …" → a question for nex. Speech engines often hear "nex" as "next", so with "next" we also need
   // the rest to read like a question — "next step please" still means next.
   const wake = s.match(/^(?:hey |ok |hi )?(nex|necks|nix|next)[\s,]+(.+)$/i);
   const isQuestion = (q: string) => /^(how|what|why|when|where|which|can|could|should|is|are|do|does|will|kya|kitna|kitni|kaise|kab)\b/i.test(q) || q.endsWith("?");
   const nex = wake && (wake[1].toLowerCase() !== "next" || isQuestion(wake[2])) ? wake : null;
   if (nex && nex[2].split(" ").length > 2) return { type: "ask", question: nex[2] };
+  const action = parseAction(s);
+  if (action) return action;
 
   // timers first: "add 2 more minutes", "do minute aur", "2 minute aur badhao", "timer shuru"
   if (/(add|more|aur|और|extra|badhao|plus)/i.test(s)) {
@@ -58,6 +90,44 @@ export function parseCommand(raw: string): VoiceCommand {
   if (has(s, ["repeat", "again", "dobara", "dobaara", "phir se", "fir se", "दोबारा", "फिर से", "say again", "what"])) return { type: "repeat" };
   if (nex) return { type: "ask", question: nex[2] };
   return { type: "none" };
+}
+
+/** Hands-free actions and settings: tick ingredients, servings, units, personal versions, talk less… */
+function parseAction(s: string): VoiceCommand | null {
+  if (/\b(help|bachao|mistake|galti|burnt|jal gay|too salty|namak zyada)/.test(s)) return null; // Help! wins
+  const words = s.split(" ");
+  // servings: "serves 6", "make it for 6", "6 people", "for 4 log"; or "double it", "half"
+  const sv =
+    s.match(/\b(?:serves?|servings?|make it for|make for|cook for|banao)\s+(\w+)/) ??
+    s.match(/\b(\w+)\s+(?:people|persons|servings|log|logon|logo)\b/);
+  const n = sv ? toNum(sv[1]) : null;
+  if (n && n > 0 && n <= 50) return { type: "servings", n };
+  if (/\b(double|twice|dugna)\b/.test(s)) return { type: "scale", factor: 2 };
+  if (/\b(triple|teen guna)\b/.test(s)) return { type: "scale", factor: 3 };
+  if (/\b(half|halve|aadha)\b/.test(s) && words.length <= 4) return { type: "scale", factor: 0.5 };
+  // units (short phrases only, so "1 katori dal" questions aren't caught)
+  if (words.length <= 4) {
+    if (/\b(grams?|metric|ml)\b/.test(s)) return { type: "units", system: "metric" };
+    if (/\b(cups?|us units|american)\b/.test(s)) return { type: "units", system: "us" };
+    if (/\b(katori|chammach|indian units|spoons)\b/.test(s)) return { type: "units", system: "indian" };
+  }
+  // settings
+  if (/\b(talk less|less talking|kam bolo|be brief|shorter)\b/.test(s)) return { type: "setting", key: "talkLess", value: true };
+  if (/\b(talk more|more detail|explain more)\b/.test(s)) return { type: "setting", key: "talkLess", value: false };
+  if (/\b(simple words|simpler words|easy words)\b/.test(s)) return { type: "setting", key: "simpleSteps", value: true };
+  if (/\b(creator'?s words|exact words|original words)\b/.test(s)) return { type: "setting", key: "simpleSteps", value: false };
+  if (/\b(stop reading|don'?t read|mute|read aloud off|quiet)\b/.test(s)) return { type: "setting", key: "voiceOn", value: false };
+  if (/\b(read aloud|read to me|unmute|speak)\b/.test(s)) return { type: "setting", key: "voiceOn", value: true };
+  // personal versions
+  if (/\b(original|undo|reset|as it was)\b/.test(s)) return { type: "modifierOff" };
+  for (const [id, list] of Object.entries(MODIFIER_WORDS)) if (list.some((w) => s.includes(w))) return { type: "modifier", id: id as ModifierWord };
+  // ticking things off
+  if (/\b(i have everything|got everything|have everything|everything is ready|all ready|all gathered|sab hai|sab mil gaya|sab ready)\b/.test(s)) return { type: "checkAll" };
+  let m = s.match(/^(?:untick|uncheck|remove|i don'?t have|don'?t have|no)\s+(.+)$/) ?? s.match(/^(.+?)\s+(?:nahi hai|missing|is missing)$/);
+  if (m && !NOT_A_THING.has(m[1])) return { type: "uncheck", query: m[1] };
+  m = s.match(/^(?:got|i'?ve got|i have|have|tick|check|added|taken|le liya|liya|mil gaya)\s+(?:the\s+)?(.+)$/) ?? s.match(/^(?:the\s+)?(.+?)\s+(?:are\s+|is\s+)?(?:done|ready|ticked|ho gaya|ho gayi|mil gaya|le liya)$/);
+  if (m && !NOT_A_THING.has(m[1]) && !/^(next|agla|timer|step \d+)$/.test(m[1])) return { type: "check", query: m[1] };
+  return null;
 }
 
 /** Finds the ingredient the cook is asking about ("kitna jeera?" → cumin). */

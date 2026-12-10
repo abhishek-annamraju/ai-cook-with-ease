@@ -220,11 +220,31 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
           return void sendToNex(c.question);
         case "stopListening":
           return prefs.set({ handsFree: false });
+        case "check":
+        case "checkAll":
+          return goTo(stepIdx + 1); // "onions done" while cooking = this step is done
+        case "units":
+          prefs.set({ measure: c.system });
+          return say(c.system === "metric" ? "Showing grams." : c.system === "us" ? "Showing cups." : "Showing katori and chammach.", "ok");
+        case "setting":
+          prefs.set({ [c.key]: c.value });
+          if (c.key === "voiceOn" && !c.value) return stopSpeaking();
+          return say(c.key === "talkLess" ? (c.value ? "Okay, I'll keep it short." : "Okay, I'll explain more.") : c.key === "simpleSteps" ? "Okay." : "I'll read aloud.", "ok");
+        case "servings":
+        case "scale": {
+          const base = original.servings;
+          if (base) setProgress(id, { servings: c.type === "servings" ? c.n : Math.max(1, Math.round(base * c.factor)) });
+          else setProgress(id, { mult: c.type === "servings" ? c.n : c.factor });
+          return say("Done — I've changed the amounts.", "ok");
+        }
+        case "modifier":
+        case "modifierOff":
+          return say("Change the version on the overview before you start cooking.", "explaining");
         default:
           return;
       }
     },
-    [goTo, stepIdx, stepMood, say, stepSpeech, stepIngredients, ingredients, factor, prefs, timers, startStepTimer, sendToNex, steps.length],
+    [goTo, stepIdx, stepMood, say, stepSpeech, stepIngredients, ingredients, factor, prefs, timers, startStepTimer, sendToNex, steps.length, original.servings, setProgress, id],
   );
   const listener = useListener({ enabled: started && prefs.handsFree && !done, paused: speaking || panel === "nex", lang: prefs.language, onPhrase });
 

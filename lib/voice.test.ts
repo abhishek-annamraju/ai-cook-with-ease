@@ -40,3 +40,37 @@ describe("parseCommand", () => {
     expect(parseCommand("nex agla")).toEqual({ type: "next" });
   });
 });
+
+describe("hands-free actions and settings", () => {
+  it.each([
+    ["got jeera", { type: "check", query: "jeera" }],
+    ["jeera done", { type: "check", query: "jeera" }],
+    ["the onions are ready", { type: "check", query: "onions" }],
+    ["chopping done", { type: "check", query: "chopping" }],
+    ["tick haldi", { type: "check", query: "haldi" }],
+    ["untick ghee", { type: "uncheck", query: "ghee" }],
+    ["ghee nahi hai", { type: "uncheck", query: "ghee" }],
+    ["I have everything", { type: "checkAll" }],
+    ["serves 6", { type: "servings", n: 6 }],
+    ["make it for six", { type: "servings", n: 6 }],
+    ["4 people", { type: "servings", n: 4 }],
+    ["double it", { type: "scale", factor: 2 }],
+    ["half", { type: "scale", factor: 0.5 }],
+    ["in grams", { type: "units", system: "metric" }],
+    ["cups please", { type: "units", system: "us" }],
+    ["less oil", { type: "modifier", id: "less_oil" }],
+    ["make it jain", { type: "modifier", id: "jain" }],
+    ["back to original", { type: "modifierOff" }],
+    ["talk less", { type: "setting", key: "talkLess", value: true }],
+    ["stop reading", { type: "setting", key: "voiceOn", value: false }],
+    ["simple words", { type: "setting", key: "simpleSteps", value: true }],
+  ])("%s", (input, cmd) => expect(parseCommand(input)).toEqual(cmd));
+
+  it("keeps the old commands working", () => {
+    expect(parseCommand("done").type).toBe("next");
+    expect(parseCommand("ho gaya").type).toBe("next");
+    expect(parseCommand("add 2 more minutes").type).toBe("timerAdd");
+    expect(parseCommand("wait for 2 minutes").type).not.toBe("servings");
+    expect(parseCommand("how much jeera").type).toBe("howMuch");
+  });
+});

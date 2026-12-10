@@ -11,6 +11,8 @@ import { fmt, remaining, useTimers } from "@/components/cook/useTimers";
 import { Qty } from "./Qty";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
 import { useRecipeFlow, type RecipeFlow } from "./useRecipeFlow";
+import { looselyMatches, servingsCommand } from "./voiceActions";
+import { parseCommand } from "@/lib/voice";
 import type { Ingredient, Recipe } from "@/lib/types";
 
 /** Stage 3 — before the flame goes on: start-ahead jobs, chopping, measuring, the tadka line-up. */
@@ -38,6 +40,35 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
           : "Nothing to prepare. Say next to start cooking.",
         next: { href: `/r/${id}/cook?go=1`, stage: "cook" },
         back: { href: `/r/${id}/ingredients`, stage: "ingredients" },
+        onPhrase: (heard, say) => {
+          const c = parseCommand(heard);
+          if (c.type === "check" || c.type === "uncheck") {
+            const t = tasks.find((x) => looselyMatches(c.query, `${x.title} ${x.items.map((i) => i.text).join(" ")}`));
+            if (!t) {
+              say(`Which one? You can say "chopping done" or "all done".`);
+              return true;
+            }
+            const want = c.type === "check";
+            if (prepDone.has(t.id) !== want) f.togglePrep(t.id);
+            const left = tasks.filter((x) => x.id !== t.id && !prepDone.has(x.id)).length;
+            say(want ? (left ? `Done: ${t.title.replace(/[.,]$/, "")}. ${left} left.` : "All prepared. Say next to start cooking.") : `Okay, ${t.title.replace(/[.,]$/, "")} isn't done.`);
+            return true;
+          }
+          if (c.type === "checkAll" || (c.type === "next" && /^all (done|ready)$/i.test(heard.trim()))) {
+            for (const t of tasks) if (!prepDone.has(t.id)) f.togglePrep(t.id);
+            say("All prepared. Say next to start cooking.");
+            return true;
+          }
+          if (c.type === "timerStart") {
+            const t = tasks.find((x) => x.timerSec);
+            if (t) {
+              timers.start(t.id, t.timerSec! * 1000, 0);
+              say(`Timer started for ${fmt(t.timerSec! * 1000)}.`);
+            } else say("There's nothing to time here.");
+            return true;
+          }
+          return servingsCommand(c, f, say);
+        },
       }}
       footer={
         <StageFooter

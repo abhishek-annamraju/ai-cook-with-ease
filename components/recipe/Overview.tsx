@@ -17,6 +17,8 @@ import { FeedbackDialog } from "./FeedbackDialog";
 import { NotesList, RenameDialog, TimeToTable } from "./parts";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
 import { useRecipeFlow, type RecipeFlow } from "./useRecipeFlow";
+import { servingsCommand } from "./voiceActions";
+import { parseCommand } from "@/lib/voice";
 import type { Recipe } from "@/lib/types";
 
 const MOD_ORDER: ModifierId[] = ["less_oil", "healthier", "less_spicy", "vrat", "ghar_ka", "restaurant", "no_onion_garlic", "jain", "abroad"];
@@ -101,25 +103,47 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
       id={id}
       current="overview"
       onGo={f.markStage}
-      voice={{ text: overviewSpeech(recipe, f.servings), next: { href: `/r/${id}/ingredients`, stage: "ingredients" } }}
+      voice={{
+        text: overviewSpeech(recipe, f.servings),
+        next: { href: `/r/${id}/ingredients`, stage: "ingredients" },
+        onPhrase: (heard, say) => {
+          const c = parseCommand(heard);
+          if (c.type === "modifier") {
+            say(`Okay — ${MODIFIERS[c.id].label.toLowerCase()}. One moment.`);
+            void applyMod(c.id);
+            return true;
+          }
+          if (c.type === "modifierOff") {
+            f.setActive(null);
+            say("Back to the original recipe.");
+            return true;
+          }
+          return servingsCommand(c, f, say);
+        },
+      }}
       footer={<StageFooter next={{ href: `/r/${id}/ingredients`, label: "Gather ingredients", tour: "next-stage" }} onNext={() => f.markStage("ingredients")} hint={`${recipe.ingredients.filter((i) => !i.removed).length} ingredients · ${recipe.steps.length} steps`} />}
     >
-      {resuming && (
-        <div className="card mx-auto mb-6 flex max-w-3xl flex-wrap items-center gap-3 border-haldi bg-haldi-soft p-4">
-          <Nex mood="hello" seed={id} size={44} />
-          <p className="flex-1 font-semibold">Welcome back! Pick up where you left off?</p>
-          <Link className="btn btn-primary btn-sm" href={resumeHref(id, progress)}>Continue</Link>
-        </div>
-      )}
-      <article aria-labelledby="recipe-title" className={clsx("mx-auto grid w-full gap-5 lg:h-full lg:content-center", recipe.videoId ? "max-w-6xl lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-8" : "max-w-5xl")}>
-        {recipe.videoId && <VideoEmbed videoId={recipe.videoId} title={recipe.title} thumbnailUrl={recipe.thumbnailUrl} />}
-
+      <article
+        aria-labelledby="recipe-title"
+        className="grid w-full gap-6 lg:h-full lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-12"
+      >
+        {/* Left: nex (or the video), what we're making, and the quick actions. */}
         <div className="space-y-4">
-          {/* Who and what — nex introduces the dish in one line. */}
-          <header className="flex items-start gap-3 sm:gap-4">
-            <Nex mood={headerMood} seed={id} size={64} className="mt-1 hidden sm:block" />
+          {resuming && (
+            <div className="card flex flex-wrap items-center gap-3 border-haldi bg-haldi-soft px-4 py-2.5">
+              <p className="flex-1 font-semibold">Welcome back! Pick up where you left off?</p>
+              <Link className="btn btn-primary btn-sm" href={resumeHref(id, progress)}>Continue</Link>
+            </div>
+          )}
+          {recipe.videoId ? (
+            <VideoEmbed videoId={recipe.videoId} title={recipe.title} thumbnailUrl={recipe.thumbnailUrl} />
+          ) : (
+            <Nex mood={headerMood} seed={id} size={176} className="mx-auto hidden lg:block" />
+          )}
+          <header className="flex items-start gap-3 lg:block lg:text-center">
+            <Nex mood={headerMood} seed={id} size={64} className={clsx("mt-1", recipe.videoId ? "lg:hidden" : "lg:hidden")} />
             <div className="min-w-0 flex-1">
-              <h1 id="recipe-title" className="font-display text-2xl font-extrabold leading-tight lg:text-3xl">{f.saved?.customName ?? recipe.title}</h1>
+              <h1 id="recipe-title" className="font-display text-2xl font-extrabold leading-tight lg:text-4xl">{f.saved?.customName ?? recipe.title}</h1>
               <p className="text-muted">
                 {(recipe.titleHi || f.saved?.customName) && (
                   <span lang={recipe.titleHi && !f.saved?.customName ? "hi" : undefined}>{f.saved?.customName ? recipe.title : recipe.titleHi} · </span>
@@ -142,35 +166,48 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
               {recipe.summary && <p className="mt-1 font-display text-lg italic leading-snug">&ldquo;{recipe.summary}&rdquo;</p>}
             </div>
           </header>
+          <div className="flex flex-wrap items-center gap-2 print:hidden lg:justify-center" aria-label="More actions">
+            <button className="btn btn-ghost btn-sm" onClick={() => (isSaved ? lib.save(id, false) : setRenameOpen(true))}>{isSaved ? "★ Saved" : "☆ Save"}</button>
+            <ShareMenu recipe={recipe} factor={f.factor} />
+            <Link className="btn btn-ghost btn-sm" href={`/helper/${id}`}>🧑‍🍳 For my cook</Link>
+            <details className="relative">
+              <summary className="btn btn-ghost btn-sm list-none" aria-label="More">⋯</summary>
+              <div className="card absolute bottom-full left-0 z-10 mb-2 flex w-44 flex-col p-2">
+                <button className="rounded-lg px-3 py-2 text-left hover:bg-surface-2" onClick={() => setFeedbackOpen(true)}>🚩 Report a problem</button>
+                <button className="rounded-lg px-3 py-2 text-left hover:bg-surface-2" onClick={() => window.print()}>🖨 Print</button>
+              </div>
+            </details>
+          </div>
+        </div>
 
-          <dl className="grid grid-cols-3 gap-2 sm:gap-3" data-tour="overview-facts">
-            <div className="card px-3 py-2">
-              <dt className="text-xs text-muted">⏱ Time</dt>
-              <dd><TimeToTable t={recipe.timeToTable} /></dd>
+        {/* Right: the details, in one calm column. */}
+        <div className="space-y-4">
+          <dl className="card flex flex-wrap items-center divide-x divide-border px-2 py-2" data-tour="overview-facts">
+            <div className="flex items-center gap-2 px-3 py-1">
+              <dt className="text-sm text-muted">⏱<span className="sr-only">Time</span></dt>
+              <dd className="flex items-baseline gap-1.5"><TimeToTable t={recipe.timeToTable} /></dd>
             </div>
-            <div className="card px-3 py-2">
-              <dt className="text-xs text-muted" id="serv-label">🍽 {original.servings ? "Serves" : "Amount"}</dt>
-              <dd role="group" aria-labelledby="serv-label">
+            <div className="flex items-center gap-2 px-3 py-1" role="group" aria-labelledby="serv-label">
+              <dt className="text-sm text-muted" id="serv-label">{original.servings ? "Serves" : "Amount"}</dt>
+              <dd className="flex items-center gap-1">
                 {original.servings ? (
-                  <div className="flex items-center gap-1">
+                  <>
                     <button className="btn btn-ghost btn-sm !min-h-[32px] !px-2.5" onClick={() => f.setServings((f.servings ?? original.servings!) - 1)} aria-label="Fewer servings">−</button>
                     <output className="min-w-[2ch] text-center text-lg font-bold" aria-live="polite">{f.servings}</output>
                     <button className="btn btn-ghost btn-sm !min-h-[32px] !px-2.5" onClick={() => f.setServings((f.servings ?? original.servings!) + 1)} aria-label="More servings">+</button>
-                  </div>
+                  </>
                 ) : (
-                  <div className="flex flex-wrap gap-1">
-                    {[0.5, 1, 2].map((m) => (
-                      <button key={m} className="chip !min-h-[32px] !px-2" aria-pressed={f.mult === m} onClick={() => f.setMult(m)}>×{formatQty(m)}</button>
-                    ))}
-                  </div>
+                  [0.5, 1, 2].map((m) => (
+                    <button key={m} className="chip !min-h-[32px] !px-2" aria-pressed={f.mult === m} onClick={() => f.setMult(m)}>×{formatQty(m)}</button>
+                  ))
                 )}
-                {original.servingsSource === "ai_estimated" && <span className="text-xs text-estimate">my estimate</span>}
+                {original.servingsSource === "ai_estimated" && <span className="text-xs text-estimate">guess</span>}
               </dd>
             </div>
-            <div className="card px-3 py-2">
-              <dt className="text-xs text-muted">🥗 Diet</dt>
-              <dd className="text-lg font-bold capitalize leading-tight">{recipe.dietTags[0] ?? "—"}</dd>
-              {recipe.allergens.length > 0 && <dd className="text-xs">⚠️ {recipe.allergens.join(", ")}</dd>}
+            <div className="flex items-center gap-2 px-3 py-1">
+              <dt className="sr-only">Diet</dt>
+              <dd className="font-bold capitalize">🥗 {recipe.dietTags[0] ?? "—"}</dd>
+              {recipe.allergens.length > 0 && <dd className="text-sm text-muted">⚠️ {recipe.allergens.join(", ")}</dd>}
             </div>
           </dl>
 
@@ -180,7 +217,7 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
             </p>
           )}
 
-          <div className={clsx("rounded-xl px-3 py-2", unsure ? "border border-chilli bg-chilli-soft" : "bg-surface-2/70")}>
+          <div className={clsx("rounded-xl px-3 py-2", unsure ? "border border-chilli bg-chilli-soft" : "bg-surface/70")}>
             <button className="flex w-full items-center gap-2 text-left" onClick={() => setShowNotes(!showNotes)} aria-expanded={showNotes}>
               <span className={clsx("font-semibold", level === "high" ? "text-leaf" : level === "low" ? "text-chilli" : "")}>
                 {level === "high" ? "✓" : level === "medium" ? "≈" : "!"} {Math.round(conf * 100)}% sure
@@ -219,19 +256,10 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
             )}
           </section>
 
-          <div className="flex flex-wrap items-center gap-2 print:hidden" aria-label="More actions">
-            <button className="btn btn-ghost btn-sm" onClick={() => (isSaved ? lib.save(id, false) : setRenameOpen(true))}>{isSaved ? "★ Saved" : "☆ Save"}</button>
-            <ShareMenu recipe={recipe} factor={f.factor} />
-            <Link className="btn btn-ghost btn-sm" href={`/helper/${id}`}>🧑‍🍳 For my cook</Link>
-            <details className="relative">
-              <summary className="btn btn-ghost btn-sm list-none" aria-label="More">⋯</summary>
-              <div className="card absolute bottom-full left-0 z-10 mb-2 flex w-44 flex-col p-2">
-                <button className="rounded-lg px-3 py-2 text-left hover:bg-surface-2" onClick={() => setFeedbackOpen(true)}>🚩 Report a problem</button>
-                <button className="rounded-lg px-3 py-2 text-left hover:bg-surface-2" onClick={() => window.print()}>🖨 Print</button>
-              </div>
-            </details>
-            <span className="ml-auto text-xs text-muted">{recipe.extraction.model || "AI"} · ${recipe.extraction.costUsd.toFixed(4)}{recipe.corrections ? ` · fixed by cooks ${recipe.corrections}×` : ""}</span>
-          </div>
+          {f.prefs.handsFree && (
+            <p className="text-sm text-muted">🎙️ Try saying: &ldquo;serves 6&rdquo;, &ldquo;less oil&rdquo;, &ldquo;in grams&rdquo;, &ldquo;next&rdquo;.</p>
+          )}
+          <p className="text-xs text-muted">{recipe.extraction.model || "AI"} · ${recipe.extraction.costUsd.toFixed(4)}{recipe.corrections ? ` · fixed by cooks ${recipe.corrections}×` : ""}</p>
         </div>
       </article>
 
