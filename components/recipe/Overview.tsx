@@ -18,7 +18,6 @@ import { NotesList, RenameDialog, TimeToTable } from "./parts";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
 import { useRecipeFlow, type RecipeFlow } from "./useRecipeFlow";
 import { servingsCommand } from "./voiceActions";
-import { parseCommand } from "@/lib/voice";
 import type { Recipe } from "@/lib/types";
 
 const MOD_ORDER: ModifierId[] = ["less_oil", "healthier", "less_spicy", "vrat", "ghar_ka", "restaurant", "no_onion_garlic", "jain", "abroad"];
@@ -106,8 +105,10 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
       voice={{
         text: overviewSpeech(recipe, f.servings),
         next: { href: `/r/${id}/ingredients`, stage: "ingredients" },
-        onPhrase: (heard, say) => {
-          const c = parseCommand(heard);
+        stage: "overview",
+        recipe,
+        items: MOD_ORDER.map((m) => MODIFIERS[m].label),
+        onCommand: (c, say) => {
           if (c.type === "modifier") {
             say(`Okay — ${MODIFIERS[c.id].label.toLowerCase()}. One moment.`);
             void applyMod(c.id);

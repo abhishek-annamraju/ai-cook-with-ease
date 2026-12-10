@@ -22,10 +22,10 @@ interface Data {
 const DEMO_LOG = (() => {
   const r = (recipeKey: string, scope: string, costUsd: number, channel?: "voice" | "text") => ({ recipeKey, scope, costUsd, channel });
   return [
-    r("t_dal", "extract", 0.0104), r("t_dal", "nex", 0.0004, "voice"), r("t_dal", "nex", 0.0005, "voice"), r("t_dal", "nex", 0.0004, "voice"), r("t_dal", "nex", 0.0004, "text"), r("t_dal", "modify", 0.0021), r("t_dal", "translate", 0.0004),
+    r("t_dal", "extract", 0.0104), r("t_dal", "intent", 0.0001, "voice"), r("t_dal", "intent", 0.0001, "voice"), r("t_dal", "nex", 0.0004, "voice"), r("t_dal", "nex", 0.0005, "voice"), r("t_dal", "nex", 0.0004, "voice"), r("t_dal", "nex", 0.0004, "text"), r("t_dal", "modify", 0.0021), r("t_dal", "translate", 0.0004),
     r("t_rajma", "extract", 0.0147), r("t_rajma", "nex", 0.0005, "voice"), r("t_rajma", "rescue", 0.0004), r("t_rajma", "nex", 0.0004, "text"),
     r("t_poha", "extract", 0.0105), r("t_poha", "nex", 0.0004, "text"), r("t_poha", "modify", 0.0021),
-    r("t_chai", "extract", 0.0076), r("t_chai", "nex", 0.0003, "voice"),
+    r("t_chai", "extract", 0.0076), r("t_chai", "intent", 0.0001, "voice"), r("t_chai", "nex", 0.0003, "voice"),
     r("t_paratha", "extract", 0.0099), r("t_paratha", "rescue", 0.0004), r("t_paratha", "nex", 0.0005, "voice"), r("t_paratha", "translate", 0.0004),
   ];
 })();

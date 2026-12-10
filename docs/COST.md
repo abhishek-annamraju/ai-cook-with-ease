@@ -31,6 +31,7 @@ Other features, per use (from `/admin/costs`):
 | Ask nex (one question) | cheap | ~$0.0004 |
 | Rescue | cheap | ~$0.0004 |
 | Hindi steps for the cook (once per recipe, then cached for everyone) | cheap | ~$0.0004 |
+| Voice understanding (only for phrases the on-device matcher can't place) | cheap | ~$0.0001 per phrase; most voice commands cost $0 |
 
 ## Estimated for other providers (not measured: no key in the build sandbox)
 

@@ -15,6 +15,7 @@ Commit after every meaningful change; history is never squashed. Times are commi
 | `330839f` 19:04 | 7 | Eval harness + scorer (tests) + 7 runnable cases + 8 real-video slots | The first eval run found a real bug (below). |
 | later | 8+ | Docs and write-up; heritage palette and kitchen background; guided overlay tour; demo mode (`/demo`); four-stage guided recipe (Overview → Ingredients → Prepare → Cook); hands-free voice on every stage; no-scroll layouts | Each change verified in a browser at several screen sizes. |
 | latest | — | **Rebrand: Dadi → nex.** "Cook with nex": a gender- and culture-neutral companion with 75 context-matched expressions (DECISIONS 8c, 8d). | Chat replies now carry a mood from the AI. |
+| latest | — | **Smarter voice.** "Let's go ahead" moves on; phrases the free on-device matcher can't place go to a cheap AI intent call (DECISIONS 18b). Multi-item ticks ("cumin and turmeric"), and "Voice understanding" is its own cost line in the admin. | Tested with real phrases against the live model. |
 
 ## AI moments
 

@@ -77,7 +77,7 @@ export function useListener(opts: {
   enabled: boolean;
   paused: boolean;
   lang: "en" | "hi" | "hinglish";
-  onPhrase: (text: string) => void;
+  onPhrase: (text: string, alternatives: string[]) => void;
   pick?: (alternatives: string[]) => string;
   idleMs?: number;
 }) {
@@ -125,7 +125,7 @@ export function useListener(opts: {
         const t = pick.current ? pick.current(alts) : alts[0];
         setInterim("");
         setHeard(t);
-        onPhrase.current(t);
+        onPhrase.current(t, alts);
       }
     };
     r.onerror = (e) => {

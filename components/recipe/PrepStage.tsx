@@ -12,7 +12,6 @@ import { Qty } from "./Qty";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
 import { useRecipeFlow, type RecipeFlow } from "./useRecipeFlow";
 import { looselyMatches, servingsCommand } from "./voiceActions";
-import { parseCommand } from "@/lib/voice";
 import type { Ingredient, Recipe } from "@/lib/types";
 
 /** Stage 3 — before the flame goes on: start-ahead jobs, chopping, measuring, the tadka line-up. */
@@ -40,8 +39,10 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
           : "Nothing to prepare. Say next to start cooking.",
         next: { href: `/r/${id}/cook?go=1`, stage: "cook" },
         back: { href: `/r/${id}/ingredients`, stage: "ingredients" },
-        onPhrase: (heard, say) => {
-          const c = parseCommand(heard);
+        stage: "prep",
+        recipe,
+        items: tasks.map((t) => `${t.title}${t.items.length ? `: ${t.items.map((i) => i.text).join(", ")}` : ""}`),
+        onCommand: (c, say) => {
           if (c.type === "check" || c.type === "uncheck") {
             const t = tasks.find((x) => looselyMatches(c.query, `${x.title} ${x.items.map((i) => i.text).join(" ")}`));
             if (!t) {
@@ -54,7 +55,7 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
             say(want ? (left ? `Done: ${t.title.replace(/[.,]$/, "")}. ${left} left.` : "All prepared. Say next to start cooking.") : `Okay, ${t.title.replace(/[.,]$/, "")} isn't done.`);
             return true;
           }
-          if (c.type === "checkAll" || (c.type === "next" && /^all (done|ready)$/i.test(heard.trim()))) {
+          if (c.type === "checkAll") {
             for (const t of tasks) if (!prepDone.has(t.id)) f.togglePrep(t.id);
             say("All prepared. Say next to start cooking.");
             return true;

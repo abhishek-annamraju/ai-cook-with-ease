@@ -34,6 +34,8 @@ Living document. Each entry gives the decision, why, and what would change it.
 17. **Native `<dialog>` with `showModal()`** for every modal (focus trap, Esc and inert background come free), with `closedby="any"` and a pointer-position fallback for light dismiss.
 18. **The eval runs through the real HTTP endpoint**, not by importing the pipeline. The same command measures localhost or the deployed URL, and the admin passkey (header only) lifts rate limits for it.
 
+18b. **Voice understanding has two layers: on-device first, then an AI fallback.** Every phrase first goes through a free word-matcher that runs in the browser (it knows "let's go ahead", "chalo", "done", "got the jeera and haldi", "serves 6" and so on, and picks the best of the speech engine's three guesses). Only when nothing matches, and the phrase is long enough to mean something, is it sent to `/api/intent`: the cheap model, prompt `voice_intent.v2`, a fixed list of actions, and a confidence below 0.45 counts as "nothing". So "can we make it lighter on the stomach" becomes *Healthier* and "sounds good, let's keep moving" becomes *next*, while "mom's calling" does nothing. The words are PII-redacted and never stored; only the cost row is kept. The demo recipe never calls the AI. Questions ("nex, how long for the garlic?") go to nex as before.
+
 ## Deferred / changed
 
 19. **Rasoi's 302-recipe library is not imported.** Its repo wasn't reachable from the build sandbox, and importing someone's library needs a licence check of the *data* (not just the code). Ideas only, credited in THIRD_PARTY.md.

@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { usePrefs } from "@/lib/client/prefs";
 import { recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
-import { parseCommand, pickCommand } from "@/lib/voice";
+import { parseCommand, pickCommand, worthUnderstanding, type VoiceCommand } from "@/lib/voice";
+import { understand } from "@/lib/client/intent";
+import { askNex } from "@/components/cook/NexChat";
+import type { Recipe } from "@/lib/types";
 import { NexSays } from "@/components/ui/Nex";
 import type { RecipeStage } from "@/lib/client/library";
 import type { RecipeFlow } from "./useRecipeFlow";
@@ -116,8 +119,12 @@ export interface StageVoiceProps {
   text: string; // what nex reads for this stage
   next?: { href: string; stage: RecipeStage };
   back?: { href: string; stage: RecipeStage };
-  /** Extra commands for this stage (e.g. "how much cumin?"). Return true when handled. */
-  onPhrase?: (heard: string, say: (t: string) => void) => boolean;
+  /** Stage-specific actions (tick an ingredient, apply a version…). Return true when handled. */
+  onCommand?: (c: VoiceCommand, say: (t: string) => void) => boolean;
+  /** For the AI fallback: what's on screen, so "the jeera one" or "let's go ahead" can be understood. */
+  stage: RecipeStage;
+  recipe?: Recipe | null;
+  items?: string[];
 }
 
 /**
@@ -129,6 +136,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
   const prefs = usePrefs();
   const [speaking, setSpeaking] = useState(false);
   const [lastSaid, setLastSaid] = useState<string | null>(null);
+  const [thinking, setThinking] = useState(false);
   const say = (t: string) => {
     setLastSaid(t);
     if (!speechSupported() || !usePrefs.getState().voiceOn) return;
@@ -147,9 +155,32 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     lang: prefs.language,
     pick: pickCommand,
     idleMs: 3 * 60_000,
-    onPhrase: (heard) => {
-      if (voice.onPhrase?.(heard, say)) return;
-      const c = parseCommand(heard);
+    onPhrase: async (heard, alternatives) => {
+      let c = parseCommand(heard);
+      // Not a phrase we know? Ask the AI what the cook meant (cheap, only for real phrases; never in demo mode).
+      if (c.type === "none" && worthUnderstanding(heard)) {
+        setThinking(true);
+        c = await understand(heard, alternatives, { stage: voice.stage, recipeId: voice.recipe?.id, items: voice.items });
+        setThinking(false);
+        if (c.type === "none") {
+          setLastSaid(null);
+          return;
+        }
+      }
+      run(c);
+    },
+  });
+  const run = (c: VoiceCommand) => {
+      if (voice.onCommand?.(c, say)) return;
+      if (c.type === "ask") {
+        if (!voice.recipe) return say("Ask me that in cook mode.");
+        setThinking(true);
+        void askNex(voice.recipe, 0, [{ role: "user", content: c.question }], "voice").then(({ reply }) => {
+          setThinking(false);
+          say(reply);
+        });
+        return;
+      }
       if (c.type === "next" || c.type === "check" || c.type === "checkAll") go(voice.next); // "done" with nothing to tick → move on
       else if (c.type === "back") go(voice.back);
       else if (c.type === "repeat") say(voice.text);
@@ -162,8 +193,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
         if (c.key === "voiceOn" && !c.value) stopSpeaking();
         else say(c.key === "talkLess" ? (c.value ? "Okay, I'll keep it short." : "Okay, I'll explain more.") : c.key === "simpleSteps" ? (c.value ? "Simple words it is." : "Showing the creator's exact words.") : "I'll read things aloud.");
       } else if (c.type !== "none") say("I can't do that here. Try next, back, or repeat.");
-    },
-  });
+  };
   // Hands-free: read the stage as the cook arrives.
   useEffect(() => {
     if (!usePrefs.getState().handsFree) return;
@@ -221,7 +251,8 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
             </button>
           )}
           {listener.state === "denied" && <p className="font-semibold text-chilli">Microphone is blocked — allow it in the browser to use hands-free.</p>}
-          {lastSaid && listener.state === "listening" && <p className="text-muted">nex: {lastSaid}</p>}
+          {thinking && <p className="text-muted">nex is working out what you meant…</p>}
+          {!thinking && lastSaid && listener.state === "listening" && <p className="text-muted">nex: {lastSaid}</p>}
         </div>
       )}
     </div>

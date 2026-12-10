@@ -8,7 +8,8 @@ import { usePrefs } from "@/lib/client/prefs";
 import { loadActive, useRecipe } from "@/lib/client/useRecipe";
 import { useWakeLock } from "@/lib/client/wakelock";
 import { chime, recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
-import { matchIngredient, parseCommand, pickCommand } from "@/lib/voice";
+import { matchIngredient, parseCommand, pickCommand, worthUnderstanding, type VoiceCommand } from "@/lib/voice";
+import { understand } from "@/lib/client/intent";
 import { annotateTemperatures, scaleFactor } from "@/lib/units";
 import { Nex, NexSays, type NexMood } from "@/components/ui/Nex";
 import { moodForStep } from "@/lib/nex";
@@ -78,7 +79,8 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   const [chatBusy, setChatBusy] = useState(false);
   const [whistles, setWhistles] = useState(0);
   const [checkIn, setCheckIn] = useState<string | null>(null);
-  const [dozing, setDozing] = useState(false); // nex nods off when nobody's touched anything for a while
+  const [dozing, setDozing] = useState(false);
+  const [thinking, setThinking] = useState(false); // AI is working out what a phrase meant // nex nods off when nobody's touched anything for a while
 
   const wake = useWakeLock(started);
 
@@ -186,9 +188,8 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   );
 
   /* ---------- voice commands ---------- */
-  const onPhrase = useCallback(
-    (heard: string) => {
-      const c = parseCommand(heard);
+  const runCommand = useCallback(
+    (c: VoiceCommand) => {
       switch (c.type) {
         case "next":
           return goTo(stepIdx + 1);
@@ -245,6 +246,19 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
       }
     },
     [goTo, stepIdx, stepMood, say, stepSpeech, stepIngredients, ingredients, factor, prefs, timers, startStepTimer, sendToNex, steps.length, original.servings, setProgress, id],
+  );
+  // Known phrases are understood on the device; anything else goes to the AI with the step for context.
+  const onPhrase = useCallback(
+    async (heard: string, alternatives: string[]) => {
+      let c = parseCommand(heard);
+      if (c.type === "none" && worthUnderstanding(heard)) {
+        setThinking(true);
+        c = await understand(heard, alternatives, { stage: "cook", recipeId: recipe.id, step: step?.text ?? null, items: stepIngredients.map((g) => g.name) });
+        setThinking(false);
+      }
+      runCommand(c);
+    },
+    [runCommand, recipe.id, step, stepIngredients],
   );
   // Cooking has long quiet waits (simmering, soaking), so listening pauses after 10 quiet minutes, not 3.
   const listener = useListener({ enabled: started && prefs.handsFree && !done, paused: speaking || panel === "nex", lang: prefs.language, onPhrase, pick: pickCommand, idleMs: 10 * 60_000 });
@@ -482,7 +496,13 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
           <div className="mx-auto flex max-w-6xl items-center gap-2">
             <Nex size={40} seed={stepIdx} mood={idleMood ?? (listener.state === "listening" && !speaking ? "listening" : caption?.mood ?? stepMood)} />
             <p className="line-clamp-2 flex-1 text-sm">
-              {listener.interim ? <span className="font-semibold text-leaf">&ldquo;{listener.interim}…&rdquo;</span> : checkIn ?? caption?.text ?? "Say “next”, “repeat”, or “how much cumin?”"}
+              {listener.interim ? (
+                <span className="font-semibold text-leaf">&ldquo;{listener.interim}…&rdquo;</span>
+              ) : thinking ? (
+                <span className="text-muted">Working out what you meant…</span>
+              ) : (
+                checkIn ?? caption?.text ?? "Say “next”, “repeat”, or “how much cumin?”"
+              )}
             </p>
             {listener.state === "listening" && <span className="text-xs font-bold text-leaf">● listening</span>}
             {listener.state === "idle" && (

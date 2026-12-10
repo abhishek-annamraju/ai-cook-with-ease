@@ -10,6 +10,7 @@ export const COST_CATEGORIES = [
   { key: "help", label: "Help!" },
   { key: "versions", label: "Personal versions" },
   { key: "translation", label: "Translation" },
+  { key: "voiceIntent", label: "Voice understanding (AI)" },
 ] as const;
 export type CostCategory = (typeof COST_CATEGORIES)[number]["key"] | "other";
 
@@ -33,6 +34,8 @@ export function categoryOf(r: CostLogRow): CostCategory {
       return "versions";
     case "translate":
       return "translation";
+    case "intent":
+      return "voiceIntent";
     default:
       return "other";
   }

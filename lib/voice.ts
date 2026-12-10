@@ -17,8 +17,8 @@ export type VoiceCommand =
   | { type: "ask"; question: string }
   | { type: "stopListening" }
   // actions + settings (hands-free beyond next/back)
-  | { type: "check"; query: string }
-  | { type: "uncheck"; query: string }
+  | { type: "check"; query: string; more?: string[] } // "got jeera and haldi" → query jeera, more [haldi]
+  | { type: "uncheck"; query: string; more?: string[] }
   | { type: "checkAll" }
   | { type: "servings"; n: number }
   | { type: "scale"; factor: number }
@@ -47,7 +47,7 @@ const NUM_WORDS: Record<string, number> = {
   ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, che: 6, saat: 7, aath: 8, nau: 9, das: 10,
 };
 const toNum = (w: string) => (/^\d+$/.test(w) ? Number(w) : NUM_WORDS[w] ?? null);
-const NOT_A_THING = new Set(["all", "it", "that", "this", "step", "everything", "sab", "the step", "cooking"]);
+const NOT_A_THING = new Set(["all", "it", "that", "this", "step", "everything", "sab", "the step", "cooking", "i'm", "im", "i am", "we're", "we are", "you", "we", "i", "this step", "that step", "all of it"]);
 
 const has = (s: string, words: string[]) => words.some((w) => new RegExp(`(^|\\s)${w}(\\s|$|[?.!,])`, "i").test(s));
 
@@ -85,11 +85,24 @@ export function parseCommand(raw: string): VoiceCommand {
     return { type: "howMuch", query: q || null };
   }
   if (has(s, ["ingredients", "saamaan", "samaan", "सामान", "list"])) return { type: "ingredients" };
-  if (has(s, ["next", "agla", "agli", "aage", "aagey", "age badho", "done", "ho gaya", "ho gayi", "हो गया", "अगला", "आगे", "continue", "okay next"])) return { type: "next" };
+  // "what do I do (now)?" means "tell me this step again", not "skip ahead".
+  if (/\b(what do i do|what should i do|where were we|what was i doing|kya karna hai|ab kya karu|ab kya karun)\b/.test(s)) return { type: "repeat" };
+  if (
+    has(s, ["next", "agla", "agli", "aage", "aagey", "age badho", "done", "ho gaya", "ho gayi", "हो गया", "अगला", "आगे", "continue", "okay next",
+      "go ahead", "let's go", "lets go", "let us go", "move on", "moving on", "proceed", "carry on", "keep going", "go on", "what's next", "whats next",
+      "what next", "next one", "finished", "ready", "chalo", "chalein", "chaliye", "aage chalo", "aage badho", "kar liya", "ho chuka", "bas"])
+  )
+    return { type: "next" };
   if (has(s, ["back", "previous", "peeche", "piche", "pichla", "pichhla", "पीछे", "पिछला", "go back"])) return { type: "back" };
   if (has(s, ["repeat", "again", "dobara", "dobaara", "phir se", "fir se", "दोबारा", "फिर से", "say again", "what"])) return { type: "repeat" };
   if (nex) return { type: "ask", question: nex[2] };
   return { type: "none" };
+}
+
+/** "jeera and haldi, the ghee" → first + the rest (single items stay single). */
+function splitItems(text: string): { query: string; more?: string[] } {
+  const parts = text.split(/\s*(?:,|\band\b|\baur\b|&)\s*/).map((p) => p.replace(/^the\s+/, "").trim()).filter(Boolean);
+  return parts.length > 1 ? { query: parts[0], more: parts.slice(1) } : { query: text };
 }
 
 /** Hands-free actions and settings: tick ingredients, servings, units, personal versions, talk less… */
@@ -122,13 +135,61 @@ function parseAction(s: string): VoiceCommand | null {
   if (/\b(original|undo|reset|as it was)\b/.test(s)) return { type: "modifierOff" };
   for (const [id, list] of Object.entries(MODIFIER_WORDS)) if (list.some((w) => s.includes(w))) return { type: "modifier", id: id as ModifierWord };
   // ticking things off
-  if (/\b(i have everything|got everything|have everything|everything is ready|all ready|all gathered|sab hai|sab mil gaya|sab ready)\b/.test(s)) return { type: "checkAll" };
+  if (/\b(i have everything|got everything|have everything|everything is ready|all ready|all gathered|all done|sab hai|sab mil gaya|sab ready|sab ho gaya)\b/.test(s)) return { type: "checkAll" };
   let m = s.match(/^(?:untick|uncheck|remove|i don'?t have|don'?t have|no)\s+(.+)$/) ?? s.match(/^(.+?)\s+(?:nahi hai|missing|is missing)$/);
-  if (m && !NOT_A_THING.has(m[1])) return { type: "uncheck", query: m[1] };
+  if (m && !NOT_A_THING.has(m[1])) return { type: "uncheck", ...splitItems(m[1]) };
   m = s.match(/^(?:got|i'?ve got|i have|have|tick|check|added|taken|le liya|liya|mil gaya)\s+(?:the\s+)?(.+)$/) ?? s.match(/^(?:the\s+)?(.+?)\s+(?:are\s+|is\s+)?(?:done|ready|ticked|ho gaya|ho gayi|mil gaya|le liya)$/);
-  if (m && !NOT_A_THING.has(m[1]) && !/^(next|agla|timer|step \d+)$/.test(m[1])) return { type: "check", query: m[1] };
+  if (m && !NOT_A_THING.has(m[1]) && !/^(next|agla|timer|step \d+)$/.test(m[1])) return { type: "check", ...splitItems(m[1]) };
   return null;
 }
+
+/** The AI's answer (voice_intent.v1) → the same command type the on-device parser produces. Anything odd → none. */
+export function fromIntent(o: {
+  action?: string;
+  item?: string | null;
+  items?: string[] | null;
+  number?: number | null;
+  units?: string | null;
+  modifier?: string | null;
+  setting?: string | null;
+  settingOn?: boolean | null;
+  question?: string | null;
+} | null): VoiceCommand {
+  if (!o?.action) return { type: "none" };
+  const n = typeof o.number === "number" && Number.isFinite(o.number) && o.number > 0 ? o.number : null;
+  switch (o.action) {
+    case "next": case "back": case "repeat": case "checkAll": case "modifierOff": case "timerStart": case "timerPause": case "rescue": case "ingredients":
+      return { type: o.action } as VoiceCommand;
+    case "howMuch":
+      return { type: "howMuch", query: o.item ?? null };
+    case "check": case "uncheck": {
+      const all = [o.item, ...(o.items ?? [])].filter((x): x is string => typeof x === "string" && x.trim().length > 0);
+      const uniq = [...new Set(all)];
+      return uniq.length ? { type: o.action, query: uniq[0], ...(uniq.length > 1 ? { more: uniq.slice(1) } : {}) } : { type: "none" };
+    }
+    case "servings":
+      return n && n <= 50 ? { type: "servings", n: Math.round(n) } : { type: "none" };
+    case "scale":
+      return n && n <= 10 ? { type: "scale", factor: n } : { type: "none" };
+    case "timerAdd":
+      return n && n <= 120 ? { type: "timerAdd", minutes: n } : { type: "none" };
+    case "units":
+      return o.units === "indian" || o.units === "metric" || o.units === "us" ? { type: "units", system: o.units } : { type: "none" };
+    case "modifier":
+      return o.modifier && o.modifier in MODIFIER_WORDS ? { type: "modifier", id: o.modifier as ModifierWord } : { type: "none" };
+    case "setting":
+      return (o.setting === "talkLess" || o.setting === "simpleSteps" || o.setting === "voiceOn") && typeof o.settingOn === "boolean"
+        ? { type: "setting", key: o.setting, value: o.settingOn }
+        : { type: "none" };
+    case "ask":
+      return o.question?.trim() ? { type: "ask", question: o.question.trim() } : { type: "none" };
+    default:
+      return { type: "none" };
+  }
+}
+
+/** Worth asking the AI about? Skip one-word noise and things the parser already understood. */
+export const worthUnderstanding = (text: string) => text.trim().split(/\s+/).length >= 2 && text.length <= 200;
 
 /** The speech engine gives a few guesses per phrase; use the first that is a real command ("homely" over "only"). */
 export function pickCommand(alternatives: string[]): string {

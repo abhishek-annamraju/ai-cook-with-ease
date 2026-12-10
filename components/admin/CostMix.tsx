@@ -14,6 +14,7 @@ const COLOR: Record<(typeof COST_CATEGORIES)[number]["key"], string> = {
   help: "#f2a600",
   versions: "#ee7fac",
   translation: "#008a17",
+  voiceIntent: "#6a4ce2",
 };
 
 const usd = (n: number) => (n === 0 ? "$0" : n < 0.01 ? `$${n.toFixed(4)}` : `$${n.toFixed(3)}`);
@@ -100,7 +101,7 @@ export function CostMixPanel({ mix, total, perQuestion }: { mix: CostMix["mix"];
           <p className="font-mono text-lg font-bold">{usd(perQuestion.text)}</p>
         </div>
       </div>
-      <p className="text-xs text-muted">Listening and reading aloud run in the browser, so voice adds no AI cost; a spoken question costs the same as a typed one.</p>
+      <p className="text-xs text-muted">Listening and reading aloud run in the browser ($0). Known commands are understood on the device ($0); only unrecognised phrases use the AI (&ldquo;Voice understanding&rdquo;), and questions to nex cost the same spoken or typed.</p>
     </section>
   );
 }
@@ -119,6 +120,7 @@ export function PerRecipeCosts({ rows }: { rows: RecipeCost[] }) {
               <th className="text-right font-normal">Parsing</th>
               <th className="text-right font-normal">Voice Q&amp;A</th>
               <th className="text-right font-normal">Typed Q&amp;A</th>
+              <th className="text-right font-normal">Voice AI</th>
               <th className="text-right font-normal">Help!</th>
               <th className="text-right font-normal">Versions / Hindi</th>
               <th className="text-right font-normal">Total</th>
@@ -141,6 +143,10 @@ export function PerRecipeCosts({ rows }: { rows: RecipeCost[] }) {
                 <td className="text-right font-mono">
                   {usd(r.by.qaText.usd)}
                   {r.by.qaText.calls > 0 && <span className="block text-xs text-muted">{r.by.qaText.calls} asked</span>}
+                </td>
+                <td className="text-right font-mono">
+                  {usd(r.by.voiceIntent.usd)}
+                  {r.by.voiceIntent.calls > 0 && <span className="block text-xs text-muted">{r.by.voiceIntent.calls} phrases</span>}
                 </td>
                 <td className="text-right font-mono">{usd(r.by.help.usd)}</td>
                 <td className="text-right font-mono">{usd(r.by.versions.usd + r.by.translation.usd)}</td>

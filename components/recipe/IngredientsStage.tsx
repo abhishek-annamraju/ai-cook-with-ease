@@ -2,7 +2,7 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { formatQty, type MeasureSystem } from "@/lib/units";
-import { matchIngredient, parseCommand } from "@/lib/voice";
+import { matchIngredient } from "@/lib/voice";
 import { Nex } from "@/components/ui/Nex";
 import { Qty, SOURCE_LABEL, qtyText } from "./Qty";
 import { EvidenceDialog, SourceLegend } from "./parts";
@@ -43,23 +43,32 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
         text: `You need ${ings.length} things. ${ings.map((i) => `${qtyText(i, factor, prefs.measure)} ${i.name}`).join(", ")}. Tick them as you put them on the counter. Say next when everything is ready.`,
         next: { href: `/r/${id}/prep`, stage: "prep" },
         back: { href: `/r/${id}`, stage: "overview" },
-        onPhrase: (heard, say) => {
-          const c = parseCommand(heard);
+        stage: "ingredients",
+        recipe,
+        items: ings.map((i) => `${i.name} (${i.nameEn})`),
+        onCommand: (c, say) => {
           if (c.type === "howMuch") {
             const hit = matchIngredient(c.query, ings);
             say(hit ? `${hit.name}: ${qtyText(hit, factor, prefs.measure)}.` : "Which one? Say how much and the name.");
             return true;
           }
           if (c.type === "check" || c.type === "uncheck") {
-            const hit = matchIngredient(c.query, ings);
-            if (!hit) {
+            const want = c.type === "check";
+            const hits = [c.query, ...(c.more ?? [])].map((q) => matchIngredient(q, ings)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+            const unique = [...new Map(hits.map((h) => [h.id, h])).values()];
+            if (!unique.length) {
               say(`I couldn't find ${c.query} in this recipe.`);
               return true;
             }
-            const want = c.type === "check";
-            if (checked.has(hit.id) !== want) f.toggleCheck(hit.id);
-            const left = ings.length - done - (want && !checked.has(hit.id) ? 1 : 0) + (!want && checked.has(hit.id) ? 1 : 0);
-            say(want ? (left <= 0 ? `${hit.name}, ticked. That's everything!` : `${hit.name}, ticked. ${left} to go.`) : `${hit.name}, unticked.`);
+            const next = new Set(checked);
+            for (const h of unique) {
+              if (want) next.add(h.id);
+              else next.delete(h.id);
+            }
+            f.setAllChecked([...next]);
+            const left = ings.filter((i) => !next.has(i.id)).length;
+            const names = unique.map((h) => h.name).join(" and ");
+            say(want ? (left <= 0 ? `${names}, ticked. That's everything!` : `${names}, ticked. ${left} to go.`) : `${names}, unticked.`);
             return true;
           }
           if (c.type === "checkAll") {

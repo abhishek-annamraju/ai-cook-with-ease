@@ -17,6 +17,7 @@ describe("costMix", () => {
     expect(categoryOf({ scope: "nex", recipeKey: null, costUsd: 0, channel: "voice" })).toBe("qaVoice");
     expect(categoryOf({ scope: "nex", recipeKey: null, costUsd: 0 })).toBe("qaText");
     expect(categoryOf({ scope: "dadi", recipeKey: null, costUsd: 0, channel: "voice" })).toBe("qaVoice");
+    expect(categoryOf({ scope: "intent", recipeKey: null, costUsd: 0, channel: "voice" })).toBe("voiceIntent");
     expect(categoryOf({ scope: "unknown", recipeKey: null, costUsd: 0 })).toBe("other");
   });
   it("totals the mix, splits per recipe and averages per question", () => {

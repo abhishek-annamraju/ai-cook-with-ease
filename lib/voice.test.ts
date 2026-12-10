@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchIngredient, parseCommand, pickCommand } from "./voice";
+import { fromIntent, matchIngredient, parseCommand, pickCommand, worthUnderstanding } from "./voice";
 
 describe("parseCommand", () => {
   it.each([
@@ -44,6 +44,8 @@ describe("parseCommand", () => {
 describe("hands-free actions and settings", () => {
   it.each([
     ["got jeera", { type: "check", query: "jeera" }],
+    ["got jeera and haldi", { type: "check", query: "jeera", more: ["haldi"] }],
+    ["got the jeera, the haldi and ghee", { type: "check", query: "jeera", more: ["haldi", "ghee"] }],
     ["jeera done", { type: "check", query: "jeera" }],
     ["the onions are ready", { type: "check", query: "onions" }],
     ["chopping done", { type: "check", query: "chopping" }],
@@ -84,4 +86,38 @@ describe("pickCommand", () => {
     expect(pickCommand(["blah blah", "next"])).toBe("next");
     expect(pickCommand(["blah blah"])).toBe("blah blah");
   });
+});
+
+describe("natural ways to say next", () => {
+  it.each(["let's go ahead", "go ahead", "okay let's move on", "carry on", "what's next", "I'm done", "finished", "ready", "chalo", "aage chalo", "kar liya"])("%s → next", (t) =>
+    expect(parseCommand(t).type).toBe("next"),
+  );
+});
+
+describe("fromIntent (the AI's answer → a command)", () => {
+  it("maps valid actions", () => {
+    expect(fromIntent({ action: "next" })).toEqual({ type: "next" });
+    expect(fromIntent({ action: "check", item: "jeera" })).toEqual({ type: "check", query: "jeera" });
+    expect(fromIntent({ action: "check", item: "jeera", items: ["jeera", "haldi"] })).toEqual({ type: "check", query: "jeera", more: ["haldi"] });
+    expect(fromIntent({ action: "servings", number: 5.6 })).toEqual({ type: "servings", n: 6 });
+    expect(fromIntent({ action: "modifier", modifier: "ghar_ka" })).toEqual({ type: "modifier", id: "ghar_ka" });
+    expect(fromIntent({ action: "setting", setting: "talkLess", settingOn: true })).toEqual({ type: "setting", key: "talkLess", value: true });
+    expect(fromIntent({ action: "ask", question: "Can I use butter?" })).toEqual({ type: "ask", question: "Can I use butter?" });
+  });
+  it("refuses anything malformed", () => {
+    expect(fromIntent(null).type).toBe("none");
+    expect(fromIntent({ action: "check" }).type).toBe("none");
+    expect(fromIntent({ action: "servings", number: 500 }).type).toBe("none");
+    expect(fromIntent({ action: "modifier", modifier: "delete_everything" }).type).toBe("none");
+    expect(fromIntent({ action: "launch_rockets" }).type).toBe("none");
+  });
+  it("only sends real phrases", () => {
+    expect(worthUnderstanding("um")).toBe(false);
+    expect(worthUnderstanding("okay so what do we do now")).toBe(true);
+  });
+});
+
+describe("'what do I do now' repeats the step", () => {
+  it.each(["okay what do I do now", "where were we", "ab kya karna hai"])("%s → repeat", (t) => expect(parseCommand(t).type).toBe("repeat"));
+  it("but 'what's next' still moves on", () => expect(parseCommand("what's next").type).toBe("next"));
 });
