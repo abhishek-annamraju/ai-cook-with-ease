@@ -1,6 +1,11 @@
 "use client";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import clsx from "clsx";
+import { usePrefs } from "@/lib/client/prefs";
+import { recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
+import { parseCommand } from "@/lib/voice";
 import { DadiSays } from "@/components/ui/Dadi";
 import type { RecipeStage } from "@/lib/client/library";
 import type { RecipeFlow } from "./useRecipeFlow";
@@ -55,21 +60,18 @@ export function StageNav({ id, current, onGo }: { id: string; current: RecipeSta
 }
 
 /** Back / Next for the guided flow. Fixed at the bottom on phones; part of the page on wide screens. */
-export function StageFooter({
-  back,
-  next,
-  onNext,
-  onBack,
-  hint,
-}: {
+export interface StageFooterProps {
   back?: { href: string; label: string };
   next: { href: string; label: string; tour?: string };
   onNext?: () => void;
   onBack?: () => void;
   hint?: React.ReactNode;
-}) {
+}
+
+/** Phones/tablets: a fixed bar at the bottom. (Wide screens show Back/Next in the stage row instead.) */
+export function StageFooter({ back, next, onNext, onBack, hint }: StageFooterProps) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur print:hidden lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur print:hidden lg:hidden">
       <div className="mx-auto flex max-w-[1200px] items-center gap-3">
         {back ? (
           <Link href={back.href} onClick={onBack} className="btn btn-ghost">
@@ -110,12 +112,106 @@ export function RecipeGate({ flow, children }: { flow: RecipeFlow; children: (f:
   return <>{children(flow as never)}</>;
 }
 
-/** Page frame for a stage: generous whitespace, stage bar on top, Back/Next at the bottom. */
-export function StageFrame({ id, current, onGo, children, footer }: { id: string; current: RecipeStage; onGo?: (s: RecipeStage) => void; children: React.ReactNode; footer: React.ReactNode }) {
+export interface StageVoiceProps {
+  text: string; // what Dadi reads for this stage
+  next?: { href: string; stage: RecipeStage };
+  back?: { href: string; stage: RecipeStage };
+  /** Extra commands for this stage (e.g. "kitna jeera?"). Return true when handled. */
+  onPhrase?: (heard: string, say: (t: string) => void) => boolean;
+}
+
+/**
+ * Hands-free on every stage: 🔊 reads the stage aloud; 🎙️ listens for "agla/next", "peeche/back", "dobara/repeat".
+ * With hands-free on, Dadi reads each stage as you arrive. Audio goes only to the browser's speech service.
+ */
+export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s: RecipeStage) => void }) {
+  const router = useRouter();
+  const prefs = usePrefs();
+  const [speaking, setSpeaking] = useState(false);
+  const say = (t: string) => {
+    if (!speechSupported()) return;
+    setSpeaking(true);
+    speak(t, usePrefs.getState().language, { onEnd: () => setSpeaking(false) });
+  };
+  const go = (to?: { href: string; stage: RecipeStage }) => {
+    if (!to) return;
+    stopSpeaking();
+    onGo?.(to.stage);
+    router.push(to.href);
+  };
+  const listener = useListener({
+    enabled: prefs.handsFree,
+    paused: speaking,
+    lang: prefs.language,
+    onPhrase: (heard) => {
+      if (voice.onPhrase?.(heard, say)) return;
+      const c = parseCommand(heard);
+      if (c.type === "next") go(voice.next);
+      else if (c.type === "back") go(voice.back);
+      else if (c.type === "repeat") say(voice.text);
+      else if (c.type === "stopListening") prefs.set({ handsFree: false });
+    },
+  });
+  // Hands-free: read the stage as the cook arrives.
+  useEffect(() => {
+    if (!usePrefs.getState().handsFree) return;
+    const t = setTimeout(() => say(voice.text), 400);
+    return () => {
+      clearTimeout(t);
+      stopSpeaking();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col px-4 pb-32 pt-4 sm:px-6 lg:h-full lg:px-8 lg:pb-6 lg:pt-5">
-      <StageNav id={id} current={current} onGo={onGo} />
-      <div className="mt-6 flex-1 lg:relative lg:mt-8 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">{children}</div>
+    <div className="flex shrink-0 items-center gap-1.5 print:hidden">
+      {listener.state === "listening" && <span className="hidden text-sm font-semibold text-leaf md:inline">● say &ldquo;agla&rdquo;</span>}
+      {speechSupported() && (
+        <button
+          className="chip"
+          aria-pressed={speaking}
+          onClick={() => {
+            if (speaking) {
+              stopSpeaking();
+              setSpeaking(false);
+            } else say(voice.text);
+          }}
+        >
+          <span aria-hidden>{speaking ? "⏹" : "🔊"}</span>
+          <span className="sr-only sm:not-sr-only">{speaking ? "Stop" : "Listen"}</span>
+        </button>
+      )}
+      {recognitionSupported() && (
+        <button className="chip" data-tour="stage-mic" aria-pressed={prefs.handsFree} onClick={() => prefs.set({ handsFree: !prefs.handsFree })}>
+          <span aria-hidden>🎙️</span>
+          <span className="sr-only sm:not-sr-only">Hands-free</span>
+        </button>
+      )}
+      {listener.state === "denied" && <span className="text-xs font-semibold text-chilli">mic blocked</span>}
+    </div>
+  );
+}
+
+/** Page frame for a stage: generous whitespace, stage bar (+ voice) on top, Back/Next at the bottom. */
+export function StageFrame({ id, current, onGo, children, footer, voice }: { id: string; current: RecipeStage; onGo?: (s: RecipeStage) => void; children: React.ReactNode; footer: React.ReactElement<StageFooterProps>; voice?: StageVoiceProps }) {
+  const { back, next, onNext, onBack, hint } = footer.props;
+  return (
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col px-4 pb-32 pt-4 sm:px-6 lg:h-full lg:px-8 lg:pb-4 lg:pt-4">
+      {/* One row on wide screens: ← Back · stages · voice · Next → (keeps the page free of scrolling). */}
+      <div className="flex items-center gap-3">
+        {back && (
+          <Link href={back.href} onClick={onBack} className="btn btn-ghost btn-sm hidden shrink-0 !px-3 lg:inline-flex print:hidden" aria-label={`Back to ${back.label}`} title={`Back to ${back.label}`}>←</Link>
+        )}
+        <div className="min-w-0 flex-1">
+          <StageNav id={id} current={current} onGo={onGo} />
+        </div>
+        {voice && <StageVoice voice={voice} onGo={onGo} />}
+        {hint && <span className="hidden shrink-0 text-sm text-muted xl:inline">{hint}</span>}
+        <Link href={next.href} onClick={onNext} data-tour={next.tour} className="btn btn-primary hidden shrink-0 lg:inline-flex print:hidden">
+          {next.label} →
+        </Link>
+      </div>
+      <div className="mt-5 flex-1 lg:relative lg:mt-5 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">{children}</div>
       {footer}
     </div>
   );

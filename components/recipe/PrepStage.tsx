@@ -6,6 +6,7 @@ import { chime } from "@/lib/client/speech";
 import { annotateTemperatures } from "@/lib/units";
 import { formatTimestamp, youtubeAt } from "@/lib/youtube";
 import { DadiSays } from "@/components/ui/Dadi";
+import { Dialog } from "@/components/ui/Dialog";
 import { fmt, remaining, useTimers } from "@/components/cook/useTimers";
 import { Qty } from "./Qty";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
@@ -31,6 +32,13 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
       id={id}
       current="prep"
       onGo={f.markStage}
+      voice={{
+        text: tasks.length
+          ? `Before the flame goes on. ${tasks.map((t) => `${t.title.replace(/[.,]$/, "")}${t.items.length ? `: ${t.items.map((i) => i.text.replace(" — ", ", ")).join("; ")}` : ""}.`).join(" ")} Say agla to start cooking.`
+          : "Nothing to prepare, beta. Say agla to start cooking.",
+        next: { href: `/r/${id}/cook?go=1`, stage: "cook" },
+        back: { href: `/r/${id}/ingredients`, stage: "ingredients" },
+      }}
       footer={
         <StageFooter
           back={{ href: `/r/${id}/ingredients`, label: "Ingredients" }}
@@ -41,28 +49,39 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
         />
       }
     >
-      <section aria-labelledby="prep-title" className="flex flex-col gap-6 lg:h-full">
-        <div className="space-y-1">
-          <h1 id="prep-title" className="font-display text-3xl font-bold">Before the flame goes on</h1>
-          <p className="text-lg text-muted">{tasks.length ? "Do these first — then cooking is calm, beta." : "Nothing to prepare. You're ready!"}</p>
+      <section aria-labelledby="prep-title" className="flex flex-col gap-4 lg:h-full">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 id="prep-title" className="font-display text-2xl font-bold lg:text-3xl">Before the flame goes on</h1>
+            <p className="text-muted">{tasks.length ? "Do these first — then cooking is calm, beta." : "Nothing to prepare. You're ready!"}</p>
+          </div>
+          <button className="btn btn-ghost btn-sm" onClick={() => setReadAhead(true)}>📖 Read all {recipe.steps.length} steps first</button>
         </div>
 
         <div className="lg:relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           {tasks.length === 0 ? (
             <DadiSays mood="proud" size={64}>All set — let&rsquo;s cook!</DadiSays>
           ) : (
-            <ol className="grid gap-4 md:grid-cols-2" data-tour="prep-tasks">
+            <ol className={clsx("grid gap-3 md:grid-cols-2", tasks.length <= 4 ? "xl:grid-cols-4" : "xl:grid-cols-3")} data-tour="prep-tasks">
               {tasks.map((t) => {
                 const isDone = prepDone.has(t.id);
                 const timer = timers.timers.find((x) => x.label === t.id);
                 return (
-                  <li key={t.id} className={clsx("card space-y-3 p-5 transition-opacity", isDone && "opacity-60")}>
-                    <div className="flex items-start gap-3">
-                      <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary-soft text-2xl">{t.icon}</span>
-                      <h2 className={clsx("flex-1 pt-1.5 text-lg font-bold leading-snug", isDone && "line-through")}>{t.title}</h2>
+                  <li key={t.id} className={clsx("card flex flex-col gap-2 p-4 transition-opacity", isDone && "opacity-60")}>
+                    <div className="flex items-start gap-2.5">
+                      <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xl">{t.icon}</span>
+                      <h2 className={clsx("flex-1 pt-1 font-bold leading-snug", isDone && "line-through")}>{t.title}</h2>
+                      <button
+                        className={clsx("grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 text-lg font-bold", isDone ? "border-leaf bg-leaf text-white" : "border-border bg-surface text-muted hover:border-leaf")}
+                        aria-pressed={isDone}
+                        aria-label={`${t.title}: ${isDone ? "done" : "mark done"}`}
+                        onClick={() => f.togglePrep(t.id)}
+                      >
+                        ✓
+                      </button>
                     </div>
                     {t.items.length > 0 && (
-                      <ul className={clsx("space-y-1 pl-14 text-lg", t.kind === "arrange" && "list-decimal pl-[4.25rem]")}>
+                      <ul className={clsx("space-y-0.5 pl-12", t.kind === "arrange" && "list-decimal pl-[3.75rem]")}>
                         {t.items.map((it, n) => {
                           const ing: Ingredient | undefined = it.ingredientId ? byId.get(it.ingredientId) : undefined;
                           return (
@@ -74,30 +93,25 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
                         })}
                       </ul>
                     )}
-                    <div className="flex flex-wrap items-center gap-2 pl-14">
-                      {t.timerSec ? (
-                        timer ? (
+                    {t.timerSec ? (
+                      <div className="pl-12">
+                        {timer ? (
                           <span className="chip font-mono text-base tabular-nums" role="timer">⏱ {timer.done ? "Done!" : fmt(remaining(timer, timers.now))}</span>
                         ) : (
-                          <button className="btn btn-ghost btn-sm" onClick={() => timers.start(t.id, t.timerSec! * 1000, 0)}>⏱ Start {fmt(t.timerSec * 1000)}</button>
-                        )
-                      ) : null}
-                      <button className={clsx("btn btn-sm", isDone ? "btn-ghost" : "btn-primary")} aria-pressed={isDone} onClick={() => f.togglePrep(t.id)}>
-                        {isDone ? "✓ Done" : "Mark done"}
-                      </button>
-                    </div>
+                          <button className="btn btn-primary btn-sm" onClick={() => timers.start(t.id, t.timerSec! * 1000, 0)}>⏱ Start {fmt(t.timerSec * 1000)} timer</button>
+                        )}
+                      </div>
+                    ) : null}
                   </li>
                 );
               })}
             </ol>
           )}
 
-          <div className="mt-6">
-            <button className="font-semibold text-primary underline" onClick={() => setReadAhead(!readAhead)} aria-expanded={readAhead}>
-              📖 {readAhead ? "Hide the steps" : `Read all ${recipe.steps.length} steps first`}
-            </button>
-            {readAhead && (
-              <div className="mt-3 space-y-3">
+        </div>
+      </section>
+      <Dialog open={readAhead} onClose={() => setReadAhead(false)} title="All the steps" wide>
+        <div className="space-y-3">
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" className="!min-h-0 !w-5 h-5" checked={prefs.simpleSteps} onChange={(e) => prefs.set({ simpleSteps: e.target.checked })} />
                   Simple words
@@ -117,10 +131,7 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
                   ))}
                 </ol>
               </div>
-            )}
-          </div>
-        </div>
-      </section>
+      </Dialog>
     </StageFrame>
   );
 }

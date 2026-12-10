@@ -10,6 +10,8 @@ const LINKS = [
 ];
 
 const fullScreen = (path: string | null) => Boolean(path?.includes("/cook") || path?.startsWith("/helper"));
+// Recipe stages use every pixel (no page scroll); legal links stay on every other page.
+const recipeStage = (path: string | null) => Boolean(path?.startsWith("/r/"));
 
 export function NavBar() {
   const path = usePathname();
@@ -45,7 +47,7 @@ export function NavBar() {
 
 export function Footer() {
   const path = usePathname();
-  if (fullScreen(path)) return null;
+  if (fullScreen(path) || recipeStage(path)) return null;
   return (
     <footer className="mx-auto w-full max-w-[1440px] shrink-0 print:hidden px-4 py-2 text-xs text-muted lg:px-8">
       <p className="flex flex-wrap gap-x-4 gap-y-1">

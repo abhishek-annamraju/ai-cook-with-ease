@@ -2,6 +2,7 @@
 import { useState } from "react";
 import clsx from "clsx";
 import { formatQty, type MeasureSystem } from "@/lib/units";
+import { matchIngredient, parseCommand } from "@/lib/voice";
 import { DadiSays } from "@/components/ui/Dadi";
 import { Qty, SOURCE_LABEL, qtyText } from "./Qty";
 import { EvidenceDialog, SourceLegend } from "./parts";
@@ -37,6 +38,18 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
       id={id}
       current="ingredients"
       onGo={f.markStage}
+      voice={{
+        text: `You need ${ings.length} things. ${ings.map((i) => `${qtyText(i, factor, prefs.measure)} ${i.name}`).join(", ")}. Tick them as you put them on the counter. Say agla when everything is ready.`,
+        next: { href: `/r/${id}/prep`, stage: "prep" },
+        back: { href: `/r/${id}`, stage: "overview" },
+        onPhrase: (heard, say) => {
+          const c = parseCommand(heard);
+          if (c.type !== "howMuch") return false;
+          const hit = matchIngredient(c.query, ings);
+          say(hit ? `${hit.name}: ${qtyText(hit, factor, prefs.measure)}.` : "Which one, beta? Say kitna and the name.");
+          return true;
+        },
+      }}
       footer={
         <StageFooter
           back={{ href: `/r/${id}`, label: "Overview" }}
@@ -47,11 +60,11 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
         />
       }
     >
-      <section aria-labelledby="ing-title" className="flex flex-col gap-5 lg:h-full">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-1">
-            <h1 id="ing-title" className="font-display text-3xl font-bold">Gather your ingredients</h1>
-            <p className="text-lg text-muted">Tick each one as you put it on the counter.</p>
+      <section aria-labelledby="ing-title" className="flex flex-col gap-2.5 lg:h-full">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 id="ing-title" className="font-display text-2xl font-bold lg:text-3xl">Gather your ingredients</h1>
+            <p className="text-muted">Tick each one as you put it on the counter.</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {original.servings ? (
@@ -74,8 +87,8 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
           </div>
         </div>
 
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="flex min-w-[16rem] flex-1 items-center gap-3">
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={ings.length} aria-valuenow={done} aria-label="Ingredients gathered">
               <div className="h-full rounded-full bg-leaf transition-[width]" style={{ width: `${(done / Math.max(1, ings.length)) * 100}%` }} />
             </div>
@@ -87,28 +100,29 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
           <SourceLegend />
         </div>
 
-        <div className="card space-y-5 px-5 py-3 sm:px-6 lg:relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain">
+        <div className="card space-y-2 px-5 py-2 sm:px-6 lg:relative lg:min-h-0 lg:flex-initial lg:overflow-y-auto lg:overscroll-contain">
           {groups.map((g) => (
             <section key={g.key} aria-label={g.title ?? "Ingredients"}>
-              {g.title && <h2 className="mb-1 mt-2 text-sm font-bold uppercase tracking-wider text-muted">{g.title}</h2>}
-              <ul className="grid gap-x-8 sm:grid-cols-2">
+              {g.title && <h2 className="mt-1 text-xs font-bold uppercase tracking-wider text-muted">{g.title}</h2>}
+              <ul className="grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
                 {g.items.map((ing) => {
                   const on = checked.has(ing.id);
                   return (
-                    <li key={ing.id} className="flex items-center gap-3 border-b border-border py-2 last:border-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-0">
-                      <label className="flex min-h-[56px] flex-1 cursor-pointer items-center gap-4">
-                        <input type="checkbox" className="!min-h-0 !w-7 h-7 shrink-0 accent-[var(--leaf)]" checked={on} onChange={() => f.toggleCheck(ing.id)} />
-                        <span aria-hidden className="w-8 text-center text-2xl">{ing.icon ?? "•"}</span>
-                        <span className={clsx("min-w-0 text-lg leading-tight", on && "text-muted line-through")}>
-                          <span className="font-semibold">{ing.nameEn}</span>
-                          {ing.name.toLowerCase() !== ing.nameEn.toLowerCase() && <span className="text-muted"> ({ing.name})</span>}
-                          {ing.nameHi && <span className="block text-sm text-muted" lang="hi">{ing.nameHi}</span>}
-                          {ing.prep && <span className="block text-sm text-muted">{ing.prep}</span>}
+                    <li key={ing.id} className="flex items-center gap-2 border-b border-border/70 py-1">
+                      <label className="flex min-h-[48px] flex-1 cursor-pointer items-center gap-3">
+                        <input type="checkbox" className="!min-h-0 !w-6 h-6 shrink-0 accent-[var(--leaf)]" checked={on} onChange={() => f.toggleCheck(ing.id)} />
+                        <span aria-hidden className="w-7 text-center text-xl">{ing.icon ?? "•"}</span>
+                        <span className={clsx("min-w-0 leading-tight", on && "text-muted line-through")}>
+                          <span className="font-semibold">{ing.name.toLowerCase() !== ing.nameEn.toLowerCase() ? ing.name : ing.nameEn}</span>
+                          {ing.nameHi && <span className="text-sm text-muted" lang="hi"> · {ing.nameHi}</span>}
+                          {(ing.prep || ing.name.toLowerCase() !== ing.nameEn.toLowerCase()) && (
+                            <span className="block truncate text-xs text-muted">{[ing.name.toLowerCase() !== ing.nameEn.toLowerCase() ? ing.nameEn : null, ing.prep].filter(Boolean).join(" · ")}</span>
+                          )}
                           {ing.modifiedBy && <span className="block text-sm text-leaf">changed: {ing.note}</span>}
                         </span>
                       </label>
                       <button
-                        className="min-h-[48px] shrink-0 rounded-xl px-2 text-right text-lg hover:bg-surface-2"
+                        className="min-h-[44px] shrink-0 rounded-xl px-2 text-right hover:bg-surface-2"
                         data-tour={ing.id === firstEstimateId ? "amount-estimate" : undefined}
                         onClick={() => setEvidence(ing)}
                         aria-label={`${ing.nameEn}: ${qtyText(ing, factor, prefs.measure)}. ${SOURCE_LABEL[ing.source].label}. Show where this came from.`}

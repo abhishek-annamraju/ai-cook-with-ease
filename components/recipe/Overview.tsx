@@ -91,6 +91,7 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
       id={id}
       current="overview"
       onGo={f.markStage}
+      voice={{ text: overviewSpeech(recipe, f.servings), next: { href: `/r/${id}/ingredients`, stage: "ingredients" } }}
       footer={<StageFooter next={{ href: `/r/${id}/ingredients`, label: "Gather ingredients", tour: "next-stage" }} onNext={() => f.markStage("ingredients")} hint={`${recipe.ingredients.filter((i) => !i.removed).length} ingredients · ${recipe.steps.length} steps`} />}
     >
       {resuming && (
@@ -100,64 +101,46 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
           <Link className="btn btn-primary btn-sm" href={resumeHref(id, progress)}>Continue</Link>
         </div>
       )}
-      <article aria-labelledby="recipe-title" className="grid gap-6 lg:h-full lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-10">
-        {/* Media / Dadi */}
-        <div className="space-y-4">
-          {recipe.videoId ? (
-            <VideoEmbed videoId={recipe.videoId} title={recipe.title} thumbnailUrl={recipe.thumbnailUrl} />
-          ) : (
-            <div className="card flex items-center gap-4 px-5 py-5 lg:flex-col lg:py-8 lg:text-center">
-              <Dadi mood="proud" size={80} />
-              {recipe.summary && <p className="max-w-sm font-display text-lg leading-snug">&ldquo;{recipe.summary}&rdquo;</p>}
-            </div>
-          )}
-            <div className="flex flex-wrap items-center gap-2 print:hidden" aria-label="More actions">
-            <button className="btn btn-ghost btn-sm" onClick={() => (isSaved ? lib.save(id, false) : setRenameOpen(true))}>{isSaved ? "★ Saved" : "☆ Save"}</button>
-            <ShareMenu recipe={recipe} factor={f.factor} />
-            <Link className="btn btn-ghost btn-sm" href={`/helper/${id}`}>🧑‍🍳 For my cook</Link>
-            <details className="relative">
-              <summary className="btn btn-ghost btn-sm list-none" aria-label="More">⋯</summary>
-              <div className="card absolute right-0 z-10 mt-2 flex w-44 flex-col p-2">
-                <button className="rounded-lg px-3 py-2 text-left hover:bg-surface-2" onClick={() => setFeedbackOpen(true)}>🚩 Report a problem</button>
-                <button className="rounded-lg px-3 py-2 text-left hover:bg-surface-2" onClick={() => window.print()}>🖨 Print</button>
-              </div>
-            </details>
-          </div>
-          <p className="text-xs text-muted">{recipe.extraction.model || "AI"} · ${recipe.extraction.costUsd.toFixed(4)}{recipe.corrections ? ` · fixed by cooks ${recipe.corrections}×` : ""}</p>
-        </div>
+      <article aria-labelledby="recipe-title" className={clsx("mx-auto grid w-full gap-5 lg:h-full lg:content-center", recipe.videoId ? "max-w-6xl lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-8" : "max-w-5xl")}>
+        {recipe.videoId && <VideoEmbed videoId={recipe.videoId} title={recipe.title} thumbnailUrl={recipe.thumbnailUrl} />}
 
-        {/* Details (first on phones) */}
-        <div className="order-first space-y-4 lg:order-none">
-          <header className="space-y-1">
-            <h1 id="recipe-title" className="font-display text-2xl font-extrabold leading-tight lg:text-3xl">{f.saved?.customName ?? recipe.title}</h1>
-            {(recipe.titleHi || f.saved?.customName) && <p className="text-lg text-muted" lang={recipe.titleHi && !f.saved?.customName ? "hi" : undefined}>{f.saved?.customName ? recipe.title : recipe.titleHi}</p>}
-            <p>
-              by{" "}
-              {recipe.creator.channelUrl ? (
-                <a className="font-bold underline" href={recipe.creator.channelUrl} target="_blank" rel="noopener">{recipe.creator.name}</a>
-              ) : (
-                <b>{recipe.creator.name}</b>
-              )}
-              {recipe.sourceUrl.startsWith("http") && (
-                <>
-                  {" · "}
-                  <a className="underline" href={recipe.sourceUrl} target="_blank" rel="noopener">
-                    {recipe.platform === "youtube" ? "YouTube" : recipe.platform === "instagram" ? "Instagram" : "Original"} ↗
-                  </a>
-                </>
-              )}
-            </p>
-            {recipe.videoId && recipe.summary && <p className="pt-1 text-muted">{recipe.summary}</p>}
+        <div className="space-y-4">
+          {/* Who and what — Dadi introduces the dish in one line. */}
+          <header className="flex items-start gap-3 sm:gap-4">
+            <Dadi mood="proud" size={60} className="mt-1 hidden sm:block" />
+            <div className="min-w-0 flex-1">
+              <h1 id="recipe-title" className="font-display text-2xl font-extrabold leading-tight lg:text-3xl">{f.saved?.customName ?? recipe.title}</h1>
+              <p className="text-muted">
+                {(recipe.titleHi || f.saved?.customName) && (
+                  <span lang={recipe.titleHi && !f.saved?.customName ? "hi" : undefined}>{f.saved?.customName ? recipe.title : recipe.titleHi} · </span>
+                )}
+                by{" "}
+                {recipe.creator.channelUrl ? (
+                  <a className="font-semibold text-foreground underline" href={recipe.creator.channelUrl} target="_blank" rel="noopener">{recipe.creator.name}</a>
+                ) : (
+                  <b className="text-foreground">{recipe.creator.name}</b>
+                )}
+                {recipe.sourceUrl.startsWith("http") && (
+                  <>
+                    {" · "}
+                    <a className="underline" href={recipe.sourceUrl} target="_blank" rel="noopener">
+                      {recipe.platform === "youtube" ? "YouTube" : recipe.platform === "instagram" ? "Instagram" : "Original"} ↗
+                    </a>
+                  </>
+                )}
+              </p>
+              {recipe.summary && <p className="mt-1 font-display text-lg italic leading-snug">&ldquo;{recipe.summary}&rdquo;</p>}
+            </div>
           </header>
 
           <dl className="grid grid-cols-3 gap-2 sm:gap-3" data-tour="overview-facts">
-            <div className="card px-3 py-2.5">
+            <div className="card px-3 py-2">
               <dt className="text-xs text-muted">⏱ Time</dt>
-              <dd className="mt-1"><TimeToTable t={recipe.timeToTable} /></dd>
+              <dd><TimeToTable t={recipe.timeToTable} /></dd>
             </div>
-            <div className="card px-3 py-2.5">
+            <div className="card px-3 py-2">
               <dt className="text-xs text-muted" id="serv-label">🍽 {original.servings ? "Serves" : "Amount"}</dt>
-              <dd className="mt-1" role="group" aria-labelledby="serv-label">
+              <dd role="group" aria-labelledby="serv-label">
                 {original.servings ? (
                   <div className="flex items-center gap-1">
                     <button className="btn btn-ghost btn-sm !min-h-[32px] !px-2.5" onClick={() => f.setServings((f.servings ?? original.servings!) - 1)} aria-label="Fewer servings">−</button>
@@ -174,42 +157,41 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
                 {original.servingsSource === "ai_estimated" && <span className="text-xs text-estimate">my estimate</span>}
               </dd>
             </div>
-            <div className="card px-3 py-2.5">
+            <div className="card px-3 py-2">
               <dt className="text-xs text-muted">🥗 Diet</dt>
-              <dd className="text-lg font-bold capitalize">{recipe.dietTags[0] ?? "—"}</dd>
+              <dd className="text-lg font-bold capitalize leading-tight">{recipe.dietTags[0] ?? "—"}</dd>
               {recipe.allergens.length > 0 && <dd className="text-xs">⚠️ {recipe.allergens.join(", ")}</dd>}
             </div>
           </dl>
 
-          <div className="space-y-2">
-            {recipe.prepAhead.length > 0 && (
-              <p className="flex items-start gap-2 rounded-xl border-2 border-haldi bg-haldi-soft px-3 py-2">
-                <span aria-hidden>⏰</span> <span><b>Start ahead:</b> {recipe.prepAhead[0]}</span>
-              </p>
+          {recipe.prepAhead.length > 0 && (
+            <p className="flex items-start gap-2 rounded-xl border-2 border-haldi bg-haldi-soft px-3 py-2">
+              <span aria-hidden>⏰</span> <span><b>Start ahead:</b> {recipe.prepAhead[0]}</span>
+            </p>
+          )}
+
+          <div className={clsx("rounded-xl px-3 py-2", unsure ? "border border-chilli bg-chilli-soft" : "bg-surface-2/70")}>
+            <button className="flex w-full items-center gap-2 text-left" onClick={() => setShowNotes(!showNotes)} aria-expanded={showNotes}>
+              <span className={clsx("font-semibold", level === "high" ? "text-leaf" : level === "low" ? "text-chilli" : "")}>
+                {level === "high" ? "✓" : level === "medium" ? "≈" : "!"} {Math.round(conf * 100)}% sure
+              </span>
+              <span className="flex-1 text-muted">{notes.length ? `· ${notes.length} thing${notes.length > 1 ? "s" : ""} I'm unsure about` : "· nothing unclear"}</span>
+              {notes.length > 0 && <span aria-hidden>{showNotes ? "▴" : "▾"}</span>}
+            </button>
+            {showNotes && notes.length > 0 && (
+              <div className="mt-2">
+                <NotesList notes={notes} />
+                {estimates > 0 && <p className="mt-1 text-sm text-muted">{estimates} amount{estimates > 1 ? "s are" : " is"} my guess — marked with a dotted line.</p>}
+                {recipe.platform === "youtube" && (unsure || estimates > 2) && (
+                  <button className="btn btn-ghost btn-sm mt-2" onClick={lookAgain} disabled={Boolean(retrying)}>{retrying ? "Working…" : "🔍 Look again"}</button>
+                )}
+                {retrying && <p className="mt-1 text-sm" aria-live="polite">{retrying}</p>}
+              </div>
             )}
-            <div className={clsx("rounded-xl px-3 py-2", unsure ? "border border-chilli bg-chilli-soft" : "bg-surface-2/70")}>
-              <button className="flex w-full items-center gap-2 text-left" onClick={() => setShowNotes(!showNotes)} aria-expanded={showNotes}>
-                <span className={clsx("font-semibold", level === "high" ? "text-leaf" : level === "low" ? "text-chilli" : "")}>
-                  {level === "high" ? "✓" : level === "medium" ? "≈" : "!"} {Math.round(conf * 100)}% sure
-                </span>
-                <span className="flex-1 text-muted">{notes.length ? `· ${notes.length} thing${notes.length > 1 ? "s" : ""} I'm unsure about` : "· nothing unclear"}</span>
-                {notes.length > 0 && <span aria-hidden>{showNotes ? "▴" : "▾"}</span>}
-              </button>
-              {showNotes && notes.length > 0 && (
-                <div className="mt-2">
-                  <NotesList notes={notes} />
-                  {estimates > 0 && <p className="mt-1 text-sm text-muted">{estimates} amount{estimates > 1 ? "s are" : " is"} my guess — marked with a dotted line.</p>}
-                  {recipe.platform === "youtube" && (unsure || estimates > 2) && (
-                    <button className="btn btn-ghost btn-sm mt-2" onClick={lookAgain} disabled={Boolean(retrying)}>{retrying ? "Working…" : "🔍 Look again"}</button>
-                  )}
-                  {retrying && <p className="mt-1 text-sm" aria-live="polite">{retrying}</p>}
-                </div>
-              )}
-            </div>
           </div>
 
           <section aria-labelledby="mod-title" data-tour="modifiers">
-            <h2 id="mod-title" className="mb-2 font-display text-base font-bold">✨ Make it my way</h2>
+            <h2 id="mod-title" className="mb-1.5 font-display text-base font-bold">✨ Make it my way</h2>
             <div className="flex flex-wrap gap-1.5">
               {MOD_ORDER.map((m) => (
                 <button key={m} className="chip !min-h-[32px] !px-3 text-sm" aria-pressed={active?.mod === m} disabled={Boolean(modBusy)} onClick={() => applyMod(m)}>
@@ -227,6 +209,19 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
             )}
           </section>
 
+          <div className="flex flex-wrap items-center gap-2 print:hidden" aria-label="More actions">
+            <button className="btn btn-ghost btn-sm" onClick={() => (isSaved ? lib.save(id, false) : setRenameOpen(true))}>{isSaved ? "★ Saved" : "☆ Save"}</button>
+            <ShareMenu recipe={recipe} factor={f.factor} />
+            <Link className="btn btn-ghost btn-sm" href={`/helper/${id}`}>🧑‍🍳 For my cook</Link>
+            <details className="relative">
+              <summary className="btn btn-ghost btn-sm list-none" aria-label="More">⋯</summary>
+              <div className="card absolute bottom-full left-0 z-10 mb-2 flex w-44 flex-col p-2">
+                <button className="rounded-lg px-3 py-2 text-left hover:bg-surface-2" onClick={() => setFeedbackOpen(true)}>🚩 Report a problem</button>
+                <button className="rounded-lg px-3 py-2 text-left hover:bg-surface-2" onClick={() => window.print()}>🖨 Print</button>
+              </div>
+            </details>
+            <span className="ml-auto text-xs text-muted">{recipe.extraction.model || "AI"} · ${recipe.extraction.costUsd.toFixed(4)}{recipe.corrections ? ` · fixed by cooks ${recipe.corrections}×` : ""}</span>
+          </div>
         </div>
       </article>
 
@@ -235,6 +230,22 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
       <RenameDialog open={renameOpen} onClose={() => setRenameOpen(false)} id={id} defaultName={recipe.title} />
     </StageFrame>
   );
+}
+
+/** What Dadi says on the overview (read aloud with 🔊, or automatically in hands-free mode). */
+function overviewSpeech(r: Recipe, servings: number | null): string {
+  const t = r.timeToTable;
+  const mins = (t?.prepMin ?? 0) + (t?.cookMin ?? 0);
+  return [
+    `${r.title}, by ${r.creator.name}.`,
+    r.summary ?? "",
+    mins ? `It takes about ${mins} minutes${t?.passiveMin ? `, plus ${t.passiveMin} minutes of waiting` : ""}.` : "",
+    servings ? `Enough for ${servings}.` : "",
+    r.prepAhead[0] ? `Remember: ${r.prepAhead[0]}` : "",
+    "Say agla when you're ready to gather the ingredients.",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** The whole recipe on paper (only when printing). */

@@ -337,7 +337,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
               <span aria-hidden>🔥</span> {step.flame} flame
             </p>
           )}
-          <h1 className="font-display font-bold leading-snug tracking-tight" style={{ fontSize: "clamp(1.75rem, 4.6vw, 3.1rem)" }} aria-live="polite">
+          <h1 className="font-display font-bold leading-snug tracking-tight" style={{ fontSize: "clamp(1.5rem, min(4.6vw, 6.5vh), 3.1rem)" }} aria-live="polite">
             {stepText}
           </h1>
           {step?.modifiedBy && <p className="text-sm font-semibold text-estimate">Changed for your “{active?.summary ?? step.modifiedBy}” version</p>}
@@ -467,10 +467,10 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
 
       {/* big tap zones for messy hands */}
       <nav className="mx-auto grid w-full max-w-6xl grid-cols-[1fr_2fr] gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1" aria-label="Steps">
-        <button className="btn btn-ghost !rounded-2xl text-xl" style={{ minHeight: "min(18vh, 140px)" }} onClick={() => goTo(stepIdx - 1)} disabled={stepIdx === 0}>
+        <button className="btn btn-ghost !rounded-2xl text-xl" style={{ minHeight: "min(14vh, 130px)" }} onClick={() => goTo(stepIdx - 1)} disabled={stepIdx === 0}>
           ← Back
         </button>
-        <button className="btn btn-primary !rounded-2xl text-2xl" data-tour="cook-next" style={{ minHeight: "min(18vh, 140px)" }} onClick={() => goTo(stepIdx + 1)}>
+        <button className="btn btn-primary !rounded-2xl text-2xl" data-tour="cook-next" style={{ minHeight: "min(14vh, 130px)" }} onClick={() => goTo(stepIdx + 1)}>
           {stepIdx === steps.length - 1 ? "Finish ✓" : "Next →"}
         </button>
       </nav>
