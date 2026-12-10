@@ -34,7 +34,6 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
   const hydrated = useHydrated();
   const lib = useLibrary();
   const [showNotes, setShowNotes] = useState(false);
-  const [showMods, setShowMods] = useState(Boolean(active));
   const [modBusy, setModBusy] = useState<ModifierId | null>(null);
   const [modError, setModError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState<string | null>(null);
@@ -101,15 +100,15 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
           <Link className="btn btn-primary btn-sm" href={resumeHref(id, progress)}>Continue</Link>
         </div>
       )}
-      <article aria-labelledby="recipe-title" className="grid gap-8 lg:h-full lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-12">
+      <article aria-labelledby="recipe-title" className="grid gap-6 lg:h-full lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-10">
         {/* Media / Dadi */}
         <div className="space-y-4">
           {recipe.videoId ? (
             <VideoEmbed videoId={recipe.videoId} title={recipe.title} thumbnailUrl={recipe.thumbnailUrl} />
           ) : (
-            <div className="card grid place-items-center gap-4 px-6 py-10 text-center">
-              <Dadi mood="proud" size={120} />
-              {recipe.summary && <p className="max-w-sm font-display text-xl leading-snug">&ldquo;{recipe.summary}&rdquo;</p>}
+            <div className="card flex items-center gap-4 px-5 py-5 lg:flex-col lg:py-8 lg:text-center">
+              <Dadi mood="proud" size={80} />
+              {recipe.summary && <p className="max-w-sm font-display text-lg leading-snug">&ldquo;{recipe.summary}&rdquo;</p>}
             </div>
           )}
             <div className="flex flex-wrap items-center gap-2 print:hidden" aria-label="More actions">
@@ -128,11 +127,11 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
         </div>
 
         {/* Details (first on phones) */}
-        <div className="order-first space-y-5 lg:order-none">
+        <div className="order-first space-y-4 lg:order-none">
           <header className="space-y-1">
-            <h1 id="recipe-title" className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">{f.saved?.customName ?? recipe.title}</h1>
-            {(recipe.titleHi || f.saved?.customName) && <p className="text-xl text-muted" lang={recipe.titleHi && !f.saved?.customName ? "hi" : undefined}>{f.saved?.customName ? recipe.title : recipe.titleHi}</p>}
-            <p className="text-lg">
+            <h1 id="recipe-title" className="font-display text-2xl font-extrabold leading-tight lg:text-3xl">{f.saved?.customName ?? recipe.title}</h1>
+            {(recipe.titleHi || f.saved?.customName) && <p className="text-lg text-muted" lang={recipe.titleHi && !f.saved?.customName ? "hi" : undefined}>{f.saved?.customName ? recipe.title : recipe.titleHi}</p>}
+            <p>
               by{" "}
               {recipe.creator.channelUrl ? (
                 <a className="font-bold underline" href={recipe.creator.channelUrl} target="_blank" rel="noopener">{recipe.creator.name}</a>
@@ -148,22 +147,22 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
                 </>
               )}
             </p>
-            {recipe.videoId && recipe.summary && <p className="pt-2 text-lg text-muted">{recipe.summary}</p>}
+            {recipe.videoId && recipe.summary && <p className="pt-1 text-muted">{recipe.summary}</p>}
           </header>
 
-          <dl className="grid grid-cols-3 gap-3" data-tour="overview-facts">
-            <div className="card p-4">
-              <dt className="text-sm text-muted">⏱ Time</dt>
+          <dl className="grid grid-cols-3 gap-2 sm:gap-3" data-tour="overview-facts">
+            <div className="card px-3 py-2.5">
+              <dt className="text-xs text-muted">⏱ Time</dt>
               <dd className="mt-1"><TimeToTable t={recipe.timeToTable} /></dd>
             </div>
-            <div className="card p-4">
-              <dt className="text-sm text-muted" id="serv-label">🍽 {original.servings ? "Serves" : "Amount"}</dt>
+            <div className="card px-3 py-2.5">
+              <dt className="text-xs text-muted" id="serv-label">🍽 {original.servings ? "Serves" : "Amount"}</dt>
               <dd className="mt-1" role="group" aria-labelledby="serv-label">
                 {original.servings ? (
                   <div className="flex items-center gap-1">
-                    <button className="btn btn-ghost btn-sm !min-h-[36px] !px-3" onClick={() => f.setServings((f.servings ?? original.servings!) - 1)} aria-label="Fewer servings">−</button>
-                    <output className="min-w-[2ch] text-center text-xl font-bold" aria-live="polite">{f.servings}</output>
-                    <button className="btn btn-ghost btn-sm !min-h-[36px] !px-3" onClick={() => f.setServings((f.servings ?? original.servings!) + 1)} aria-label="More servings">+</button>
+                    <button className="btn btn-ghost btn-sm !min-h-[32px] !px-2.5" onClick={() => f.setServings((f.servings ?? original.servings!) - 1)} aria-label="Fewer servings">−</button>
+                    <output className="min-w-[2ch] text-center text-lg font-bold" aria-live="polite">{f.servings}</output>
+                    <button className="btn btn-ghost btn-sm !min-h-[32px] !px-2.5" onClick={() => f.setServings((f.servings ?? original.servings!) + 1)} aria-label="More servings">+</button>
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-1">
@@ -175,21 +174,20 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
                 {original.servingsSource === "ai_estimated" && <span className="text-xs text-estimate">my estimate</span>}
               </dd>
             </div>
-            <div className="card p-4">
-              <dt className="text-sm text-muted">🥗 Diet</dt>
-              <dd className="mt-1 text-lg font-bold capitalize">{recipe.dietTags[0] ?? "—"}</dd>
-              {recipe.allergens.length > 0 && <dd className="text-sm">⚠️ {recipe.allergens.join(", ")}</dd>}
-              <dd className="text-xs text-muted">auto · not medical advice</dd>
+            <div className="card px-3 py-2.5">
+              <dt className="text-xs text-muted">🥗 Diet</dt>
+              <dd className="text-lg font-bold capitalize">{recipe.dietTags[0] ?? "—"}</dd>
+              {recipe.allergens.length > 0 && <dd className="text-xs">⚠️ {recipe.allergens.join(", ")}</dd>}
             </div>
           </dl>
 
           <div className="space-y-2">
             {recipe.prepAhead.length > 0 && (
-              <p className="flex items-start gap-2 rounded-xl border-2 border-haldi bg-haldi-soft px-4 py-3 text-lg">
+              <p className="flex items-start gap-2 rounded-xl border-2 border-haldi bg-haldi-soft px-3 py-2">
                 <span aria-hidden>⏰</span> <span><b>Start ahead:</b> {recipe.prepAhead[0]}</span>
               </p>
             )}
-            <div className={clsx("rounded-xl px-4 py-3", unsure ? "border border-chilli bg-chilli-soft" : "bg-surface-2/70")}>
+            <div className={clsx("rounded-xl px-3 py-2", unsure ? "border border-chilli bg-chilli-soft" : "bg-surface-2/70")}>
               <button className="flex w-full items-center gap-2 text-left" onClick={() => setShowNotes(!showNotes)} aria-expanded={showNotes}>
                 <span className={clsx("font-semibold", level === "high" ? "text-leaf" : level === "low" ? "text-chilli" : "")}>
                   {level === "high" ? "✓" : level === "medium" ? "≈" : "!"} {Math.round(conf * 100)}% sure
@@ -211,27 +209,20 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
           </div>
 
           <section aria-labelledby="mod-title" data-tour="modifiers">
-            {!showMods ? (
-              <button id="mod-title" className="btn btn-ghost" onClick={() => setShowMods(true)}>✨ Make it my way</button>
-            ) : (
-              <div className="space-y-2">
-                <h2 id="mod-title" className="font-display text-lg font-bold">✨ Make it my way</h2>
-                <div className="flex flex-wrap gap-2">
-                  {MOD_ORDER.map((m) => (
-                    <button key={m} className="chip" aria-pressed={active?.mod === m} disabled={Boolean(modBusy)} onClick={() => applyMod(m)}>
-                      {modBusy === m ? "…" : MODIFIERS[m].label}
-                    </button>
-                  ))}
-                </div>
-                {modBusy && <p className="text-sm" aria-live="polite">Adjusting…</p>}
-                {modError && <p role="alert" className="text-sm font-semibold text-chilli">{modError}</p>}
-                {active && (
-                  <div className="rounded-2xl border border-leaf bg-leaf-soft p-3" aria-live="polite">
-                    <p><b>{MODIFIERS[active.mod as ModifierId]?.label}:</b> {active.summary}</p>
-                    {active.notes.map((n, i) => <p key={i} className="text-sm">• {n}</p>)}
-                    <button className="btn btn-ghost btn-sm mt-2" onClick={() => f.setActive(null)}>↩ Original</button>
-                  </div>
-                )}
+            <h2 id="mod-title" className="mb-2 font-display text-base font-bold">✨ Make it my way</h2>
+            <div className="flex flex-wrap gap-1.5">
+              {MOD_ORDER.map((m) => (
+                <button key={m} className="chip !min-h-[32px] !px-3 text-sm" aria-pressed={active?.mod === m} disabled={Boolean(modBusy)} onClick={() => applyMod(m)}>
+                  {modBusy === m ? "…" : MODIFIERS[m].label}
+                </button>
+              ))}
+            </div>
+            {modBusy && <p className="mt-1 text-sm" aria-live="polite">Adjusting…</p>}
+            {modError && <p role="alert" className="mt-1 text-sm font-semibold text-chilli">{modError}</p>}
+            {active && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-leaf bg-leaf-soft px-3 py-2 text-sm" aria-live="polite">
+                <p className="flex-1"><b>{MODIFIERS[active.mod as ModifierId]?.label}:</b> {active.summary}{active.notes[0] ? ` ${active.notes[0]}` : ""}</p>
+                <button className="btn btn-ghost btn-sm !min-h-[32px]" onClick={() => f.setActive(null)}>↩ Original</button>
               </div>
             )}
           </section>

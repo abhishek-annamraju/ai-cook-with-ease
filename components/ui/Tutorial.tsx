@@ -27,7 +27,7 @@ interface Step {
 const STEPS: Step[] = [
   { path: "/", target: "import-tabs", title: "Start here", body: "Pick how to add a recipe: a link, text or a photo." },
   { path: "/", target: "url-input", title: "Paste the link", body: "Copy it from YouTube's Share button and paste it here.", fill: SAMPLE_LINK },
-  { path: "/", target: "make-btn", title: "Tap to cook", body: "I read the recipe in about 20 seconds. Let's open a sample instead." },
+  { path: "/", target: "make-btn", title: "Tap “Help me cook hands-free”", body: "I read the recipe in about 20 seconds. Let's open a sample instead." },
   { path: `/r/${DEMO_ID}`, target: "overview-facts", title: "1 · Overview", body: "Time, servings and diet at a glance. Then we go stage by stage." },
   { path: `/r/${DEMO_ID}`, target: "modifiers", title: "Make it yours", body: "Less oil, vrat, Jain, no onion-garlic — one tap." },
   { path: `/r/${DEMO_ID}/ingredients`, target: "amount-legend", title: "2 · Ingredients", body: "✓ the cook said it · ≈ my guess · ? nobody said." },

@@ -180,7 +180,7 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
         {fieldError && <p id="import-err" role="alert" className="mt-2 font-semibold text-chilli">⚠️ {fieldError}</p>}
 
         <button type="submit" data-tour="make-btn" className="btn btn-primary mt-4 w-full text-lg lg:min-h-14 lg:text-xl" disabled={busy}>
-          {busy ? "Dadi is on it…" : "Make it cookable"}
+          {busy ? "Dadi is on it…" : "Help me cook hands-free"}
         </button>
       </form>
       {!busy && !demo && (

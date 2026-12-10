@@ -12,16 +12,15 @@ import type { Ingredient, Recipe } from "@/lib/types";
 
 export function TimeToTable({ t }: { t: Recipe["timeToTable"] }) {
   const active = (t?.prepMin ?? 0) + (t?.cookMin ?? 0);
-  if (!t || (!active && !t.passiveMin)) return <p className="text-muted">Not mentioned</p>;
+  if (!t || (!active && !t.passiveMin)) return <p className="text-muted">Not said</p>;
   const est = t.source === "ai_estimated";
   return (
     <>
-      <p className={clsx("text-lg font-bold", est && "q-estimate inline-block")}>
-        {active ? `${est ? "≈ " : ""}${active} min` : "Cooking time not stated"}
-        {t.passiveMin ? <span className="font-normal text-muted">{active ? " + " : " · "}{t.passiveMin} min waiting</span> : null}
+      <p className={clsx("text-lg font-bold leading-tight", est && "q-estimate inline-block")}>
+        {active ? `${est ? "≈ " : ""}${active} min` : "—"}
         {est && <span className="sr-only"> (estimate)</span>}
       </p>
-      {active > 0 && <p className="text-sm text-muted">Prep {t.prepMin ?? "?"} · Cook {t.cookMin ?? "?"} min{est ? " · my estimate" : ""}</p>}
+      {t.passiveMin ? <p className="text-xs text-muted">+ {t.passiveMin} min waiting</p> : null}
     </>
   );
 }

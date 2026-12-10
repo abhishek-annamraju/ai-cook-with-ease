@@ -1,12 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useHydrated } from "@/lib/client/useHydrated";
 import { useLibrary, streak } from "@/lib/client/library";
 import { usePrefs } from "@/lib/client/prefs";
 import { mealFor, pickForMeal, upcomingFestival, weatherNudge } from "@/lib/nudges";
 import { DadiSays } from "@/components/ui/Dadi";
-import { openTutorial } from "@/components/ui/Tutorial";
 
 const GREET: Record<string, { en: string; hinglish: string }> = {
   breakfast: { en: "Good morning! What's for nashta?", hinglish: "Good morning beta! Nashte mein kya banayein?" },
@@ -29,27 +28,45 @@ export function HomeGreeting() {
   );
 }
 
-const HOW = [
-  ["🔗", "Paste a link"],
-  ["✓", "Check the honest card"],
-  ["🎙️", "Cook hands-free"],
-  ["🆘", "Stuck? Ask Dadi"],
-] as const;
+/** A YouTube search for a dish, so the cook can pick a video and paste it here. */
+const findVideo = (dish: string) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`${dish} recipe`)}`;
 
-export function HowItWorks() {
+function IdeaChips({ ideas }: { ideas: string[] }) {
   return (
-    <section aria-labelledby="how-h" className="card p-4">
-      <h2 id="how-h" className="mb-3 font-display text-lg font-bold">How it works</h2>
-      <ol className="space-y-2">
-        {HOW.map(([icon, text], i) => (
-          <li key={text} className="flex items-center gap-3">
-            <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-lg">{icon}</span>
-            <span><span className="sr-only">{i + 1}. </span>{text}</span>
-          </li>
-        ))}
-      </ol>
-      <button type="button" className="btn btn-ghost btn-sm mt-3 w-full" onClick={openTutorial}>▶ Take the tour</button>
-    </section>
+    <ul className="mt-2 flex flex-wrap gap-1.5">
+      {ideas.map((d) => (
+        <li key={d}>
+          <a className="chip !min-h-[32px] text-sm hover:bg-surface-2" href={findVideo(d)} target="_blank" rel="noopener" aria-label={`Find a ${d} recipe video on YouTube`}>
+            {d} <span aria-hidden>↗</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+type Wx = { tempC: number; line: string; ideas: string[] };
+const WX_KEY = "gk-weather";
+
+/** Location → Open-Meteo (free, no key) → a weather nudge. Coordinates are rounded to ~10 km and never stored. */
+function requestWeather(onDone: (wx: Wx) => void, onFail: (s: "denied" | "failed") => void) {
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      try {
+        const lat = pos.coords.latitude.toFixed(1);
+        const lon = pos.coords.longitude.toFixed(1);
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation`);
+        const j = await r.json();
+        const t = Math.round(j.current.temperature_2m);
+        const wx = { tempC: t, ...weatherNudge(t, j.current.precipitation > 0) };
+        sessionStorage.setItem(WX_KEY, JSON.stringify({ at: Date.now(), wx }));
+        onDone(wx);
+      } catch {
+        onFail("failed");
+      }
+    },
+    (err) => onFail(err.code === err.PERMISSION_DENIED ? "denied" : "failed"),
+    { timeout: 10000, maximumAge: 3_600_000 },
   );
 }
 
@@ -58,8 +75,33 @@ export function HomeNudges() {
   const cookDays = useLibrary((s) => s.cookDays);
   const region = usePrefs((s) => s.region);
   const hydrated = useHydrated();
-  const [weather, setWeather] = useState<ReturnType<typeof weatherNudge> | null>(null);
-  const [wxState, setWxState] = useState<"idle" | "loading" | "denied">("idle");
+  const [weather, setWeather] = useState<Wx | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const c = JSON.parse(sessionStorage.getItem(WX_KEY) ?? "null");
+      return c && Date.now() - c.at < 3 * 3_600_000 ? c.wx : null;
+    } catch {
+      return null;
+    }
+  });
+  const [wxState, setWxState] = useState<"loading" | "denied" | "failed" | "done">(() => (typeof navigator !== "undefined" && !navigator.geolocation ? "failed" : "loading"));
+  // Today's weather: ask for location once (the browser shows its own permission prompt).
+  useEffect(() => {
+    if (weather || !navigator.geolocation) return;
+    const t = setTimeout(
+      () =>
+        requestWeather(
+          (wx) => {
+            setWeather(wx);
+            setWxState("done");
+          },
+          (st) => setWxState(st),
+        ),
+      600,
+    );
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const all = useMemo(() => Object.values(items).sort((a, b) => (b.lastCookedAt ?? b.savedAt).localeCompare(a.lastCookedAt ?? a.savedAt)), [items]);
   if (!hydrated) return null;
@@ -69,27 +111,14 @@ export function HomeNudges() {
   const picks = pickForMeal(all.filter((x) => x.saved).map((x) => ({ ...x.recipe, title: x.customName ?? x.recipe.title })), meal);
   const s = streak(cookDays);
 
-  function askWeather() {
-    if (!navigator.geolocation) return setWxState("denied");
-    setWxState("loading");
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          // Open-Meteo: free, no key. Coordinates are rounded and not stored.
-          const lat = pos.coords.latitude.toFixed(1);
-          const lon = pos.coords.longitude.toFixed(1);
-          const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation`);
-          const j = await r.json();
-          setWeather(weatherNudge(j.current.temperature_2m, j.current.precipitation > 0));
-          setWxState("idle");
-        } catch {
-          setWxState("denied");
-        }
+  const askWeather = () =>
+    requestWeather(
+      (wx) => {
+        setWeather(wx);
+        setWxState("done");
       },
-      () => setWxState("denied"),
-      { timeout: 8000, maximumAge: 3_600_000 },
+      (st) => setWxState(st),
     );
-  }
 
   return (
     <div className="space-y-3">
@@ -101,7 +130,8 @@ export function HomeNudges() {
           <p className="font-semibold">
             🪔 {fest.name} {fest.inDays === 0 ? "today!" : `in ${fest.approx ? "~" : ""}${fest.inDays} day${fest.inDays === 1 ? "" : "s"}`}
           </p>
-          <p className="text-sm text-muted">Try: {fest.dishes.join(", ")}</p>
+          <p className="text-sm text-muted">Tap a dish to find a video:</p>
+          <IdeaChips ideas={fest.dishes} />
         </div>
       )}
       {picks.length > 0 && (
@@ -114,13 +144,18 @@ export function HomeNudges() {
           </ul>
         </div>
       )}
-      <div className="card px-4 py-3">
+      <div className="card px-4 py-3" aria-live="polite">
         {weather ? (
-          <p><span className="font-semibold">☁️ {weather.line}</span> <span className="text-muted">Try: {weather.ideas.join(", ")}</span></p>
+          <>
+            <p className="font-semibold">☁️ {weather.tempC}°C · {weather.line}</p>
+            <IdeaChips ideas={weather.ideas} />
+          </>
+        ) : wxState === "loading" ? (
+          <p className="text-muted">☁️ Checking today&rsquo;s weather… <span className="text-sm">(allow location when asked)</span></p>
+        ) : wxState === "denied" ? (
+          <p className="text-sm text-muted">📍 Turn on location for this site in your browser to get ideas for today&rsquo;s weather.</p>
         ) : (
-          <button className="btn btn-ghost btn-sm" onClick={askWeather} disabled={wxState === "loading"}>
-            {wxState === "loading" ? "Checking…" : wxState === "denied" ? "Weather unavailable" : "☁️ Ideas for today's weather"}
-          </button>
+          <button className="btn btn-ghost btn-sm" onClick={askWeather}>☁️ Couldn&rsquo;t check the weather — try again</button>
         )}
       </div>
       {all.length > 0 && (
