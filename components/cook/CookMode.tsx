@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { useHydrated } from "@/lib/client/useHydrated";
 import { useLibrary } from "@/lib/client/library";
 import { usePrefs } from "@/lib/client/prefs";
-import { loadActive, useRecipe } from "@/lib/client/useRecipe";
+import { loadActive, useEnglishView, useRecipe } from "@/lib/client/useRecipe";
 import { useWakeLock } from "@/lib/client/wakelock";
 import { chime, recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
 import { matchIngredient, pickCommand, type VoiceCommand } from "@/lib/voice";
@@ -61,7 +61,8 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   const saved = useLibrary((s) => s.items[id]);
 
   const [active] = useState(() => loadActive(id));
-  const recipe = active?.recipe ?? original;
+  const activeView = useEnglishView(active?.recipe ?? null, prefs.language === "en");
+  const recipe = activeView ?? original;
   const steps = recipe.steps;
   const ingredients = useMemo(() => recipe.ingredients.filter((i) => !i.removed), [recipe.ingredients]);
   const byId = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
@@ -441,12 +442,16 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
           )}
 
           {stepIngredients.length > 0 && (
-            <ul className="grid grid-cols-2 gap-2" aria-label="Add in this step">
+            <ul className="flex flex-wrap gap-2" aria-label="Add in this step">
+              {/* Compact chips sized to their words, with big readable text (glanceable from the stove). */}
               {stepIngredients.map((g) => (
-                <li key={g.id} className="card flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2.5 py-1.5 text-base lg:flex-nowrap lg:gap-2.5 lg:px-3 lg:py-2 lg:text-lg">
-                  <span aria-hidden className="text-lg lg:text-xl">{g.icon ?? "•"}</span>
-                  <Qty ing={g} factor={factor} system={prefs.measure} className="text-base lg:text-lg" />
-                  <span className="min-w-0 flex-1 font-semibold">{g.name}{g.prep ? <span className="block text-sm font-normal text-muted">{g.prep}</span> : null}</span>
+                <li key={g.id} className="inline-flex max-w-full items-baseline gap-2 rounded-2xl border border-border bg-surface px-3 py-1 text-xl shadow-sm lg:text-2xl">
+                  <span aria-hidden className="self-center text-lg lg:text-xl">{g.icon ?? "•"}</span>
+                  <Qty ing={g} factor={factor} system={prefs.measure} />
+                  <span className="min-w-0 font-semibold">
+                    {g.name}
+                    {g.prep && <span className="text-base font-normal text-muted lg:text-lg"> · {g.prep}</span>}
+                  </span>
                 </li>
               ))}
             </ul>

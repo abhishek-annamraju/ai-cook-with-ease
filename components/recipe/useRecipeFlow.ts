@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useHydrated } from "@/lib/client/useHydrated";
 import { useLibrary, type RecipeStage } from "@/lib/client/library";
 import { usePrefs } from "@/lib/client/prefs";
-import { loadActive, saveActive, useRecipe } from "@/lib/client/useRecipe";
+import { loadActive, saveActive, useRecipe, useEnglishView } from "@/lib/client/useRecipe";
 import { scaleFactor } from "@/lib/units";
 import type { Recipe } from "@/lib/types";
 
@@ -24,7 +24,8 @@ export function useRecipeFlow(id: string, initial: Recipe | null) {
   const [activeState, setActiveState] = useState<ActiveVersion | null | undefined>(undefined);
   const storedActive = useMemo(() => (hydrated ? loadActive(id) : null), [hydrated, id]);
   const active = activeState === undefined ? storedActive : activeState;
-  const recipe = active?.recipe ?? original;
+  const activeView = useEnglishView(active?.recipe ?? null, prefs.language === "en");
+  const recipe = activeView ?? original;
 
   const servings = progress?.servings ?? original?.servings ?? null;
   const mult = progress?.mult ?? 1;

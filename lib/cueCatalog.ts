@@ -471,7 +471,7 @@ export const PHOTO_CUES: ReadonlyArray<readonly [string, string, string, CueFami
   ["ghee-melted", "Ghee melted", "", "indian"],
   ["ghee-is-hot-bubbling", "Ghee is hot", "bubbling", "indian"],
   ["mustard-seeds-crackle", "Mustard seeds crackle", "", "indian"],
-  ["cumin-sizzles-jeera-splutters", "Cumin sizzles", "jeera splutters", "indian"],
+  ["cumin-sizzles-jeera-splutters", "Cumin sizzles", "seeds splutter", "indian"],
   ["hing-foams", "Hing foams", "", "indian"],
   ["curry-leaves-splutter", "Curry leaves splutter", "", "indian"],
   ["onions-raw-opaque", "Onions raw", "opaque", "indian"],

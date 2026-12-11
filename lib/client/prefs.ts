@@ -31,7 +31,7 @@ export const usePrefs = create<Prefs>()(
       talkLess: false,
       voiceOn: true,
       handsFree: false,
-      measure: "indian",
+      measure: "us", // cups and spoons: the app is in English by default (katori / grams are a tap away)
       tempUnit: "C",
       elder: false,
       reducedMotion: false,
@@ -39,6 +39,15 @@ export const usePrefs = create<Prefs>()(
       region: "All India",
       set: (p) => set(p),
     }),
-    { name: "gk-prefs", version: 1 },
+    {
+      name: "gk-prefs",
+      version: 2,
+      // v2: English is the default, so cooks still on the old default (katori/chammach) move to cups and spoons.
+      migrate: (state, version) => {
+        const s = state as Partial<Prefs>;
+        if (version < 2 && s.language === "en" && s.measure === "indian") s.measure = "us";
+        return s as Prefs;
+      },
+    },
   ),
 );

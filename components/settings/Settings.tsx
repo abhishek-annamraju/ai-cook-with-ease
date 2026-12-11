@@ -82,7 +82,7 @@ export function Settings() {
           <Toggle k="voiceOn" label="Read steps aloud" hint={speechSupported() ? undefined : "Not in this browser"} disabled={!speechSupported()} />
           <Toggle k="handsFree" label="Voice commands" hint={recognitionSupported() ? "Audio is never stored" : "Not in this browser"} disabled={!recognitionSupported()} />
           <Toggle k="simpleSteps" label="Simple words" />
-          <Choice legend="Measure in" value={p.measure} options={[["indian", "Katori"], ["metric", "Grams"], ["us", "Cups"]] as const} onChange={(measure) => p.set({ measure })} />
+          <Choice legend="Measure in" value={p.measure} options={[["indian", "Bowls (katori)"], ["metric", "Grams"], ["us", "Cups"]] as const} onChange={(measure) => p.set({ measure })} />
         </section>
 
         <section className="card divide-y divide-border px-4 py-1" aria-labelledby="see-h">

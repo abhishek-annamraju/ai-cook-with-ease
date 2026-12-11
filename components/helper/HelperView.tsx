@@ -16,7 +16,7 @@ type Lang = "hi" | "en";
  */
 export function HelperView({ id, initial }: { id: string; initial: Recipe | null }) {
   const hydrated = useHydrated();
-  const { recipe, status } = useRecipe(id, initial);
+  const { recipe, status } = useRecipe(id, initial, { english: false });
   if (!hydrated || status === "loading") return <div className="mx-auto max-w-2xl px-4 py-10" aria-busy="true"><NexSays mood="reading">One moment…</NexSays></div>;
   if (!recipe) {
     return (

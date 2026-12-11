@@ -26,6 +26,7 @@ export interface Ingredient {
   name: string; // as the creator called it (e.g. "jeera")
   nameEn: string; // English
   nameHi?: string | null; // Devanagari
+  nameSaid?: string | null; // the creator's own word when the English view shows nameEn ("pyaaz")
   canonical: string; // single noun for search ("cumin")
   icon?: string | null; // emoji for the helper view
   prep?: string | null; // "finely chopped"
@@ -128,6 +129,8 @@ export interface Recipe {
   sections: Section[];
   steps: Step[];
   tadka?: TadkaItem[] | null;
+  /** English translations of Hinglish text (lib/recipe/english.ts keys), cached by /api/translate. */
+  english?: Record<string, string> | null;
   prepAhead: string[];
   gaps: string[]; // what couldn't be determined, shown to the user
   extraction: Extraction;

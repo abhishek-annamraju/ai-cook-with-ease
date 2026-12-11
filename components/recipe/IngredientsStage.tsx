@@ -49,7 +49,7 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
         // Group in [brackets] so the AI can tick a whole group ("all the dal ingredients").
         items: ings.map((i) => {
           const g = groups.find((x) => x.items.includes(i))?.title;
-          return `${i.name} (${i.nameEn})${g ? ` [${g}]` : ""}`;
+          return `${i.name}${i.nameSaid ? ` (${i.nameSaid})` : i.name !== i.nameEn ? ` (${i.nameEn})` : ""}${g ? ` [${g}]` : ""}`;
         }),
         onCommand: (c, say) => {
           if (c.type === "ingredients") {
@@ -137,7 +137,7 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
             <div role="group" aria-label="Units" className="flex gap-1">
               {(["indian", "metric", "us"] as MeasureSystem[]).map((m) => (
                 <button key={m} className="chip !min-h-[36px] !px-3 text-sm" aria-pressed={prefs.measure === m} onClick={() => prefs.set({ measure: m })}>
-                  {m === "indian" ? "Katori" : m === "metric" ? "Grams" : "Cups"}
+                  {m === "indian" ? (prefs.language === "en" ? "Bowls" : "Katori") : m === "metric" ? "Grams" : "Cups"}
                 </button>
               ))}
             </div>
@@ -171,9 +171,10 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
                         <span aria-hidden className="w-7 text-center text-xl">{ing.icon ?? "•"}</span>
                         <span className={clsx("min-w-0 leading-tight", on && "text-muted line-through")}>
                           <span className="font-semibold">{ing.name.toLowerCase() !== ing.nameEn.toLowerCase() ? ing.name : ing.nameEn}</span>
-                          {ing.nameHi && <span className="text-sm text-muted" lang="hi"> · {ing.nameHi}</span>}
-                          {(ing.prep || ing.name.toLowerCase() !== ing.nameEn.toLowerCase()) && (
-                            <span className="block truncate text-xs text-muted">{[ing.name.toLowerCase() !== ing.nameEn.toLowerCase() ? ing.nameEn : null, ing.prep].filter(Boolean).join(" · ")}</span>
+                          {ing.nameHi && prefs.language !== "en" && <span className="text-sm text-muted" lang="hi"> · {ing.nameHi}</span>}
+                          {/* English view: the name is already English, so only the prep note goes underneath. */}
+                          {(ing.prep || (prefs.language !== "en" && ing.name.toLowerCase() !== ing.nameEn.toLowerCase())) && (
+                            <span className="block truncate text-xs text-muted">{[prefs.language !== "en" && ing.name.toLowerCase() !== ing.nameEn.toLowerCase() ? ing.nameEn : null, ing.prep].filter(Boolean).join(" · ")}</span>
                           )}
                           {ing.modifiedBy && <span className="block text-sm text-leaf">changed: {ing.note}</span>}
                         </span>

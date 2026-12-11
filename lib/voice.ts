@@ -216,12 +216,12 @@ export function pickCommand(alternatives: string[]): string {
 }
 
 /** Finds the ingredient the cook is asking about ("kitna jeera?" → cumin). */
-export function matchIngredient<T extends { name: string; nameEn: string; canonical: string; nameHi?: string | null }>(query: string | null, list: T[]): T | null {
+export function matchIngredient<T extends { name: string; nameEn: string; canonical: string; nameHi?: string | null; nameSaid?: string | null }>(query: string | null, list: T[]): T | null {
   if (!query) return null;
   const q = query.toLowerCase();
   return (
-    list.find((i) => [i.name, i.nameEn, i.canonical, i.nameHi ?? ""].some((n) => n && (q.includes(n.toLowerCase()) || n.toLowerCase().includes(q)))) ??
-    list.find((i) => [i.name, i.nameEn, i.canonical].some((n) => n.toLowerCase().split(" ").some((w) => w.length > 2 && q.includes(w)))) ??
+    list.find((i) => [i.name, i.nameEn, i.canonical, i.nameHi ?? "", i.nameSaid ?? ""].some((n) => n && (q.includes(n.toLowerCase()) || n.toLowerCase().includes(q)))) ??
+    list.find((i) => [i.name, i.nameEn, i.canonical, i.nameSaid ?? ""].some((n) => n && n.toLowerCase().split(" ").some((w) => w.length > 2 && q.includes(w)))) ??
     null
   );
 }

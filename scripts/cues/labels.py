@@ -64,7 +64,7 @@ Eggs raw|;Eggs whisked|uniform;Eggs scrambled|soft and creamy;Fried egg|sunny si
 Steak raw|;Steak seared|;Steak medium-rare|;Chicken breast raw|;Chicken sliced|juicy;Salmon raw|;Salmon seared|;Salmon cooked|
 Shrimp raw|;Shrimp cooked|;Tofu raw|;Tofu golden|pan-seared;-;-;-;-
 Chocolate melted|;Chocolate ready|smooth;Caramel|light amber;-;-;-;-;-"""
-S[31] = """Oil hot|shimmering;Oil smoking|too hot;Ghee melted|;Ghee is hot|bubbling;Mustard seeds crackle|;Cumin sizzles|jeera splutters;Hing foams|;Curry leaves splutter|
+S[31] = """Oil hot|shimmering;Oil smoking|too hot;Ghee melted|;Ghee is hot|bubbling;Mustard seeds crackle|;Cumin sizzles|seeds splutter;Hing foams|;Curry leaves splutter|
 Onions raw|opaque;Onions soft|translucent;Onions golden|;Onions caramelised|deep brown;Ginger-garlic raw|pasty;Ginger-garlic cooked|no raw smell;Tomatoes raw|chunky;Tomatoes cooked|soft and mushy
 Spices added|dry, fragrant;Spices roasted|release aroma;Oil separates|masala ready, shines at the edges;Water added|to make gravy;Gravy simmering|gentle bubbles;Gravy thickened|;Gravy too thin|runny;Gravy too thick|needs water
 Milk just heated|steaming;Milk boiled|rising;Milk reduced|thicker;Jaggery dissolved|clear;Sugar syrup|one-string;Sugar syrup|two-string;Batter thick|;Batter pouring|

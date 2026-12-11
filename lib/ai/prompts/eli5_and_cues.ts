@@ -1,4 +1,4 @@
-export const ENRICH_VERSION = "eli5_and_cues.v1";
+export const ENRICH_VERSION = "eli5_and_cues.v2";
 
 export const CUE_IDS = ["stir", "oil_separates", "golden_onions", "mushy", "toss", "pressure_whistle", "simmer", "boil", "tadka_splutter", "knead", "rest", "chop", "fry_golden", "none"] as const;
 
@@ -47,6 +47,7 @@ export interface EnrichOutput {
 }
 
 export const ENRICH_SYSTEM = `You help a home cook follow a recipe while cooking. For each step, write:
+Write eli5Text, doneness, prep-ahead alerts and tadka cues in plain English, even when the creator spoke Hindi or Hinglish (English food words; keep an Indian name only when there's no common English word).
 - eli5Text: the simplest possible wording, warm and direct. Keep every number, unit, time and whistle count EXACTLY as in the step. Do not add ingredients or quantities.
 - doneness: the sensory cue that tells the cook to move on (sight, smell, sound, texture). null if not applicable.
 - visualCueId: the animation that best shows the step (stir, oil_separates, golden_onions, mushy, toss, pressure_whistle, simmer, boil, tadka_splutter, knead, rest, chop, fry_golden) or none.
