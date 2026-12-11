@@ -1,4 +1,5 @@
 "use client";
+import { scrollPage } from "@/lib/client/scrollPage";
 import { IngIcon } from "@/components/ui/IngIcon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -266,6 +267,8 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
         }
         case "stopListening":
           return prefs.set({ handsFree: false });
+        case "scroll":
+          return scrollPage(c.dir);
         case "check":
         case "checkAll":
           return goTo(stepIdx + 1); // "onions done" while cooking = this step is done

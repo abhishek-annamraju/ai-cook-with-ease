@@ -19,6 +19,7 @@ export type VoiceCommand =
   | { type: "goto"; step?: number; stage?: "overview" | "ingredients" | "prep" | "cook" }
   | { type: "ask"; question: string }
   | { type: "stopListening" }
+  | { type: "scroll"; dir: "down" | "up" } // hands-free: messy hands can't scroll
   // actions + settings (hands-free beyond next/back)
   | { type: "check"; query: string; more?: string[] } // "got jeera and haldi" → query jeera, more [haldi]
   | { type: "uncheck"; query: string; more?: string[] }
@@ -68,6 +69,9 @@ export function parseCommand(raw: string): VoiceCommand {
   const action = parseAction(s);
   if (action) return action;
 
+  // "Scroll down" / "neeche jao": before the video rule, which also listens for "dikhao".
+  if (/\b(scroll( down| up)?|(neeche|niche|upar|oopar) (jao|karo|dikhao|scroll)|show (me )?more|see more|aur dikhao)\b/.test(s))
+    return { type: "scroll", dir: /\b(up|upar|oopar)\b/.test(s) ? "up" : "down" };
   // Buttons on screen, by voice: go to a step or a page, count a whistle, watch the video.
   const wc = s.split(" ").length;
   const stepM = s.match(/^(?:(?:go|jump|take me|move|skip)\s+(?:back\s+)?to\s+|show\s+(?:me\s+)?)?step\s+(\w+)$/);

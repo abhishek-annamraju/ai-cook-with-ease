@@ -135,9 +135,8 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
         {tab === "link" && (
           <div role="tabpanel" id="panel-link" aria-labelledby="tab-link">
             <label htmlFor="url" className="mb-1 block font-semibold">Recipe video link</label>
-            <input id="url" data-tour="url-input" inputMode="url" autoComplete="off" placeholder="youtube.com/watch?v=…" value={url} onChange={(e) => setUrl(e.target.value)}
-              aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? "import-err" : "url-help"} disabled={busy} className="lg:!min-h-14 lg:text-lg" />
-            <p id="url-help" className="mt-1 text-sm text-muted">YouTube, Shorts or a recipe blog.</p>
+            <input id="url" data-tour="url-input" inputMode="url" autoComplete="off" placeholder="YouTube, Shorts or a recipe blog link" value={url} onChange={(e) => setUrl(e.target.value)}
+              aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? "import-err" : undefined} disabled={busy} className="lg:!min-h-14 lg:text-lg" />
             {demo && (
               <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Sample links">
                 <span className="text-sm font-semibold">Try:</span>
@@ -190,7 +189,7 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
       </form>
       {!busy && !demo && (
         <p className="mt-3 text-center text-sm">
-          No link handy? <Link href="/r/demo" className="font-semibold text-primary underline">Open a sample</Link> or <Link href="/demo" className="font-semibold text-primary underline">try the full demo</Link>
+          <Link href="/r/demo" className="font-semibold text-primary underline">No link? Open a sample</Link>
         </p>
       )}
 

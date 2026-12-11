@@ -22,7 +22,13 @@ export function derivePrep(r: Recipe): PrepTask[] {
   const tasks: PrepTask[] = [];
 
   // 1. Start-ahead jobs (soaking, marinating) — with a timer when a step gives the time.
+  const AHEAD_KIND = /soak|bhig|marinat|ferment|thaw|rest|sprout|overnight|night before/i;
+  const aheadKinds = new Set<string>();
   r.prepAhead.forEach((text, n) => {
+    // The same job said twice ("Soak the beans overnight" + "Do this the night before (soak overnight)") is one card.
+    const kind = text.match(AHEAD_KIND)?.[0].toLowerCase().replace(/overnight|night before/, "soak").replace("bhig", "soak") ?? text;
+    if (aheadKinds.has(kind)) return;
+    aheadKinds.add(kind);
     const verb = text.toLowerCase().match(/^(\w+)/)?.[1] ?? "";
     const step = r.steps.find((s) => s.prepAhead === text) ?? r.steps.find((s) => s.timerSec && verb.length > 2 && s.text.toLowerCase().includes(verb));
     tasks.push({ id: `ahead-${n}`, kind: "ahead", icon: "⏰", title: text, items: [], timerSec: step?.timerSec ?? null });

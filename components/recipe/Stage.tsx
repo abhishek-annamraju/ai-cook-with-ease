@@ -1,4 +1,5 @@
 "use client";
+import { scrollPage } from "@/lib/client/scrollPage";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -253,6 +254,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
       if (c.type === "back") return go(voice.back);
       if (c.type === "repeat") say(voice.text);
       else if (c.type === "stopListening") prefs.set({ handsFree: false });
+      else if (c.type === "scroll") scrollPage(c.dir);
       else if (c.type === "units") {
         prefs.set({ measure: c.system });
         say(c.system === "metric" ? "Showing grams and millilitres." : c.system === "us" ? "Showing cups and spoons." : "Showing katori and chammach.");
@@ -308,43 +310,46 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
           <span className="sr-only sm:not-sr-only">Hands-free</span>
         </button>
       )}
-      {/* What nex is hearing / just did — a small bubble under the buttons, never squeezing the stage bar. */}
+      {/* What nex is hearing / just did: one slim bar docked at the bottom, so it never covers a button. */}
       {prefs.handsFree && listener.state !== "off" && (
-        <div className="card absolute right-0 top-full z-30 mt-2 w-max max-w-[22rem] space-y-1 px-3 py-2 text-sm" aria-live="polite">
-          {listener.state === "listening" && (
-            <p className="font-semibold text-leaf">
-              <span aria-hidden>● </span>
-              {listener.interim ? (
-                <span className="text-foreground">&ldquo;{listener.interim}…&rdquo;</span>
-              ) : listener.work === "hearing" ? (
-                "Hearing you…"
-              ) : listener.work === "writing" ? (
-                "Writing it down…"
-              ) : listener.heard ? (
-                <>Heard &ldquo;{joined ?? listener.heard}&rdquo;</>
-              ) : (
-                "Listening — say “next”"
-              )}
-            </p>
-          )}
-          {listener.state === "idle" && (
-            <button className="font-semibold text-primary underline" onClick={listener.resume}>
-              🎙️ Paused after a quiet spell — tap to listen again
-            </button>
-          )}
-          {listener.state === "denied" && <p className="font-semibold text-chilli">Microphone is blocked — allow it in the browser to use hands-free.</p>}
-          <MicPicker />
-          {thinking && (
-            <p className="flex items-center gap-1.5 font-semibold text-primary" role="status">
-              <span className="thinking-dots" aria-hidden>
-                <i />
-                <i />
-                <i />
+        <div
+          className="card fixed bottom-24 left-1/2 z-40 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 !rounded-full px-4 py-1.5 text-sm shadow-lg lg:bottom-3"
+          aria-live="polite"
+        >
+          <p className="min-w-0 truncate">
+            {thinking ? (
+              <span className="inline-flex items-center gap-1.5 font-semibold text-primary" role="status">
+                <span className="thinking-dots" aria-hidden>
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                Thinking…
               </span>
-              nex is working out what you meant…
-            </p>
-          )}
-          {!thinking && lastSaid && listener.state === "listening" && <p className="text-muted">nex: {lastSaid}</p>}
+            ) : listener.state === "idle" ? (
+              <button className="font-semibold text-primary underline" onClick={listener.resume}>
+                Paused — tap to listen
+              </button>
+            ) : listener.state === "denied" ? (
+              <span className="font-semibold text-chilli">Microphone blocked — allow it in the browser.</span>
+            ) : (
+              <span className="font-semibold text-leaf">
+                <span aria-hidden>● </span>
+                {listener.interim ? (
+                  <span className="text-foreground">&ldquo;{listener.interim}…&rdquo;</span>
+                ) : listener.work ? (
+                  "Hearing you…"
+                ) : listener.heard ? (
+                  <span className="text-foreground">&ldquo;{joined ?? listener.heard}&rdquo;</span>
+                ) : lastSaid ? (
+                  <span className="font-normal text-foreground">nex: {lastSaid}</span>
+                ) : (
+                  "Listening"
+                )}
+              </span>
+            )}
+          </p>
+          <MicPicker compact className="max-sm:!hidden" />
         </div>
       )}
     </div>
@@ -353,9 +358,9 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
 
 /** Page frame for a stage: generous whitespace, stage bar (+ voice) on top, Back/Next at the bottom. */
 export function StageFrame({ id, current, onGo, children, footer, voice }: { id: string; current: RecipeStage; onGo?: (s: RecipeStage) => void; children: React.ReactNode; footer: React.ReactElement<StageFooterProps>; voice?: StageVoiceProps }) {
-  const { back, next, onNext, onBack, hint } = footer.props;
+  const { back, next, onNext, onBack } = footer.props;
   return (
-    <div className="mx-auto flex w-full max-w-[1280px] flex-col px-4 pb-32 pt-4 sm:px-6 lg:h-full lg:px-8 lg:pb-4 lg:pt-4">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col px-4 pb-44 pt-4 sm:px-6 lg:h-full lg:px-8 lg:pb-4 lg:pt-4">
       {/* One row on wide screens: ← Back · stages · voice · Next → (keeps the page free of scrolling). */}
       <div className="flex items-center gap-3">
         {back && (
@@ -365,7 +370,6 @@ export function StageFrame({ id, current, onGo, children, footer, voice }: { id:
           <StageNav id={id} current={current} onGo={onGo} />
         </div>
         {voice && <StageVoice voice={voice} onGo={onGo} />}
-        {hint && <span className="hidden shrink-0 text-sm text-muted xl:inline">{hint}</span>}
         <Link href={next.href} onClick={onNext} data-tour={next.tour} className="btn btn-primary hidden shrink-0 lg:inline-flex print:hidden">
           {next.label} →
         </Link>

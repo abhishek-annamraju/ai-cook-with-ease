@@ -40,6 +40,7 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
   const selected = (active?.mod ? active.mod.split("+").filter((m) => m in MODIFIERS) : []) as ModifierId[];
   const custom = active?.custom ?? null; // the cook's own wish ("no tomatoes", "kid-friendly")
   const [customOpen, setCustomOpen] = useState(false);
+  const [moreMods, setMoreMods] = useState(false); // only 5 chips until asked
   const [customDraft, setCustomDraft] = useState("");
   const [modError, setModError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState<string | null>(null);
@@ -276,9 +277,9 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
           </div>
 
           <section aria-labelledby="mod-title" data-tour="modifiers">
-            <h2 id="mod-title" className="mb-1.5 font-display text-base font-bold">✨ Make it my way <span className="text-sm font-normal text-muted">· pick any</span></h2>
+            <h2 id="mod-title" className="mb-1.5 font-display text-base font-bold">✨ Make it my way</h2>
             <div className="flex flex-wrap gap-1.5">
-              {MOD_ORDER.map((m) => (
+              {MOD_ORDER.filter((m, i) => moreMods || i < 5 || selected.includes(m)).map((m) => (
                 <button key={m} className="chip !min-h-[32px] !px-3 text-sm" aria-pressed={selected.includes(m)} disabled={Boolean(modBusy)} onClick={() => applyMod(m)}>
                   {modBusy === m ? "…" : MODIFIERS[m].label}
                 </button>
@@ -291,6 +292,11 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
                     ✕
                   </button>
                 </span>
+              )}
+              {!moreMods && MOD_ORDER.length > 5 && (
+                <button className="chip !min-h-[32px] !px-3 text-sm text-muted" onClick={() => setMoreMods(true)}>
+                  More…
+                </button>
               )}
               {customOpen ? (
                 <form
@@ -341,7 +347,6 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
           {f.prefs.handsFree && (
             <p className="text-sm text-muted">🎙️ Try saying: &ldquo;serves 6&rdquo;, &ldquo;less oil and less spicy&rdquo;, &ldquo;make it without tomatoes&rdquo;, &ldquo;next&rdquo;.</p>
           )}
-          <p className="text-xs text-muted">{recipe.extraction.model || "AI"} · ${recipe.extraction.costUsd.toFixed(4)}{recipe.corrections ? ` · fixed by cooks ${recipe.corrections}×` : ""}</p>
         </div>
       </article>
 

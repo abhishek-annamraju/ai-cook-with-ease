@@ -82,42 +82,6 @@ function requestWeather(onDone: (wx: Wx) => void, onFail: (s: WxFail) => void) {
 }
 
 /** "Type your city" — used when location is off, unavailable or slow. */
-function CityForm({ onDone, reason }: { onDone: (wx: Wx) => void; reason: WxFail }) {
-  const [city, setCity] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const why = {
-    denied: "Location is off for this site.",
-    unavailable: "Your device couldn't find its location.",
-    timeout: "Finding your location took too long.",
-    failed: "The weather service didn't answer.",
-  }[reason];
-  return (
-    <form
-      className="space-y-2"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (!city.trim()) return;
-        setBusy(true);
-        setErr(null);
-        try {
-          onDone(await weatherForCity(city.trim()));
-        } catch (x) {
-          setErr(x instanceof Error && x.message === "city" ? "I couldn't find that city — try a nearby big city." : "The weather service didn't answer. Try again in a bit.");
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <label htmlFor="wx-city" className="block text-sm"><span className="text-muted">☁️ {why}</span> Type your city for weather ideas:</label>
-      <div className="flex gap-2">
-        <input id="wx-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="e.g. Pune" className="min-w-0 flex-1 !min-h-[40px] !py-1.5" autoComplete="address-level2" />
-        <button className="btn btn-ghost btn-sm" disabled={busy || !city.trim()}>{busy ? "…" : "Show"}</button>
-      </div>
-      {err && <p role="alert" className="text-sm font-semibold text-chilli">{err}</p>}
-    </form>
-  );
-}
 
 export function HomeNudges() {
   const items = useLibrary((s) => s.items);
@@ -133,19 +97,16 @@ export function HomeNudges() {
       return null;
     }
   });
-  const [wxState, setWxState] = useState<"loading" | WxFail | "done">(() => (typeof navigator !== "undefined" && !navigator.geolocation ? "unavailable" : "loading"));
   // Today's weather: ask for location once (the browser shows its own permission prompt).
   // A city the cook typed before wins (no location prompt at all).
   useEffect(() => {
     if (weather) return;
     const city = localStorage.getItem(CITY_KEY);
-    const done = (wx: Wx) => {
-      setWeather(wx);
-      setWxState("done");
-    };
+    const done = (wx: Wx) => setWeather(wx);
     const t = setTimeout(() => {
-      if (city) weatherForCity(city).then(done, () => setWxState("failed"));
-      else if (navigator.geolocation) requestWeather(done, (st) => setWxState(st));
+      if (city) weatherForCity(city).then(done, () => {});
+      // Only when location is already allowed: the home page never pops a permission prompt.
+      else void navigator.permissions?.query({ name: "geolocation" }).then((st) => st.state === "granted" && requestWeather(done, () => {}), () => {});
     }, 600);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -159,10 +120,6 @@ export function HomeNudges() {
   const picks = pickForMeal(all.filter((x) => x.saved).map((x) => ({ ...x.recipe, title: x.customName ?? x.recipe.title })), meal);
   const s = streak(cookDays);
 
-  const gotWeather = (wx: Wx) => {
-    setWeather(wx);
-    setWxState("done");
-  };
 
   return (
     <div className="space-y-3">
@@ -189,34 +146,16 @@ export function HomeNudges() {
           </ul>
         </div>
       )}
-      <div className="card px-4 py-3" aria-live="polite">
-        {weather ? (
-          <>
-            <p className="flex items-center gap-2 font-semibold">
-              <Nex mood={weatherMood(weather.tempC, weather.line)} size={36} round />
-              <span>{weather.place ? `${weather.place} · ` : ""}{weather.tempC}°C · {weather.line}</span>
-            </p>
-            <IdeaChips ideas={weather.ideas} />
-            {weather.place && (
-              <button
-                className="mt-1 text-xs text-muted underline"
-                onClick={() => {
-                  localStorage.removeItem(CITY_KEY);
-                  sessionStorage.removeItem(WX_KEY);
-                  setWeather(null);
-                  setWxState("unavailable");
-                }}
-              >
-                Change city
-              </button>
-            )}
-          </>
-        ) : wxState === "loading" ? (
-          <p className="text-muted">☁️ Checking today&rsquo;s weather… <span className="text-sm">(allow location when asked)</span></p>
-        ) : (
-          <CityForm reason={wxState === "done" ? "failed" : wxState} onDone={gotWeather} />
-        )}
-      </div>
+      {/* Weather ideas only when the weather is already known: no location prompt, no city form on the home page. */}
+      {weather && (
+        <div className="card px-4 py-3">
+          <p className="flex items-center gap-2 font-semibold">
+            <Nex mood={weatherMood(weather.tempC, weather.line)} size={36} round />
+            <span>{weather.place ? `${weather.place} · ` : ""}{weather.tempC}°C · {weather.line}</span>
+          </p>
+          <IdeaChips ideas={weather.ideas} />
+        </div>
+      )}
       {all.length > 0 && (
         <div>
           <h2 className="mb-2 font-display text-lg font-bold">Recent</h2>

@@ -3,11 +3,10 @@ import { groupByStep, groupByType } from "@/lib/recipe/groupIngredients";
 import { IngIcon } from "@/components/ui/IngIcon";
 import { useState } from "react";
 import clsx from "clsx";
-import { formatQty, type MeasureSystem } from "@/lib/units";
+import { formatQty } from "@/lib/units";
 import { matchIngredient } from "@/lib/voice";
-import { Nex } from "@/components/ui/Nex";
 import { Qty, SOURCE_LABEL, qtyText } from "./Qty";
-import { EvidenceDialog, SourceLegend } from "./parts";
+import { EvidenceDialog } from "./parts";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
 import { useRecipeFlow, type RecipeFlow } from "./useRecipeFlow";
 import { servingsCommand } from "./voiceActions";
@@ -138,20 +137,20 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
           next={{ href: `/r/${id}/prep`, label: all ? "Get ready" : "Next: get ready", tour: "next-stage" }}
           onNext={() => f.markStage("prep")}
           onBack={() => f.markStage("overview")}
-          hint={all ? "Everything's here. Nice!" : `${ings.length - done} still to gather`}
         />
       }
     >
-      <section aria-labelledby="ing-title" className="flex flex-col gap-2.5 lg:h-full">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Nex mood={all ? "celebrate" : done === 0 ? "checklist" : "happy"} seed={done} size={56} />
-            <div>
-              <h1 id="ing-title" className="font-display text-2xl font-bold lg:text-3xl">Gather your ingredients</h1>
-              <p className="text-muted" aria-live="polite">{swapNote ? <span className="text-foreground">💬 {swapNote}</span> : all ? "Everything's here. Nice!" : "Tick each one as you put it on the counter."}</p>
-            </div>
+      <section aria-labelledby="ing-title" className="flex flex-col gap-3 lg:h-full">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0">
+            <h1 id="ing-title" className="font-display text-2xl font-bold lg:text-3xl">Gather your ingredients</h1>
+            {swapNote && (
+              <p className="text-sm" aria-live="polite">
+                💬 {swapNote}
+              </p>
+            )}
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             {original.servings ? (
               <div className="flex items-center gap-1" role="group" aria-label="Servings">
                 <span className="text-sm text-muted">Serves</span>
@@ -169,92 +168,84 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
                 </button>
               ))}
             </div>
-            <div role="group" aria-label="Units" className="flex gap-1">
-              {(["indian", "metric", "us"] as MeasureSystem[]).map((m) => (
-                <button key={m} className="chip !min-h-[36px] !px-3 text-sm" aria-pressed={prefs.measure === m} onClick={() => prefs.set({ measure: m })}>
-                  {m === "indian" ? (prefs.language === "en" ? "Bowls" : "Katori") : m === "metric" ? "Grams" : "Cups"}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <div className="flex min-w-[16rem] flex-1 items-center gap-3">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={ings.length} aria-valuenow={done} aria-label="Ingredients gathered">
-              <div className="h-full rounded-full bg-leaf transition-[width]" style={{ width: `${(done / Math.max(1, ings.length)) * 100}%` }} />
-            </div>
-            <span className="text-sm font-semibold">{done} of {ings.length} ready</span>
-            <button className="text-sm font-semibold text-primary underline" onClick={() => f.setAllChecked(all ? [] : ings.map((i) => i.id))}>
-              {all ? "Untick all" : "I have everything"}
-            </button>
+        <div className="flex items-center gap-3">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={ings.length} aria-valuenow={done} aria-label="Ingredients gathered">
+            <div className="h-full rounded-full bg-leaf transition-[width]" style={{ width: `${(done / Math.max(1, ings.length)) * 100}%` }} />
           </div>
-          <SourceLegend />
+          <span className="text-sm font-semibold" aria-live="polite">{all ? "All here!" : `${done} of ${ings.length}`}</span>
+          <button className="text-sm font-semibold text-primary underline" onClick={() => f.setAllChecked(all ? [] : ings.map((i) => i.id))}>
+            {all ? "Untick all" : "I have everything"}
+          </button>
         </div>
 
-        <div className="card space-y-2 px-5 py-2 sm:px-6 lg:relative lg:min-h-0 lg:flex-initial lg:overflow-y-auto lg:overscroll-contain">
-          {groups.map((g) => (
-            <section key={g.key} aria-label={g.title ?? "Ingredients"}>
-              {g.title && <h2 className="mt-1 text-xs font-bold uppercase tracking-wider text-muted">{g.title}</h2>}
-              <ul className="grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
-                {g.items.map((ing) => {
-                  const on = checked.has(ing.id);
-                  return (
-                    <li key={ing.id} className="flex items-center gap-2 border-b border-border/70 py-1">
-                      <label className="flex min-h-[48px] flex-1 cursor-pointer items-center gap-3">
-                        <input type="checkbox" className="!min-h-0 !w-6 h-6 shrink-0 accent-[var(--leaf)]" checked={on} onChange={() => f.toggleCheck(ing.id)} />
-                        <IngIcon ing={ing} size={40} />
-                        <span className={clsx("min-w-0 leading-tight", (on || ing.swap?.skipped) && "text-muted line-through")}>
-                          <span className="font-semibold">{ing.name.toLowerCase() !== ing.nameEn.toLowerCase() ? ing.name : ing.nameEn}</span>
-                          {ing.swap && (
-                            <span className="block text-xs font-semibold text-leaf no-underline">
-                              {ing.swap.skipped ? `skipped — ${ing.swap.note ?? "fine without it"}` : `instead of ${ing.swap.from}${ing.swap.note ? ` · ${ing.swap.note}` : ""}`}
-                            </span>
-                          )}
-                          {ing.nameHi && prefs.language !== "en" && <span className="text-sm text-muted" lang="hi"> · {ing.nameHi}</span>}
-                          {/* English view: the name is already English, so only the prep note goes underneath. */}
-                          {(ing.prep || (prefs.language !== "en" && ing.name.toLowerCase() !== ing.nameEn.toLowerCase())) && (
-                            <span className="block truncate text-xs text-muted">{[prefs.language !== "en" && ing.name.toLowerCase() !== ing.nameEn.toLowerCase() ? ing.nameEn : null, ing.prep].filter(Boolean).join(" · ")}</span>
-                          )}
-                          {ing.modifiedBy && <span className="block text-sm text-leaf">changed: {ing.note}</span>}
-                        </span>
-                      </label>
-                      {ing.swap ? (
-                        <button className="min-h-[44px] shrink-0 rounded-xl px-2 text-sm font-semibold text-primary hover:bg-surface-2" onClick={() => saveSwap(id, ing.id, null)} aria-label={`Undo the swap for ${ing.swap.from}`}>
-                          ↩
-                        </button>
-                      ) : (
+        {/* Groups flow down columns (newspaper style) so a whole list fits one screen — no scrolling with messy hands. */}
+        <div className="card px-5 py-2 sm:px-6 lg:relative lg:min-h-0 lg:flex-initial lg:overflow-y-auto lg:overscroll-contain">
+          <div className="gap-x-8 sm:columns-2 xl:columns-3">
+            {groups.map((g) => (
+              <section key={g.key} aria-label={g.title ?? "Ingredients"} className="break-inside-avoid pb-1">
+                {g.title && <h2 className="pt-1.5 text-xs font-bold uppercase tracking-wider text-muted">{g.title}</h2>}
+                <ul>
+                  {g.items.map((ing) => {
+                    const on = checked.has(ing.id);
+                    const sub = [prefs.language !== "en" && ing.name.toLowerCase() !== ing.nameEn.toLowerCase() ? ing.nameEn : null, ing.prep].filter(Boolean).join(" · ");
+                    const changed = ing.swap ? (ing.swap.skipped ? `skipped — ${ing.swap.note ?? "fine without it"}` : `instead of ${ing.swap.from}`) : ing.modifiedBy ? `changed: ${ing.note ?? ""}` : null;
+                    return (
+                      <li key={ing.id} className="group flex items-center gap-2 border-b border-border/60 last:border-0">
+                        <label className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                          <input type="checkbox" className="!min-h-0 !w-5 h-5 shrink-0 accent-[var(--leaf)]" checked={on} onChange={() => f.toggleCheck(ing.id)} />
+                          <IngIcon ing={ing} size={32} />
+                          <span className={clsx("min-w-0 leading-tight", (on || ing.swap?.skipped) && "text-muted line-through")}>
+                            <span className="font-semibold">{ing.name.toLowerCase() !== ing.nameEn.toLowerCase() ? ing.name : ing.nameEn}</span>
+                            {ing.nameHi && prefs.language !== "en" && <span className="text-sm text-muted" lang="hi"> · {ing.nameHi}</span>}
+                            {changed ? (
+                              <span className="block truncate text-xs font-semibold text-leaf no-underline" title={ing.modifiedBy ? ing.note ?? undefined : ing.swap?.note ?? undefined}>{changed}</span>
+                            ) : (
+                              sub && <span className="block truncate text-xs text-muted">{sub}</span>
+                            )}
+                          </span>
+                        </label>
+                        {ing.swap ? (
+                          <button className="min-h-[40px] shrink-0 rounded-xl px-2 text-sm font-semibold text-primary hover:bg-surface-2" onClick={() => saveSwap(id, ing.id, null)} aria-label={`Undo the swap for ${ing.swap.from}`} title="Undo the swap">
+                            ↩
+                          </button>
+                        ) : (
+                          // Only on hover with a mouse (always there on touch screens): fewer marks on every row.
+                          <button
+                            className="min-h-[40px] shrink-0 rounded-xl px-1.5 text-muted hover:bg-surface-2 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
+                            disabled={swapping === ing.id}
+                            onClick={() => {
+                              setSwapping(ing.id);
+                              void askSwap(f.original, ing).then(({ reply }) => {
+                                setSwapping(null);
+                                setSwapNote(reply);
+                              });
+                            }}
+                            aria-label={`Don't have ${ing.name}? Get a swap`}
+                            title="Don't have it? Get a swap"
+                          >
+                            {swapping === ing.id ? "…" : "⇄"}
+                          </button>
+                        )}
                         <button
-                          className="min-h-[44px] shrink-0 rounded-xl px-1.5 text-muted hover:bg-surface-2 hover:text-foreground"
-                          disabled={swapping === ing.id}
-                          onClick={() => {
-                            setSwapping(ing.id);
-                            void askSwap(f.original, ing).then(({ reply }) => {
-                              setSwapping(null);
-                              setSwapNote(reply);
-                            });
-                          }}
-                          aria-label={`Don't have ${ing.name}? Get a swap`}
-                          title="Don't have it? Get a swap"
+                          className="min-h-[40px] shrink-0 rounded-xl px-1.5 text-right hover:bg-surface-2"
+                          data-tour={ing.id === firstEstimateId ? "amount-estimate" : undefined}
+                          onClick={() => setEvidence(ing)}
+                          aria-label={`${ing.nameEn}: ${qtyText(ing, factor, prefs.measure)}. ${SOURCE_LABEL[ing.source].label}. Show where this came from.`}
+                          title={SOURCE_LABEL[ing.source].label}
                         >
-                          {swapping === ing.id ? "…" : "⇄"}
+                          <Qty ing={ing} factor={factor} system={prefs.measure} />
+                          {ing.optional && <span className="block text-xs text-muted">optional</span>}
                         </button>
-                      )}
-                      <button
-                        className="min-h-[44px] shrink-0 rounded-xl px-2 text-right hover:bg-surface-2"
-                        data-tour={ing.id === firstEstimateId ? "amount-estimate" : undefined}
-                        onClick={() => setEvidence(ing)}
-                        aria-label={`${ing.nameEn}: ${qtyText(ing, factor, prefs.measure)}. ${SOURCE_LABEL[ing.source].label}. Show where this came from.`}
-                      >
-                        <Qty ing={ing} factor={factor} system={prefs.measure} />
-                        {ing.optional && <span className="block text-xs text-muted">optional</span>}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
         </div>
       </section>
       <EvidenceDialog ing={evidence} recipe={recipe} onClose={() => setEvidence(null)} />

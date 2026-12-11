@@ -269,3 +269,17 @@ describe("filler after the ingredient", () => {
     expect(parseCommand("hing bhi nahi hai")).toMatchObject({ type: "missing", query: "hing" });
   });
 });
+
+describe("scroll by voice", () => {
+  it("scrolls down or up, in English or Hindi", () => {
+    expect(parseCommand("scroll down")).toEqual({ type: "scroll", dir: "down" });
+    expect(parseCommand("neeche jao")).toEqual({ type: "scroll", dir: "down" });
+    expect(parseCommand("scroll up")).toEqual({ type: "scroll", dir: "up" });
+    expect(parseCommand("upar dikhao")).toEqual({ type: "scroll", dir: "up" });
+    expect(parseCommand("show me more")).toEqual({ type: "scroll", dir: "down" });
+  });
+  it("doesn't steal ordinary cooking phrases", () => {
+    expect(parseCommand("upar se dhaniya daalo").type).not.toBe("scroll");
+    expect(parseCommand("go back").type).toBe("back");
+  });
+});

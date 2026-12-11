@@ -27,19 +27,9 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { path: "/", target: "import-tabs", mood: "hello", title: "Start here", body: "Pick how to add a recipe: a link, text or a photo." },
-  { path: "/", target: "url-input", mood: "explaining", title: "Paste the link", body: "Copy it from YouTube's Share button and paste it here.", fill: SAMPLE_LINK },
-  { path: "/", target: "make-btn", mood: "ok", title: "Tap “Help me cook hands-free”", body: "I read the recipe in about 20 seconds. Let's open a sample instead." },
-  { path: `/r/${DEMO_ID}`, target: "overview-facts", mood: "explaining", title: "1 · Overview", body: "Time, servings and diet at a glance. Then we go stage by stage." },
-  { path: `/r/${DEMO_ID}`, target: "modifiers", mood: "cool", title: "Make it yours", body: "Less oil, vrat, Jain, no onion-garlic — one tap." },
-  { path: `/r/${DEMO_ID}/ingredients`, target: "amount-legend", mood: "checklist", title: "2 · Ingredients", body: "✓ the cook said it · ≈ my guess · ? nobody said." },
-  { path: `/r/${DEMO_ID}/ingredients`, target: "amount-estimate", mood: "tip", title: "Tap for proof", body: "See where any amount came from — or fix it." },
-  { path: `/r/${DEMO_ID}/prep`, target: "prep-tasks", mood: "chopping", title: "3 · Prepare", body: "Soak, chop and line up the tadka before the flame goes on." },
-  { path: `/r/${DEMO_ID}/prep`, target: "start-cooking", mood: "ready", title: "4 · Cook", body: "Then one step at a time, read aloud." },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-begin", mood: "stepOne", title: "Begin", body: "I keep the screen on and read each step aloud.", clickOnNext: true },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-next", mood: "cheer", title: "Next and back", body: "Messy hands? Tap with a knuckle, or just say “next”." },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-mic", mood: "listening", title: "Hands-free", body: "Turn on and say “next”, “repeat”, “how much cumin?”" },
-  { path: `/r/${DEMO_ID}/cook`, target: "cook-help", mood: "cheer", title: "Stuck?", body: "Ask nex anything, or tap Help if it's too salty or burning. Hands-free? Say “nex, …”." },
+  { path: "/", target: "url-input", mood: "hello", title: "Paste a recipe video", body: "A YouTube link (or text, or a photo). I turn it into a guide you can cook from hands-free.", fill: SAMPLE_LINK },
+  { path: `/r/${DEMO_ID}`, target: "modifiers", mood: "cool", title: "Make it yours", body: "Less oil, Jain, no onion-garlic — one tap. Then: ingredients → prep → cook." },
+  { path: `/r/${DEMO_ID}/cook`, target: "cook-begin", mood: "listening", title: "Cook without touching", body: "Turn on hands-free and say “next”, “repeat” or “nex, how much cumin?”", clickOnNext: true },
   { path: `/r/${DEMO_ID}/cook`, target: null, mood: "hello", title: "Last thing — about you", body: "So I talk to you right." },
 ];
 

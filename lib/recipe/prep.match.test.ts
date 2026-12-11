@@ -15,3 +15,11 @@ describe("which prep task the cook means", () => {
     expect(prepTaskFor("dal", tasks)?.kind).not.toBe("ahead");
   });
 });
+
+describe("start-ahead jobs", () => {
+  it("shows the same job said twice as one card", () => {
+    const r = { ...(demoRecipeById("demo") as Recipe), prepAhead: ["Soak the kidney beans overnight (do this the night before).", "Do this the night before (soak overnight).", "Marinate the paneer for 30 minutes."] };
+    const ahead = derivePrep(r).filter((t) => t.kind === "ahead").map((t) => t.title);
+    expect(ahead).toEqual(["Soak the kidney beans overnight (do this the night before).", "Marinate the paneer for 30 minutes."]);
+  });
+});
