@@ -2,11 +2,13 @@ import { evalGuard, evalMaxUsd } from "@/lib/server/evalGuard";
 import { loadGolden } from "@/lib/server/golden";
 import { EVAL_RESULTS, getDoc, setDoc } from "@/lib/server/evalStore";
 import { runCase, type CaseRun } from "@/lib/eval/runCase";
+import { runSession } from "@/lib/eval/session";
+import type { SessionRun } from "@/lib/eval/report";
 
 export const runtime = "nodejs";
 export const maxDuration = 300; // a first run reads a whole video; the tab runs one case per request
 
-type Results = Record<string, { first?: CaseRun; cached?: CaseRun }>;
+type Results = Record<string, { first?: CaseRun; cached?: CaseRun; session?: SessionRun }>;
 const DEFAULT_PER_CASE = 0.02; // until a case has been run once: the brief's budget line per recipe
 const usd = (n: number) => `$${n.toFixed(3)}`;
 
@@ -34,6 +36,15 @@ export async function POST(request: Request) {
   if (!body?.confirm) return Response.json({ error: "Confirm the estimated cost first." }, { status: 400 });
   const golden = (await loadGolden()).find((c) => c.id === body.id);
   if (!golden) return Response.json({ error: "Unknown case" }, { status: 404 });
+  // A scripted cook session on the case's recipe (from its last run): questions, Help!, a version, Hindi view.
+  if (body.mode === "session") {
+    const results = await getDoc<Results>(EVAL_RESULTS, {});
+    const recipe = results[golden.id]?.first?.recipe ?? results[golden.id]?.cached?.recipe;
+    if (!recipe) return Response.json({ error: "Run the case first: the cook session needs its recipe." }, { status: 409 });
+    const session = await runSession(recipe);
+    await setDoc(EVAL_RESULTS, { ...results, [golden.id]: { ...results[golden.id], session } });
+    return Response.json({ type: "session", session });
+  }
   const mode = body.mode === "cached" ? "cached" : "first";
   const runKey = `eval_run_${String(body.runId ?? "single").replace(/\W/g, "").slice(0, 40)}`;
   const spent = await getDoc<number>(runKey, 0);

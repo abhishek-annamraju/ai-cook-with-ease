@@ -111,7 +111,13 @@ export async function runCase(c: GoldenCase, mode: "first" | "cached", budgetUsd
     refused: outcome.kind === "refused",
     errorCode: outcome.code ?? null,
     // A provider refusal (billing, quota) that left no recipe is a result in itself, shown in red.
-    providerError: !recipe && provider ? { code: provider.errorCode ?? "provider", message: provider.errorMessage ?? `${provider.provider} refused the call` } : null,
+    providerError:
+      !recipe && provider
+        ? { code: provider.errorCode ?? "provider", message: provider.errorMessage ?? `${provider.provider} refused the call` }
+        : // An outside block, not an app mistake: YouTube unreachable from the server, or no AI configured.
+          !recipe && ((outcome.code === "no_attribution" && /reach YouTube/i.test(outcome.message ?? "")) || outcome.code === "ai_down")
+          ? { code: outcome.code === "ai_down" ? "ai_down" : "youtube_unreachable", message: outcome.message ?? "" }
+          : null,
   };
   const score: CaseScore =
     outcome.kind === "skipped"

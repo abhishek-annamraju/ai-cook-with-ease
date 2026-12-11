@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { inr } from "@/lib/money";
 import { useState } from "react";
 import { useDemo } from "@/lib/client/demo";
@@ -95,6 +96,11 @@ export function CostDashboard() {
     <div className="mx-auto w-full max-w-[1440px] space-y-4 px-4 py-6 lg:flex lg:h-full lg:flex-col lg:px-8 lg:py-5">
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-3xl font-bold">AI costs &amp; models</h1>
+        {/* Admin-only navigation: the evaluation tab and the illustrative revenue view. */}
+        <nav aria-label="Admin" className="flex flex-1 gap-3 text-sm font-semibold">
+          <Link className="text-primary underline" href="/test">Test</Link>
+          <Link className="text-primary underline" href="/admin/revenue">Revenue (demo)</Link>
+        </nav>
         {data && <button className="btn btn-ghost btn-sm" onClick={() => load()}>↻ Refresh</button>}
       </div>
       {!data && (

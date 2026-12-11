@@ -47,12 +47,12 @@ const share = (n: number, d: number) => (d ? n / d : null);
 const m = (value: number | null, ok: boolean | null, detail: string[] = [], critical = false): Metric => ({ value, status: ok == null ? "na" : ok ? "pass" : "fail", detail, ...(critical ? { critical } : {}) });
 
 /** Golden quantity → numbers in the app's units (range aware). Null when it isn't a number ("pinch", "to taste"). */
-function goldAmount(g: { qty: string | null; unit: string | null }, name: string) {
+export function goldAmount(g: { qty: string | null; unit: string | null }, name: string) {
   const n = normaliseQuantity({ qtyRaw: g.qty, unitRaw: g.unit, name, aiSource: "creator_said" });
   if (n.source === "estimated_vague" || n.qty == null) return null;
   return { lo: n.qtyRange?.[0] ?? n.qty, hi: n.qtyRange?.[1] ?? n.qty, unit: n.unit };
 }
-const appAmount = (i: Ingredient, factor = 1) =>
+export const appAmount = (i: Ingredient, factor = 1) =>
   i.qty == null ? null : { lo: (i.qtyRange?.[0] ?? i.qty) * factor, hi: (i.qtyRange?.[1] ?? i.qty) * factor, unit: i.unit };
 const isCount = (u: string | null | undefined) => !u || /^(piece|pc|clove|count|whole|nos?)$/.test(u);
 
@@ -67,7 +67,7 @@ export function amountsAgree(gold: { lo: number; hi: number; unit: string | null
 }
 
 /** Is an app ingredient visibly flagged as not-exact (≈ estimate, vague measure, unknown, a range, or "to taste")? */
-const flagged = (i: Ingredient) => HONEST.has(i.source) || Boolean(i.qtyRange) || /taste|andaaz|as needed|as required|pinch|chutki|few/i.test(`${i.qtyRaw ?? ""} ${i.unitRaw ?? ""}`);
+export const flagged = (i: Ingredient) => HONEST.has(i.source) || Boolean(i.qtyRange) || /taste|andaaz|as needed|as required|pinch|chutki|few/i.test(`${i.qtyRaw ?? ""} ${i.unitRaw ?? ""}`);
 
 function parseTimer(v: string): { sec?: [number, number]; whistles?: number } | null {
   const w = v.match(/(\d+)\s*whistle/i);
