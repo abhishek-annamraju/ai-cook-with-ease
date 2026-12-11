@@ -9,6 +9,7 @@ import { isDemoMode, simulateExtract } from "@/lib/client/demo";
 import { confidenceLabel } from "@/lib/recipe/confidence";
 import { formatQty, annotateTemperatures } from "@/lib/units";
 import { MODIFIERS, type ModifierId } from "@/lib/ai/prompts/modifier";
+import { COMMON_ACTIONS, screenFor } from "@/lib/client/screenContext";
 import { Nex, type NexMood } from "@/components/ui/Nex";
 import { Qty } from "./Qty";
 import { VideoEmbed } from "./VideoEmbed";
@@ -113,6 +114,19 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
         stage: "overview",
         recipe,
         items: MOD_ORDER.map((m) => MODIFIERS[m].label),
+        screen: screenFor(recipe, {
+          stage: "overview",
+          factor: f.factor,
+          measure: f.prefs.measure,
+          servings: f.servings,
+          version: selected.map((m) => MODIFIERS[m]?.label).join(" + ") || null,
+          actions: [
+            `"Make it my way" version chips (pick any, tap again to remove): ${MOD_ORDER.map((m) => MODIFIERS[m].label).join(", ")}; "Original" undoes them`,
+            "Serves − / + (servings), or ×½ / ×2 when servings aren't known",
+            "Gather ingredients (next page)",
+            ...COMMON_ACTIONS,
+          ],
+        }),
         onCommand: (c, say) => {
           if (c.type === "modifier") {
             const adding = !selected.includes(c.id);

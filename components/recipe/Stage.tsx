@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { usePrefs } from "@/lib/client/prefs";
 import { recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
 import { pickCommand, type VoiceCommand } from "@/lib/voice";
-import { escalate, handOver, hear, missingQuestion, takeHandOver, type HearResult } from "@/lib/client/intent";
+import { escalate, handOver, hear, missingQuestion, takeHandOver, type HearResult, type ScreenContext } from "@/lib/client/intent";
 import { askNex } from "@/components/cook/NexChat";
 import type { Recipe } from "@/lib/types";
 import { NexSays } from "@/components/ui/Nex";
@@ -126,6 +126,8 @@ export interface StageVoiceProps {
   stage: RecipeStage;
   recipe?: Recipe | null;
   items?: string[];
+  /** The page as the cook sees it (buttons, state), so the AI understands requests in context. */
+  screen?: ScreenContext;
 }
 
 /**
@@ -186,13 +188,14 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     recipeId: voice.recipe?.id,
     // Recipe words help OpenAI hearing spell "hing" / "hara dhaniya" right.
     hints: voice.recipe ? [...new Set(voice.recipe.ingredients.flatMap((i) => [i.name, i.nameEn]))].join(", ") : undefined,
-    onPhrase: async (heard, alternatives) => {
+    onPhrase: async (heard, alternatives, meta) => {
       // The orchestrator decides: on-device match (free), Claude Haiku for what it can't place, a stronger model to
       // fix a mistake ("no no, I meant…"), or ignore.
-      apply(await hear(heard, alternatives, ctx(), setThinking), { text: heard, alternatives });
+      const r = await hear(heard, alternatives, ctx(), setThinking, { retranscribe: meta?.retranscribe });
+      apply(r, { text: r.heard ?? heard, alternatives });
     },
   });
-  const ctx = () => ({ stage: voice.stage, recipeId: voice.recipe?.id, items: voice.items });
+  const ctx = () => ({ stage: voice.stage, recipeId: voice.recipe?.id, items: voice.items, screen: voice.screen });
   /** Returns true when it moved to another stage, "unresolved" when this screen has nothing that matches. */
   const run = (c: VoiceCommand): boolean | "unresolved" => {
       const handled = voice.onCommand?.(c, say);
@@ -210,6 +213,19 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
           setThinking(false);
           say(reply);
         });
+        return false;
+      }
+      if (c.type === "goto" && voice.recipe) {
+        const stage = c.stage ?? "cook"; // a step number means cooking
+        if (stage === voice.stage) {
+          say("You're already here.");
+          return false;
+        }
+        const href = stage === "overview" ? `/r/${voice.recipe.id}` : stage === "cook" ? `/r/${voice.recipe.id}/cook?go=1` : `/r/${voice.recipe.id}/${stage}`;
+        return go({ href, stage });
+      }
+      if (c.type === "whistle" || c.type === "video") {
+        say(c.type === "whistle" ? "I'll count whistles in cook mode. Say start cooking when you're ready." : "The video plays step by step in cook mode.");
         return false;
       }
       if (c.type === "next" || c.type === "check" || c.type === "checkAll") return go(voice.next); // "done" with nothing to tick → move on

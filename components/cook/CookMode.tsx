@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { useHydrated } from "@/lib/client/useHydrated";
@@ -10,6 +11,8 @@ import { useWakeLock } from "@/lib/client/wakelock";
 import { chime, recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
 import { matchIngredient, pickCommand, type VoiceCommand } from "@/lib/voice";
 import { hear, missingQuestion } from "@/lib/client/intent";
+import { screenFor } from "@/lib/client/screenContext";
+import type { PhraseMeta } from "@/lib/client/speech";
 import { annotateTemperatures, scaleFactor } from "@/lib/units";
 import { Nex, NexSays, type NexMood } from "@/components/ui/Nex";
 import { moodForStep } from "@/lib/nex";
@@ -53,6 +56,7 @@ export function CookMode({ id, initial, autoStart = false }: { id: string; initi
 
 function CookSession({ id, original, autoStart }: { id: string; original: Recipe; autoStart: boolean }) {
   const prefs = usePrefs();
+  const router = useRouter();
   const progress = useLibrary((s) => s.progress[id]);
   const setProgress = useLibrary((s) => s.setProgress);
   const clearProgress = useLibrary((s) => s.clearProgress);
@@ -203,6 +207,15 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   );
 
   /* ---------- voice commands ---------- */
+  /** One more whistle (tap or "seeti aayi"); at the last one nex says what to do next. */
+  const countWhistle = useCallback(() => {
+    const want = step?.whistles ?? 0;
+    if (!want) return say("This step has no whistles to count.", "unsure");
+    const n = whistles + 1;
+    setWhistles(n);
+    if (n >= want) say("That's all the whistles. Turn off the flame and let the pressure drop on its own — don't open it yet.", "concerned");
+    else say(`${n} of ${want} whistles.`, "ok");
+  }, [step, whistles, say]);
   const runCommand = useCallback(
     (c: VoiceCommand) => {
       switch (c.type) {
@@ -258,12 +271,49 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
         case "modifier":
         case "modifierOff":
           return say("Change the version on the overview before you start cooking.", "explaining");
+        case "whistle":
+          return countWhistle();
+        case "video":
+          if (recipe.videoId && step?.timestampSec != null) return setPanel("video");
+          return say("There's no video for this step.", "unsure");
+        case "goto":
+          if (c.step) return c.step >= 1 && c.step <= steps.length ? goTo(c.step - 1) : say(`This recipe has ${steps.length} steps.`, "unsure");
+          if (c.stage && c.stage !== "cook") return router.push(c.stage === "overview" ? `/r/${id}` : `/r/${id}/${c.stage}`);
+          return;
         default:
           return;
       }
     },
-    [goTo, stepIdx, stepMood, say, stepSpeech, stepIngredients, ingredients, factor, prefs, timers, startStepTimer, sendToNex, steps.length, original.servings, setProgress, id],
+    [countWhistle, recipe.videoId, step, router, goTo, stepIdx, stepMood, say, stepSpeech, stepIngredients, ingredients, factor, prefs, timers, startStepTimer, sendToNex, steps.length, original.servings, setProgress, id],
   );
+  /** Cook mode as the voice AI sees it: the step, the next one, the buttons here, timers and whistles. */
+  const cookScreen = useCallback(() => {
+    const live = timers.timers.filter((t) => !t.done).map((t) => `timer "${t.label}" ${t.endsAt ? `${fmt(remaining(t, Date.now()))} left` : "paused"}`);
+    return screenFor(recipe, {
+      stage: "cook",
+      factor,
+      measure: prefs.measure,
+      servings: progress?.servings ?? original.servings ?? null,
+      version: active?.summary ?? null,
+      extra: `step ${stepIdx + 1} of ${steps.length}${section ? ` (${section.title})` : ""}`,
+      now: step ? `${step.text}${step.doneness ? ` [ready when: ${step.doneness}]` : ""}` : null,
+      next: steps[stepIdx + 1]?.text ?? "this is the last step",
+      withSteps: true,
+      actions: [
+        "Next / Back (one step)",
+        "Repeat (read the step again)",
+        ...(step?.timerSec ? [`Start the ${fmt(step.timerSec * 1000)} timer; pause; add minutes`] : ["Add a timer (\"add 5 minutes\")"]),
+        ...(step?.whistles ? [`Count a whistle (${whistles} of ${step.whistles} heard)`] : []),
+        ...(recipe.videoId && step?.timestampSec != null ? ["Watch the video at this step"] : []),
+        "Go to step N",
+        "Ask nex (any cooking question)",
+        "Help! (too salty, burning, stuck…)",
+        "All ingredients list",
+        "Read aloud on/off; Hands-free on/off; simple words / creator's words",
+      ],
+      state: [...live, ...(step?.whistles ? [`whistles ${whistles} of ${step.whistles}`] : []), ...(step?.flame ? [`flame: ${step.flame}`] : [])],
+    });
+  }, [recipe, factor, prefs.measure, progress?.servings, original.servings, active?.summary, stepIdx, steps, section, step, timers.timers, whistles]);
   // Later commands of a voice fix (undo, then the right action) must see the step the first one moved to.
   const runRef = useRef(runCommand);
   useEffect(() => {
@@ -272,13 +322,13 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   // The orchestrator: known phrases on the device, Claude Haiku (with the step for context) only when needed,
   // a stronger model when the cook says nex got it wrong ("no no, I meant…").
   const onPhrase = useCallback(
-    async (heard: string, alternatives: string[]) => {
-      const r = await hear(heard, alternatives, { stage: "cook", recipeId: recipe.id, step: step?.text ?? null, items: stepIngredients.map((g) => g.name) }, setThinking);
+    async (heard: string, alternatives: string[], meta?: PhraseMeta) => {
+      const r = await hear(heard, alternatives, { stage: "cook", recipeId: recipe.id, step: step?.text ?? null, items: stepIngredients.map((g) => g.name), screen: cookScreen() }, setThinking, { retranscribe: meta?.retranscribe });
       if (r.via === "ai" && !r.commands.length && !r.say) setCaption({ text: "I didn't catch that. Could you say it another way?", mood: "confused" });
       r.commands.forEach((c, i) => (i === 0 ? runCommand(c) : setTimeout(() => runRef.current(c), 150 * i)));
       if (r.say) setTimeout(() => say(r.say!, "oops"), 150 * r.commands.length + 50);
     },
-    [runCommand, recipe.id, step, stepIngredients, say],
+    [runCommand, recipe.id, step, stepIngredients, say, cookScreen],
   );
   // Cooking has long quiet waits (simmering, soaking), so listening pauses after 10 quiet minutes, not 3.
   const listener = useListener({ enabled: started && prefs.handsFree && !done, paused: speaking || panel === "nex", lang: prefs.language, onPhrase, pick: pickCommand, idleMs: 10 * 60_000, recipeId: recipe.id, hints: [...new Set(recipe.ingredients.flatMap((i) => [i.name, i.nameEn]))].join(", ") });
@@ -466,11 +516,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
             {step?.whistles ? (
               <button
                 className="btn btn-ghost btn-sm"
-                onClick={() => {
-                  const n = whistles + 1;
-                  setWhistles(n);
-                  if (n >= (step.whistles ?? 0)) say("That's all the whistles. Turn off the flame and let the pressure drop on its own — don't open it yet.", "concerned");
-                }}
+                onClick={countWhistle}
                 aria-label={`Count a whistle. ${whistles} of ${step.whistles} heard`}
               >
                 🔔 Whistle {whistles}/{step.whistles}

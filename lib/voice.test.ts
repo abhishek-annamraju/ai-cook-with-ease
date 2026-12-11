@@ -206,3 +206,30 @@ describe("cooking talk is not a command", () => {
     expect(parseCommand("cups please")).toEqual({ type: "units", system: "us" });
   });
 });
+
+describe("buttons by voice", () => {
+  it("steps, pages, whistles and the video", async () => {
+    const { parseCommand, fromIntent } = await import("./voice");
+    expect(parseCommand("go to step 4")).toEqual({ type: "goto", step: 4 });
+    expect(parseCommand("step three")).toEqual({ type: "goto", step: 3 });
+    expect(parseCommand("take me back to the ingredients")).toEqual({ type: "goto", stage: "ingredients" });
+    expect(parseCommand("ek seeti aayi")).toEqual({ type: "whistle" });
+    expect(parseCommand("whistle")).toEqual({ type: "whistle" });
+    expect(parseCommand("how many whistles?").type).not.toBe("whistle");
+    expect(parseCommand("show me the video")).toEqual({ type: "video" });
+    expect(parseCommand("nex tell me how long to fry")).toEqual({ type: "ask", question: "tell me how long to fry" });
+    expect(fromIntent({ action: "goto", number: 5 })).toEqual({ type: "goto", step: 5 });
+    expect(fromIntent({ action: "goto", stage: "prep" } as never)).toEqual({ type: "goto", stage: "prep" });
+    expect(fromIntent({ action: "whistle" })).toEqual({ type: "whistle" });
+  });
+});
+
+describe("named places", () => {
+  it("go to a page by what's on it", async () => {
+    const { parseCommand } = await import("./voice");
+    expect(parseCommand("go back to the cutting part")).toEqual({ type: "goto", stage: "prep" });
+    expect(parseCommand("take me back to chopping")).toEqual({ type: "goto", stage: "prep" });
+    expect(parseCommand("show me the shopping list")).not.toEqual({ type: "goto", stage: "prep" });
+    expect(parseCommand("go to the shopping list")).toEqual({ type: "goto", stage: "ingredients" });
+  });
+});

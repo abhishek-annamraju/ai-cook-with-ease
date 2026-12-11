@@ -1,5 +1,7 @@
 "use client";
 import { useCloudListener, cloudHearingSupported } from "./cloudListen";
+import { nextListenLang, type ListenLang } from "@/lib/listenLang";
+import { hindiShare } from "@/lib/recipe/english";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** Text-to-speech in Indian English / Hindi using the device's own voices (free, offline on most phones). */
@@ -179,7 +181,7 @@ function useBrowserListener(opts: {
 
 /* ---------- which hearing engine: admin → AI models → Speech to text ---------- */
 
-type HearingMode = "loading" | "browser" | "openai";
+type HearingMode = "loading" | "browser" | "openai" | "auto";
 let hearingMode: HearingMode = "loading";
 let hearingFetch: Promise<void> | null = null;
 const hearingSubs = new Set<() => void>();
@@ -199,35 +201,86 @@ function useHearingMode(): HearingMode {
   useEffect(() => {
     hearingFetch ??= fetch("/api/voice-config", { cache: "no-store" })
       .then((r) => r.json())
-      .then((j: { hearing?: string }) => setHearingMode(j.hearing?.startsWith("openai:") && cloudHearingSupported() ? "openai" : "browser"))
+      .then((j: { hearing?: string }) => {
+        const cloud = cloudHearingSupported();
+        if (j.hearing === "auto") {
+          // Auto: the browser listens and OpenAI re-hears its misses; no browser recognition (Firefox) → OpenAI does it all.
+          setHearingMode(recognitionSupported() && cloud ? "auto" : cloud ? "openai" : "browser");
+        } else setHearingMode(j.hearing?.startsWith("openai:") && cloud ? "openai" : "browser");
+      })
       .catch(() => setHearingMode("browser"));
   }, []);
   return mode;
 }
 
+/* ---------- Auto hearing's listening language, learned from what OpenAI had to re-hear ---------- */
+let listenLang: ListenLang | null = null;
+const listenSubs = new Set<() => void>();
+const hindiHistory: number[] = [];
+function getListenLang(): ListenLang {
+  if (!listenLang) {
+    try {
+      listenLang = (localStorage.getItem("gk-listen-lang") as ListenLang) || "en-IN";
+    } catch {
+      listenLang = "en-IN";
+    }
+  }
+  return listenLang;
+}
+function learnFrom(text: string) {
+  hindiHistory.push(hindiShare(text));
+  while (hindiHistory.length > 6) hindiHistory.shift();
+  const next = nextListenLang(getListenLang(), hindiHistory);
+  if (next !== listenLang) {
+    listenLang = next;
+    hindiHistory.length = 0;
+    try {
+      localStorage.setItem("gk-listen-lang", next);
+    } catch {
+      /* ignore */
+    }
+    listenSubs.forEach((f) => f());
+  }
+}
+const useListenLang = () =>
+  useSyncExternalStore(
+    (cb) => {
+      listenSubs.add(cb);
+      return () => listenSubs.delete(cb);
+    },
+    getListenLang,
+    () => "en-IN" as ListenLang,
+  );
+
+/** Extra help that comes with a phrase. In Auto hearing, `retranscribe` re-hears the same audio with OpenAI. */
+export interface PhraseMeta {
+  retranscribe?: () => Promise<string | null>;
+}
+
 /**
- * Hands-free listening, with the engine the admin chose: OpenAI speech to text (default; only the seconds where
- * someone speaks are sent, never stored) or the browser's own recognition (free). Same interface either way.
- * - Pauses while nex is speaking (so it doesn't hear itself) and while the tab is hidden.
- * - Switches itself off after `idleMs` with nothing heard (state "idle"; call resume()).
- * - `interim` shows words as they're heard (browser engine); `work` says "hearing"/"writing" (OpenAI engine).
- * - `hints` (recipe words) help OpenAI spell "hing", "hara dhaniya", "sukhi lal mirch" right.
+ * Hands-free listening, with the engine the admin chose:
+ * - Auto (default): the browser listens (free, instant); the device also keeps a short recording of each phrase,
+ *   and only when the browser's words don't make sense is that recording re-heard by OpenAI. The browser's
+ *   listening language adapts (Hindi vs English/Hinglish) to how the cook speaks.
+ * - OpenAI: only the seconds where someone speaks are sent, never stored. - Browser: free, no recording.
+ * Pauses while nex speaks and while the tab is hidden; switches itself off after `idleMs` quiet (resume()).
+ * `hints` (recipe words) help OpenAI spell "hing", "hara dhaniya", "sukhi lal mirch" right.
  */
 export function useListener(opts: {
   enabled: boolean;
   paused: boolean;
   lang: "en" | "hi" | "hinglish";
-  onPhrase: (text: string, alternatives: string[]) => void;
+  onPhrase: (text: string, alternatives: string[], meta?: PhraseMeta) => void;
   pick?: (alternatives: string[]) => string;
   idleMs?: number;
   hints?: string;
   recipeId?: string | null;
 }) {
   const mode = useHearingMode();
+  const learned = useListenLang();
   const visible = useTabVisible();
-  const browser = useBrowserListener({ ...opts, enabled: opts.enabled && mode === "browser" });
   const cloud = useCloudListener({
-    enabled: opts.enabled && mode === "openai",
+    enabled: opts.enabled && (mode === "openai" || mode === "auto"),
     paused: opts.paused,
     visible,
     lang: opts.lang,
@@ -236,9 +289,30 @@ export function useListener(opts: {
     hints: opts.hints,
     recipeId: opts.recipeId,
     onUnavailable: () => setHearingMode("browser"),
+    recordOnly: mode === "auto",
+  });
+  const browser = useBrowserListener({
+    ...opts,
+    enabled: opts.enabled && (mode === "browser" || mode === "auto"),
+    lang: mode === "auto" ? (learned === "hi-IN" ? "hi" : "en") : opts.lang,
+    onPhrase:
+      mode === "auto"
+        ? (t, alts) =>
+            opts.onPhrase(t, alts, {
+              retranscribe: async () => {
+                const better = await cloud.retranscribe();
+                if (better) learnFrom(better);
+                return better;
+              },
+            })
+        : opts.onPhrase,
   });
   if (mode === "openai") return { state: cloud.state as ListenerState, heard: cloud.heard, interim: "", work: cloud.work, resume: cloud.resume, engine: "openai" as const };
-  return { ...browser, state: mode === "loading" && opts.enabled ? ("off" as ListenerState) : browser.state, work: null, engine: "browser" as const };
+  const resume = () => {
+    browser.resume();
+    cloud.resume();
+  };
+  return { ...browser, resume, state: mode === "loading" && opts.enabled ? ("off" as ListenerState) : browser.state, work: null, engine: mode === "auto" ? ("auto" as const) : ("browser" as const) };
 }
 
 /** A short kitchen-timer chime, made with WebAudio (no audio file). */

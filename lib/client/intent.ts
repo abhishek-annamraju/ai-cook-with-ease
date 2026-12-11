@@ -1,5 +1,5 @@
 "use client";
-import { fromIntent, invertCommand, type VoiceCommand } from "@/lib/voice";
+import { describeCommand, fromIntent, invertCommand, type VoiceCommand } from "@/lib/voice";
 import { routePhrase } from "@/lib/voiceRoute";
 import { lastSpoken } from "@/lib/client/speech";
 
@@ -8,12 +8,36 @@ const recentAi: { text: string; at: number }[] = [];
 /** The last thing nex did because of something the cook said: kept so "no no, I meant…" can fix it. */
 let lastAction: { said: string; alternatives: string[]; command: VoiceCommand; at: number; ctx: HearContext } | null = null;
 
+/**
+ * What the cook can see right now, so the AI understands "that one", "the next bit", "count it": the dish, the
+ * page, the step (and the next), the ingredients with amounts, the buttons on screen and the current state.
+ */
+export interface ScreenContext {
+  dish: string;
+  page: string; // "Cook — step 3 of 6"
+  now?: string | null; // the current step's text
+  next?: string | null; // the next step, briefly
+  steps?: string[]; // every step, short ("3. Heat ghee, add cumin"), so "the tadka step" can be found
+  ingredients?: string[]; // "1 tsp cumin seeds"
+  actions: string[]; // buttons and what voice can do here
+  state?: string[]; // "serves 4", "units: cups", "version: Less oil", "timer 03:12 left", "whistles 1 of 3"
+}
+
 export interface HearContext {
   stage: string;
   recipeId?: string | null;
   step?: string | null;
   items?: string[];
+  screen?: ScreenContext;
 }
+
+/** The last few exchanges ("next" → moved to step 3), so "again", "the other one" and "no, back" make sense. */
+const recent: Array<{ said: string; did: string; at: number }> = [];
+export function noteExchange(said: string, did: string) {
+  recent.push({ said: said.slice(0, 120), did: did.slice(0, 160), at: Date.now() });
+  while (recent.length > 4) recent.shift();
+}
+const recentExchanges = () => recent.filter((r) => Date.now() - r.at < 5 * 60_000).map((r) => `"${r.said}" → ${r.did}`);
 
 /** What to do with a phrase: run these commands in order (an undo first, when fixing a mistake), then maybe say `say`. */
 export interface HearResult {
@@ -21,6 +45,8 @@ export interface HearResult {
   say?: string;
   /** Who decided: the free on-device rules can be escalated to the AI if the screen can't act on their answer. */
   via?: "device" | "ai" | "fix";
+  /** The words finally used (OpenAI's, if Auto hearing re-heard the phrase). */
+  heard?: string;
 }
 
 /** What nex is asked when the cook doesn't have an ingredient (the cheap "Ask nex" model answers). */
@@ -53,22 +79,43 @@ const remember = (said: string, alternatives: string[], command: VoiceCommand, c
 
 /**
  * Every phrase the mic hears goes through the orchestrator (lib/voiceRoute.ts), which decides on the spot:
- * free on-device match, Claude Haiku for what it can't place, a stronger model when the cook says nex got it
- * wrong, or ignore (echo, filler, chatter, over budget). `onThinking` fires only while an AI is asked.
+ * free on-device match, the cheap AI for what it can't place (with the whole screen as context), a stronger model
+ * when the cook says nex got it wrong, or ignore (echo, filler, chatter, over budget). `onThinking` fires only while
+ * an AI is asked. In Auto hearing, `retranscribe` asks OpenAI to re-hear the same audio when the free browser
+ * transcript didn't make sense, before any AI tries to understand it.
  */
 export async function hear(
   text: string,
   alternatives: string[],
   ctx: HearContext,
   onThinking?: (on: boolean) => void,
+  opts: { retranscribe?: () => Promise<string | null> } = {},
 ): Promise<HearResult> {
   const now = Date.now();
   while (recentAi.length && now - recentAi[0].at > 60_000) recentAi.shift();
-  const route = routePhrase(text, { items: ctx.items, lastSpoken: lastSpoken(), recentAi, now, lastActionAt: lastAction?.at ?? null });
+  const routeOf = (t: string) => routePhrase(t, { items: ctx.items, lastSpoken: lastSpoken(), recentAi, now: Date.now(), lastActionAt: lastAction?.at ?? null });
+  let route = routeOf(text);
+
+  // Auto hearing: the browser's words didn't make sense → re-hear the same audio with OpenAI (a few tenths of a cent).
+  if ((route.via === "ai" || route.via === "fix") && opts.retranscribe) {
+    onThinking?.(true);
+    const better = await opts.retranscribe().catch(() => null);
+    onThinking?.(false);
+    if (better && better.trim() && better.trim().toLowerCase() !== text.trim().toLowerCase()) {
+      alternatives = [text, ...alternatives.filter((a) => a !== text)];
+      text = better.trim();
+      route = routeOf(text);
+    }
+  }
+
+  const finish = (r: HearResult): HearResult => {
+    if (r.commands.length || r.say) noteExchange(text, [...r.commands.map(describeCommand), r.say ? `said "${r.say}"` : ""].filter(Boolean).join("; "));
+    return { ...r, heard: text };
+  };
 
   if (route.via === "device") {
     remember(text, alternatives, route.command, ctx);
-    return { commands: [route.command], via: "device" };
+    return finish({ commands: [route.command], via: "device" });
   }
   if (route.via === "skip") return { commands: [] };
 
@@ -80,10 +127,10 @@ export async function hear(
     onThinking?.(true);
     try {
       const fix = await askFix(text, wrong);
-      if (!fix) return undo ? { commands: [undo], say: SORRY_AGAIN } : { commands: [], say: SORRY_UNCLEAR };
+      if (!fix) return finish(undo ? { commands: [undo], say: SORRY_AGAIN } : { commands: [], say: SORRY_UNCLEAR });
       const commands = [...(fix.undo && undo ? [undo] : []), ...(fix.command.type === "none" ? [] : [fix.command])];
       remember(wrong.said, wrong.alternatives, fix.command, wrong.ctx);
-      return { commands, say: fix.reply || (commands.length ? undefined : SORRY_UNCLEAR), via: "fix" };
+      return finish({ commands, say: fix.reply || (commands.length ? undefined : SORRY_UNCLEAR), via: "fix" });
     } finally {
       onThinking?.(false);
     }
@@ -94,7 +141,7 @@ export async function hear(
   try {
     const c = await understand(text, alternatives, ctx);
     remember(text, alternatives, c, ctx);
-    return { commands: c.type === "none" ? [] : [c], via: "ai" };
+    return finish({ commands: c.type === "none" ? [] : [c], via: "ai" });
   } finally {
     onThinking?.(false);
   }
@@ -115,14 +162,17 @@ async function post(body: unknown, ms: number): Promise<Record<string, unknown> 
 
 /** Asks the server what the cook meant (voice_intent, Claude Haiku). Short timeout; any failure means "do nothing". */
 export async function understand(text: string, alternatives: string[], ctx: HearContext): Promise<VoiceCommand> {
-  const j = await post({ text, alternatives: alternatives.filter((a) => a !== text), ...ctx }, 6000);
+  // The recent exchanges only go along when the cook refers back ("again", "that", "one more"): otherwise they
+  // bias the model ("turn on the tv" right after a whistle is not another whistle).
+  const refersBack = /\b(again|same|one more|another|other|that|this|it|those|them|no|nahi|phir|dobara|wahi|bhi|also|too|more)\b/i.test(text);
+  const j = await post({ text, alternatives: alternatives.filter((a) => a !== text), ...ctx, recent: refersBack ? recentExchanges() : [] }, 7000);
   return j ? fromIntent(j) : { type: "none" };
 }
 
 /** A correction: sends the first words, what the app did and the correction to the stronger model (voice_fix). */
 async function askFix(text: string, wrong: NonNullable<typeof lastAction>) {
   const j = await post(
-    { text, ...wrong.ctx, fix: { said: wrong.said, alternatives: wrong.alternatives.filter((a) => a !== wrong.said), did: JSON.stringify(wrong.command) } },
+    { text, ...wrong.ctx, recent: recentExchanges(), fix: { said: wrong.said, alternatives: wrong.alternatives.filter((a) => a !== wrong.said), did: JSON.stringify(wrong.command) } },
     9000,
   );
   if (!j) return null;

@@ -14,6 +14,7 @@ import { chopPhotoCue, prepPhotoCue } from "@/lib/cueMatch";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
 import { useRecipeFlow, type RecipeFlow } from "./useRecipeFlow";
 import { looselyMatches, servingsCommand } from "./voiceActions";
+import { COMMON_ACTIONS, screenFor } from "@/lib/client/screenContext";
 import type { Ingredient, Recipe } from "@/lib/types";
 
 /** Stage 3 — before the flame goes on: start-ahead jobs, chopping, measuring, the tadka line-up. */
@@ -45,6 +46,21 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
         stage: "prep",
         recipe,
         items: tasks.map((t) => `${t.title}${t.items.length ? `: ${t.items.map((i) => i.text).join(", ")}` : ""}`),
+        screen: screenFor(recipe, {
+          stage: "prep",
+          factor,
+          measure: prefs.measure,
+          servings: f.servings,
+          version: f.active?.summary ?? null,
+          actions: [
+            `Mark each task done: ${tasks.map((t) => t.title.replace(/[.,]$/, "")).join("; ") || "none"}`,
+            ...(tasks.some((t) => t.timerSec) ? ["Start the timer for the start-ahead task"] : []),
+            "Read all the steps first",
+            "Start cooking (Cook page)",
+            ...COMMON_ACTIONS,
+          ],
+          state: [`${done} of ${tasks.length} tasks done`, `still to do: ${tasks.filter((t) => !prepDone.has(t.id)).map((t) => t.title.replace(/[.,]$/, "")).join("; ") || "nothing"}`],
+        }),
         onCommand: (c, say) => {
           if (c.type === "ingredients") {
             const left = tasks.filter((t) => !prepDone.has(t.id));

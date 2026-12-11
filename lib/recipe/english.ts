@@ -159,3 +159,13 @@ export function toEnglish(r: Recipe, tr: EnglishMap = {}): Recipe {
     equipment: r.equipment.map((e) => englishWords(e)),
   };
 }
+
+/** Share of a phrase that is Hindi (Devanagari, or Hindi words in Latin letters): 0–1. */
+export function hindiShare(t: string): number {
+  if (/[ऀ-ॿ]/.test(t)) {
+    const all = t.trim().split(/\s+/).filter(Boolean);
+    return all.length ? all.filter((w) => /[ऀ-ॿ]/.test(w)).length / all.length : 0;
+  }
+  const w = words(t);
+  return w.length ? w.filter((x) => HINDI.has(x)).length / w.length : 0;
+}

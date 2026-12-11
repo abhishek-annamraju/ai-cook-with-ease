@@ -34,7 +34,13 @@ async function view() {
         ...t,
         current: settings[t.id] ?? t.defaultChoice,
         autoModel: primary && primary !== "openrouter" ? `${tierModel(primary, t.tier)} (${t.tier === "main" ? "main" : "cheap"} model from env)` : null,
-        usingNow: r ? { provider: r.provider, model: r.model ?? tierModel(r.provider, t.tier), via: r.via } : null,
+        usingNow: r
+          ? {
+              provider: r.provider,
+              model: t.id === "hearing" && (settings[t.id] ?? t.defaultChoice) === "auto" && r.provider === "openai" ? "browser, then gpt-4o-transcribe when it struggles" : (r.model ?? tierModel(r.provider, t.tier)),
+              via: r.via,
+            }
+          : null,
       };
     }),
   };

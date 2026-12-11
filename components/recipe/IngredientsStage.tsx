@@ -9,6 +9,7 @@ import { EvidenceDialog, SourceLegend } from "./parts";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
 import { useRecipeFlow, type RecipeFlow } from "./useRecipeFlow";
 import { servingsCommand } from "./voiceActions";
+import { COMMON_ACTIONS, screenFor } from "@/lib/client/screenContext";
 import type { Ingredient, Recipe } from "@/lib/types";
 
 /** Stage 2 — gather everything: one calm checklist, amounts with their source, and units you understand. */
@@ -46,6 +47,24 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
         back: { href: `/r/${id}`, stage: "overview" },
         stage: "ingredients",
         recipe,
+        screen: screenFor(recipe, {
+          stage: "ingredients",
+          factor,
+          measure: prefs.measure,
+          servings: f.servings,
+          version: f.active?.summary ?? null,
+          actions: [
+            "Tick or untick each ingredient (checkboxes), or a whole group" + (groups.some((g) => g.title) ? `: ${groups.map((g) => g.title).filter(Boolean).join(", ")}` : ""),
+            "I have everything (tick all)",
+            "Units: Bowls / Grams / Cups",
+            "Serves − / +",
+            "Tap an amount to see where it came from",
+            "Say an ingredient is missing to get a swap",
+            "Next: get ready (Prepare page)",
+            ...COMMON_ACTIONS,
+          ],
+          state: [`${done} of ${ings.length} ticked`, `still to gather: ${ings.filter((i) => !checked.has(i.id)).map((i) => i.name).join(", ") || "nothing"}`],
+        }),
         // Group in [brackets] so the AI can tick a whole group ("all the dal ingredients").
         items: ings.map((i) => {
           const g = groups.find((x) => x.items.includes(i))?.title;

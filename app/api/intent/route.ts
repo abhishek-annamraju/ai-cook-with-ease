@@ -10,7 +10,7 @@ import { redactPII } from "@/lib/safety";
 export const runtime = "nodejs";
 
 const clip = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
-const list = (v: unknown, max: number) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, max).map((x: string) => x.slice(0, 60)) : []);
+const list = (v: unknown, max: number, len = 60) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, max).map((x: string) => x.slice(0, len)) : []);
 
 /**
  * What did the cook mean? Called only when the on-device orchestrator (lib/voiceRoute.ts) decides it needs the AI. Claude Haiku,
@@ -25,9 +25,17 @@ export async function POST(request: Request) {
   if (!text || (!fix && text.split(/\s+/).length < 2)) return Response.json({ action: "none" });
   if (!allow(request, "intent", 30)) return Response.json({ action: "none", limited: true }, { status: 429 });
 
+  const sc = body.screen && typeof body.screen === "object" ? (body.screen as Record<string, unknown>) : null;
   const ctx = [
-    `Stage: ${clip(body.stage, 20) || "unknown"}`,
-    body.step ? `Current step: ${clip(body.step, 240)}` : "",
+    sc ? `Cooking: ${clip(sc.dish, 120)}` : "",
+    sc ? `Page: ${clip(sc.page, 60)}` : `Stage: ${clip(body.stage, 20) || "unknown"}`,
+    sc?.now ? `This step: ${clip(sc.now, 260)}` : body.step ? `Current step: ${clip(body.step, 240)}` : "",
+    sc?.next ? `Next step: ${clip(sc.next, 160)}` : "",
+    sc && list(sc.steps, 40, 56).length ? `All steps: ${list(sc.steps, 40, 56).join(" | ")}` : "",
+    sc && list(sc.ingredients, 30).length ? `Ingredients: ${list(sc.ingredients, 30).join("; ")}` : "",
+    sc && list(sc.actions, 25).length ? `Buttons and voice actions here: ${list(sc.actions, 25, 120).join("; ")}` : "",
+    sc && list(sc.state, 10).length ? `State: ${list(sc.state, 10, 80).join("; ")}` : "",
+    list(body.recent, 4).length ? `Recent exchanges (oldest first): ${list(body.recent, 4, 300).map((x) => redactPII(x)).join(" | ")}` : "",
     list(body.items, 40).length ? `Items on screen: ${list(body.items, 40).join("; ")}` : "",
     `Heard (best guess first): ${[text, ...list(body.alternatives, 3).map((a) => redactPII(a))].map((t) => `"${t}"`).join(" | ")}`,
   ]

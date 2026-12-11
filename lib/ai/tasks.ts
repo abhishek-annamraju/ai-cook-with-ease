@@ -18,11 +18,12 @@ export const MODEL_CHOICES: ModelChoice[] = [
   { id: "openai:gpt-5.4-nano", provider: "openai", model: "gpt-5.4-nano", label: "GPT-5.4 nano — cheapest OpenAI" },
   { id: "openai:gpt-5.4-mini", provider: "openai", model: "gpt-5.4-mini", label: "GPT-5.4 mini" },
   // Hearing (speech to text). Approximate list prices; OpenAI is only sent audio while someone is speaking.
+  { id: "auto", provider: "browser", model: "auto", label: "Auto — browser first (free), OpenAI re-hears only what the browser got wrong" },
   { id: "openai:gpt-4o-transcribe", provider: "openai", model: "gpt-4o-transcribe", label: "OpenAI gpt-4o-transcribe — best for Hinglish · ≈$0.006/min of speech" },
   { id: "openai:gpt-4o-mini-transcribe", provider: "openai", model: "gpt-4o-mini-transcribe", label: "OpenAI gpt-4o-mini-transcribe — half the price, sometimes writes Hindi in Devanagari · ≈$0.003/min" },
   { id: "browser", provider: "browser", model: "web-speech", label: "Browser speech recognition — free (Chrome sends audio to Google, Safari to Apple)" },
 ];
-export const HEARING_CHOICES = ["openai:gpt-4o-transcribe", "openai:gpt-4o-mini-transcribe", "browser"];
+export const HEARING_CHOICES = ["auto", "openai:gpt-4o-transcribe", "openai:gpt-4o-mini-transcribe", "browser"];
 /** Understanding what a cook said or typed: only the two cheapest models, per the product decision. */
 const CHEAPEST = ["anthropic:claude-haiku-5-5", "openai:gpt-5.4-nano"];
 const ALL = MODEL_CHOICES.filter((c) => !HEARING_CHOICES.includes(c.id)).map((c) => c.id);
@@ -41,7 +42,7 @@ export interface AITask {
 }
 
 export const AI_TASKS: AITask[] = [
-  { id: "hearing", group: "Understanding the cook", label: "Speech to text (hearing)", what: "Turns what the cook says into text. With OpenAI, audio is sent only while someone is speaking (silence never is), never stored", defaultChoice: "openai:gpt-4o-transcribe", tier: "cheap", options: HEARING_CHOICES },
+  { id: "hearing", group: "Understanding the cook", label: "Speech to text (hearing)", what: "Turns what the cook says into text. With OpenAI, audio is sent only while someone is speaking (silence never is), never stored", defaultChoice: "auto", tier: "cheap", options: HEARING_CHOICES },
   { id: "voiceIntent", group: "Understanding the cook", label: "Voice understanding", what: "Spoken phrases the on-device rules can't place (\"lighter on the stomach\")", defaultChoice: "anthropic:claude-haiku-5-5", tier: "cheap", options: CHEAPEST },
   { id: "voiceFix", group: "Understanding the cook", label: "Voice corrections", what: "When the cook says nex got it wrong (\"no, I meant…\"): works out the right action. Rare, so a stronger model", defaultChoice: "anthropic:claude-sonnet-5-5", tier: "main", options: ALL },
   { id: "chat", group: "Understanding the cook", label: "Ask nex (typed or spoken)", what: "Answers questions about the recipe, including swaps and alternative ingredients", defaultChoice: "anthropic:claude-haiku-5-5", tier: "cheap", options: CHEAPEST },

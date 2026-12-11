@@ -262,6 +262,9 @@ export function resolveTask(taskId: AITaskId, settings: Partial<Record<AITaskId,
   const c = chosen === "auto" ? null : choiceById(chosen);
   // Hearing: OpenAI transcription if chosen and keyed, else the free browser recognition.
   if (taskId === "hearing") {
+    // Auto: the browser listens; OpenAI (gpt-4o-transcribe) re-hears only the phrases it got wrong.
+    if (chosen === "auto")
+      return hasKey("openai") ? { provider: "openai", model: "gpt-4o-transcribe", via: settings[taskId] ? "setting" : "default" } : { provider: "browser", model: "web-speech", via: "fallback" };
     return c && c.provider === "openai" && hasKey("openai")
       ? { provider: "openai", model: c.model, via: settings[taskId] ? "setting" : "default" }
       : { provider: "browser", model: "web-speech", via: c?.provider === "browser" ? (settings[taskId] ? "setting" : "default") : "fallback" };

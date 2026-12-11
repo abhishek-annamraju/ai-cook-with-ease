@@ -14,6 +14,9 @@ export type VoiceCommand =
   | { type: "timerAdd"; minutes: number }
   | { type: "ingredients" }
   | { type: "rescue" }
+  | { type: "whistle" } // the pressure cooker whistled: count it
+  | { type: "video" } // show the creator's video at this step
+  | { type: "goto"; step?: number; stage?: "overview" | "ingredients" | "prep" | "cook" }
   | { type: "ask"; question: string }
   | { type: "stopListening" }
   // actions + settings (hands-free beyond next/back)
@@ -59,11 +62,27 @@ export function parseCommand(raw: string): VoiceCommand {
   // "nex, …" → a question for nex. Speech engines often hear "nex" as "next", so with "next" we also need
   // the rest to read like a question — "next step please" still means next.
   const wake = s.match(/^(?:hey |ok |hi )?(nex|necks|nix|next)[\s,]+(.+)$/i);
-  const isQuestion = (q: string) => /^(how|what|why|when|where|which|can|could|should|is|are|do|does|will|kya|kitna|kitni|kaise|kab)\b/i.test(q) || q.endsWith("?");
+  const isQuestion = (q: string) => /^(how|what|why|when|where|which|can|could|should|is|are|do|does|will|tell|explain|kya|kitna|kitni|kaise|kab|batao|bata)\b/i.test(q) || q.endsWith("?");
   const nex = wake && (wake[1].toLowerCase() !== "next" || isQuestion(wake[2])) ? wake : null;
   if (nex && nex[2].split(" ").length > 2) return { type: "ask", question: nex[2] };
   const action = parseAction(s);
   if (action) return action;
+
+  // Buttons on screen, by voice: go to a step or a page, count a whistle, watch the video.
+  const wc = s.split(" ").length;
+  const stepM = s.match(/^(?:(?:go|jump|take me|move|skip)\s+(?:back\s+)?to\s+|show\s+(?:me\s+)?)?step\s+(\w+)$/);
+  if (stepM && toNum(stepM[1])) return { type: "goto", step: toNum(stepM[1])! };
+  // A named place: "back to the cutting part", "take me to the shopping list", "go to the versions".
+  const pageM = s.match(/\b(?:go|jump|take me|move|back|show me)\s+(?:back\s+)?to\s+(?:the\s+)?(overview|start|beginning|versions?|ingredients?|list|shopping|prep|preparation|prepare|chopping|cutting|cooking|cook mode|cook)\b/);
+  if (pageM) {
+    const w = pageM[1];
+    return {
+      type: "goto",
+      stage: /^(ingredient|list|shopping)/.test(w) ? "ingredients" : /^(prep|chopping|cutting)/.test(w) ? "prep" : /^cook/.test(w) ? "cook" : "overview",
+    };
+  }
+  if (/\b(whistle|whistles|seeti|siti|सीटी)\b/.test(s) && !isQuestion(s) && (wc <= 3 || /\b(one|ek|1|another|aur|heard|came|aayi|ayi|hui|count|gayi|blew|went)\b/.test(s))) return { type: "whistle" };
+  if (wc <= 6 && /\b(video|watch|dikhao|show me how)\b/.test(s) && !/\b(stop|close|band)\b/.test(s)) return { type: "video" };
 
   // timers first: "add 2 more minutes", "do minute aur", "2 minute aur badhao", "timer shuru"
   if (/(add|more|aur|और|extra|badhao|plus)/i.test(s)) {
@@ -175,8 +194,13 @@ export function fromIntent(o: {
   if (!o?.action) return { type: "none" };
   const n = typeof o.number === "number" && Number.isFinite(o.number) && o.number > 0 ? o.number : null;
   switch (o.action) {
-    case "next": case "back": case "repeat": case "checkAll": case "modifierOff": case "timerStart": case "timerPause": case "rescue": case "ingredients":
+    case "next": case "back": case "repeat": case "checkAll": case "modifierOff": case "timerStart": case "timerPause": case "rescue": case "ingredients": case "whistle": case "video":
       return { type: o.action } as VoiceCommand;
+    case "goto": {
+      const st = (o as { stage?: string | null }).stage;
+      if (st === "overview" || st === "ingredients" || st === "prep" || st === "cook") return { type: "goto", stage: st };
+      return n && n <= 60 ? { type: "goto", step: Math.round(n) } : { type: "none" };
+    }
     case "howMuch":
       return { type: "howMuch", query: o.item ?? null };
     case "missing":
@@ -258,5 +282,35 @@ export function invertCommand(c: VoiceCommand): VoiceCommand | null {
       return { type: "timerPause" };
     default:
       return null;
+  }
+}
+
+/** A few words on what the app did, for the AI's short memory of the conversation ("ticked cumin"). */
+export function describeCommand(c: VoiceCommand): string {
+  switch (c.type) {
+    case "next": return "moved forward";
+    case "back": return "went back";
+    case "repeat": return "repeated the step";
+    case "check": return `ticked ${[c.query, ...(c.more ?? [])].join(", ")}`;
+    case "uncheck": return `unticked ${[c.query, ...(c.more ?? [])].join(", ")}`;
+    case "missing": return `noted ${c.query} is missing and asked nex for a swap`;
+    case "checkAll": return "ticked everything";
+    case "servings": return `set servings to ${c.n}`;
+    case "scale": return `scaled amounts ×${c.factor}`;
+    case "units": return `switched units to ${c.system}`;
+    case "modifier": return `applied the ${c.id} version`;
+    case "modifierOff": return "went back to the original recipe";
+    case "setting": return `turned ${c.key} ${c.value ? "on" : "off"}`;
+    case "timerStart": return "started the timer";
+    case "timerPause": return "paused the timer";
+    case "timerAdd": return `added ${c.minutes} min to the timer`;
+    case "ask": return `asked nex: ${c.question.slice(0, 80)}`;
+    case "rescue": return "opened Help";
+    case "howMuch": return `told the amount of ${c.query ?? "an ingredient"}`;
+    case "ingredients": return "read the ingredient list";
+    case "whistle": return "counted a whistle";
+    case "video": return "opened the video";
+    case "goto": return c.step ? `went to step ${c.step}` : `went to the ${c.stage} page`;
+    default: return c.type;
   }
 }

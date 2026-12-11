@@ -30,6 +30,8 @@ export function useCloudListener(opts: {
   recipeId?: string | null;
   /** The server can't do OpenAI hearing (no key / switched off): fall back to the browser. */
   onUnavailable: () => void;
+  /** Auto hearing: keep the spoken clips on the device and only send one when asked (takeClip), never on its own. */
+  recordOnly?: boolean;
 }) {
   const { enabled, visible, lang, idleMs } = opts;
   const live = useRef(opts);
@@ -40,6 +42,9 @@ export function useCloudListener(opts: {
   const [idle, setIdle] = useState(false);
   const [heard, setHeard] = useState("");
   const [work, setWork] = useState<CloudWork>(null);
+  // Auto hearing: the last few spoken clips (16 kHz WAV), newest last, and whether someone is speaking right now.
+  const clips = useRef<Array<{ wav: Blob; endedAt: number }>>([]);
+  const speakingNow = useRef(false);
 
   useEffect(() => {
     if (!enabled || idle || !visible) return;
@@ -68,6 +73,11 @@ export function useCloudListener(opts: {
         o += c.length;
       }
       const wav = encodeWav(downsample(all, rate));
+      if (live.current.recordOnly) {
+        clips.current.push({ wav: new Blob([wav], { type: "audio/wav" }), endedAt: Date.now() });
+        while (clips.current.length > 3) clips.current.shift();
+        return;
+      }
       const form = new FormData();
       form.set("audio", new Blob([wav], { type: "audio/wav" }), "speech.wav");
       form.set("lang", lang);
@@ -117,12 +127,13 @@ export function useCloudListener(opts: {
           return;
         }
         const ev = vad.push(rmsOf(f), performance.now());
+        speakingNow.current = vad.isSpeaking;
         if (ev?.type === "start") {
           rec = [...pre, f];
           pre = [];
           preLen = 0;
           lastSpeech = Date.now();
-          setWork("hearing");
+          if (!live.current.recordOnly) setWork("hearing");
           return;
         }
         if (vad.isSpeaking) {
@@ -186,6 +197,36 @@ export function useCloudListener(opts: {
   }, [enabled, idle, visible, lang, idleMs]);
 
   const resume = useCallback(() => setIdle(false), []);
+
+  /**
+   * Auto hearing: the clip of what was just said (the browser's words didn't make sense), sent to OpenAI now.
+   * Waits up to 1.5 s for the phrase to finish recording. Returns OpenAI's words, or null.
+   */
+  const retranscribe = useCallback(async (): Promise<string | null> => {
+    const asked = Date.now();
+    let clip: { wav: Blob; endedAt: number } | undefined;
+    for (let i = 0; i < 16; i++) {
+      clip = clips.current.at(-1);
+      if (clip && clip.endedAt >= asked - 4000 && !speakingNow.current) break;
+      clip = undefined;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    if (!clip) return null;
+    clips.current = [];
+    const form = new FormData();
+    form.set("audio", clip.wav, "speech.wav");
+    form.set("lang", live.current.lang);
+    if (live.current.hints) form.set("hints", live.current.hints.slice(0, 600));
+    if (live.current.recipeId) form.set("recipeId", live.current.recipeId);
+    try {
+      const r = await fetch("/api/stt", { method: "POST", body: form });
+      const j = (await r.json().catch(() => ({}))) as { text?: string };
+      return (j.text ?? "").trim().replace(/[.。।]+$/, "") || null;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const shown: CloudState = enabled && idle ? "idle" : state;
-  return { state: shown, heard, work, resume };
+  return { state: shown, heard, work, resume, retranscribe };
 }
