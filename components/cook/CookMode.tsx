@@ -139,11 +139,14 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
       if (!s) return "";
       const p = usePrefs.getState();
       const text = annotateTemperatures(p.simpleSteps && s.eli5Text ? s.eli5Text : s.text);
-      if (p.talkLess) return `Step ${i + 1}. ${text}`;
+      if (p.talkLess) return `Step ${i + 1}. ${text}${s.doneness ? ` Ready when ${s.doneness.replace(/[.!\s]+$/, "")}.` : ""}`;
       const ings = s.ingredientIds.map((x) => byId.get(x)).filter(Boolean) as Ingredient[];
       const need = ings.length ? ` You need: ${ings.map((g) => `${qtyText(g, factor, p.measure)} ${g.name}`).join(", ")}.` : "";
-      const t = s.timerSec ? ` About ${Math.round(s.timerSec / 60) || 1} minutes.` : s.whistles ? ` ${s.whistles} whistles.` : "";
-      return `Step ${i + 1}. ${text.replace(/[.!।\s]+$/, "")}.${need}${t}`;
+      const mins = Math.round((s.timerSec ?? 0) / 60) || 1;
+      const t = s.timerSec ? ` About ${mins} minute${mins === 1 ? "" : "s"}.` : s.whistles ? ` ${s.whistles} whistle${s.whistles === 1 ? "" : "s"}.` : "";
+      const cue = s.doneness?.replace(/[.!\s]+$/, "") ?? "";
+      const ready = cue ? ` It's ready when ${cue.charAt(0).toLowerCase()}${cue.slice(1)}.` : "";
+      return `Step ${i + 1}. ${text.replace(/[.!।\s]+$/, "")}.${need}${t}${ready}`;
     },
     [steps, byId, factor],
   );
@@ -504,9 +507,13 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
               <span aria-hidden>🔥</span> {step.flame} flame
             </p>
           )}
-          <h1 className="font-display font-bold leading-snug tracking-tight" style={{ fontSize: "clamp(1.35rem, min(3.6vw, 5.2vh), 2.6rem)" }} aria-live="polite">
-            {stepText}
-          </h1>
+          <div className="flex items-start gap-3">
+            {/* nex reads each step to you: always beside the instruction, with a pose for the job (stirring, waiting…). */}
+            <Nex mood={idleMood ?? stepMood} seed={stepIdx} size={56} className="shrink-0 lg:!h-[84px] lg:!w-[84px]" />
+            <h1 className="min-w-0 font-display font-bold leading-snug tracking-tight" style={{ fontSize: "clamp(1.35rem, min(3.6vw, 5.2vh), 2.6rem)" }} aria-live="polite">
+              {stepText}
+            </h1>
+          </div>
           {step?.modifiedBy && <p className="text-sm font-semibold text-estimate">Changed for your “{active?.summary ?? step.modifiedBy}” version</p>}
           {step?.eli5Text && step.eli5Text !== step.text && (
             <button className="text-sm font-semibold text-primary underline" onClick={() => setCreatorWords((v) => !v)}>
@@ -600,7 +607,6 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
             </section>
           ) : (
                     <section className="card flex items-center gap-3 p-3" aria-label="nex">
-            <Nex mood={idleMood ?? stepMood} seed={stepIdx} size={72} className="hidden shrink-0 sm:block lg:!h-[88px] lg:!w-[88px]" />
             <div className="min-w-0 flex-1 space-y-1.5">
               {/* No photo fits this step: the animated drawing. */}
               {step?.visualCueId && step.visualCueId !== "none" && <VisualCue id={step.visualCueId} size={80} />}

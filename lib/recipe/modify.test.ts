@@ -35,4 +35,20 @@ describe("applyModifier", () => {
     expect(out.possible).toBe(false);
     expect(out.recipe).toBe(base);
   });
+  it("adding an ingredient that's already there updates that row instead of adding a second one", () => {
+    const jeera = base.ingredients.find((i) => i.name === "jeera")!;
+    const before = base.ingredients.filter((i) => !i.removed).length;
+    const out = applyModifier(base, "healthier", {
+      possible: true, summary: "more jeera", notes: [],
+      ingredientChanges: [
+        { ingredientId: null, action: "add", newName: "cumin seeds", newQtyRaw: "1", newUnitRaw: "tsp", reason: "more flavour" },
+        { ingredientId: null, action: "add", newName: "spinach", newQtyRaw: "1", newUnitRaw: "cup", reason: "greens" },
+      ],
+      stepChanges: [],
+    });
+    const rows = out.recipe.ingredients.filter((i) => !i.removed);
+    expect(rows.filter((i) => i.canonical === jeera.canonical)).toHaveLength(1);
+    expect(rows.find((i) => i.id === jeera.id)!.qty).toBe(2);
+    expect(rows).toHaveLength(before + 1); // only spinach is new
+  });
 });

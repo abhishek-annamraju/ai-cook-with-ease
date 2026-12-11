@@ -1,7 +1,7 @@
 "use client";
 import { groupByStep, groupByType } from "@/lib/recipe/groupIngredients";
 import { IngIcon } from "@/components/ui/IngIcon";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { formatQty } from "@/lib/units";
 import { matchIngredient } from "@/lib/voice";
@@ -26,6 +26,21 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
   const [swapping, setSwapping] = useState<string | null>(null); // asking nex for a swap for this ingredient
   const [swapNote, setSwapNote] = useState<string | null>(null); // nex's last swap advice, shown on screen
   const ings = recipe.ingredients.filter((i) => !i.removed);
+  // Long lists switch to a compact layout by themselves, so the whole list still fits one screen (no scrolling
+  // with messy hands). Checked whenever the list or the window size changes; it only ever gets more compact.
+  const listRef = useRef<HTMLDivElement>(null);
+  const [dense, setDense] = useState(false);
+  useLayoutEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const check = () => {
+      if (el.scrollHeight > el.clientHeight + 2 && getComputedStyle(el).overflowY !== "visible") setDense(true);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ings.length]);
   // By kind (for gathering and spotting what's missing) or by cooking stage (Dal / Tadka / Masala…).
   const groups = prefs.ingredientView === "step" ? groupByStep(ings, recipe.sections) : groupByType(ings);
   const done = ings.filter((i) => checked.has(i.id) || i.swap?.skipped).length; // a skipped ingredient isn't needed
@@ -182,25 +197,33 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
         </div>
 
         {/* Groups flow down columns (newspaper style) so a whole list fits one screen — no scrolling with messy hands. */}
-        <div className="card px-5 py-2 sm:px-6 lg:relative lg:min-h-0 lg:flex-initial lg:overflow-y-auto lg:overscroll-contain">
-          <div className="gap-x-8 sm:columns-2 xl:columns-3">
+        <div ref={listRef} className="card px-5 py-2 sm:px-6 lg:relative lg:min-h-0 lg:flex-initial lg:overflow-y-auto lg:overscroll-contain">
+          <div className={clsx("sm:columns-2", dense ? "gap-x-6 lg:columns-3 2xl:columns-4" : "gap-x-8 xl:columns-3")}>
             {groups.map((g) => (
-              <section key={g.key} aria-label={g.title ?? "Ingredients"} className="break-inside-avoid pb-1">
-                {g.title && <h2 className="pt-1.5 text-xs font-bold uppercase tracking-wider text-muted">{g.title}</h2>}
+              <section key={g.key} aria-label={g.title ?? "Ingredients"} className="pb-1">
+                {g.title && <h2 className={clsx("break-after-avoid text-xs font-bold uppercase tracking-wider text-muted", dense ? "pt-1" : "pt-1.5")}>{g.title}</h2>}
                 <ul>
-                  {g.items.map((ing) => {
+                  {g.items.map((ing, n) => {
                     const on = checked.has(ing.id);
                     const sub = [prefs.language !== "en" && ing.name.toLowerCase() !== ing.nameEn.toLowerCase() ? ing.nameEn : null, ing.prep].filter(Boolean).join(" · ");
                     const changed = ing.swap ? (ing.swap.skipped ? `skipped — ${ing.swap.note ?? "fine without it"}` : `instead of ${ing.swap.from}`) : ing.modifiedBy ? `changed: ${ing.note ?? ""}` : null;
                     return (
-                      <li key={ing.id} className="group flex items-center gap-2 border-b border-border/60 last:border-0">
-                        <label className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                      <li key={ing.id} className={clsx("group flex break-inside-avoid items-center gap-2 border-b border-border/60 last:border-0", n === 0 && "break-before-avoid")}>
+                        <label className={clsx("flex min-w-0 flex-1 cursor-pointer items-center gap-2.5", dense ? "min-h-[36px]" : "min-h-[44px]")}>
                           <input type="checkbox" className="!min-h-0 !w-5 h-5 shrink-0 accent-[var(--leaf)]" checked={on} onChange={() => f.toggleCheck(ing.id)} />
-                          <IngIcon ing={ing} size={32} />
+                          <IngIcon ing={ing} size={dense ? 24 : 32} />
                           <span className={clsx("min-w-0 leading-tight", (on || ing.swap?.skipped) && "text-muted line-through")}>
                             <span className="font-semibold">{ing.name.toLowerCase() !== ing.nameEn.toLowerCase() ? ing.name : ing.nameEn}</span>
                             {ing.nameHi && prefs.language !== "en" && <span className="text-sm text-muted" lang="hi"> · {ing.nameHi}</span>}
-                            {changed ? (
+                            {dense ? (
+                              // Compact: the note becomes a mark (full text on hover / for screen readers).
+                              changed && (
+                                <span className="ml-1 text-xs font-bold text-leaf no-underline" title={changed}>
+                                  <span aria-hidden>✎</span>
+                                  <span className="sr-only"> {changed}</span>
+                                </span>
+                              )
+                            ) : changed ? (
                               <span className="block truncate text-xs font-semibold text-leaf no-underline" title={ing.modifiedBy ? ing.note ?? undefined : ing.swap?.note ?? undefined}>{changed}</span>
                             ) : (
                               sub && <span className="block truncate text-xs text-muted">{sub}</span>
@@ -208,13 +231,13 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
                           </span>
                         </label>
                         {ing.swap ? (
-                          <button className="min-h-[40px] shrink-0 rounded-xl px-2 text-sm font-semibold text-primary hover:bg-surface-2" onClick={() => saveSwap(id, ing.id, null)} aria-label={`Undo the swap for ${ing.swap.from}`} title="Undo the swap">
+                          <button className={clsx("shrink-0 rounded-xl px-2 text-sm font-semibold text-primary hover:bg-surface-2", dense ? "min-h-[32px]" : "min-h-[40px]")} onClick={() => saveSwap(id, ing.id, null)} aria-label={`Undo the swap for ${ing.swap.from}`} title="Undo the swap">
                             ↩
                           </button>
                         ) : (
                           // Only on hover with a mouse (always there on touch screens): fewer marks on every row.
                           <button
-                            className="min-h-[40px] shrink-0 rounded-xl px-1.5 text-muted hover:bg-surface-2 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"
+                            className={clsx("shrink-0 rounded-xl px-1.5 text-muted hover:bg-surface-2 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0", dense ? "min-h-[32px]" : "min-h-[40px]")}
                             disabled={swapping === ing.id}
                             onClick={() => {
                               setSwapping(ing.id);
@@ -230,7 +253,7 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
                           </button>
                         )}
                         <button
-                          className="min-h-[40px] shrink-0 rounded-xl px-1.5 text-right hover:bg-surface-2"
+                          className={clsx("shrink-0 rounded-xl px-1.5 text-right hover:bg-surface-2", dense ? "min-h-[32px]" : "min-h-[40px]")}
                           data-tour={ing.id === firstEstimateId ? "amount-estimate" : undefined}
                           onClick={() => setEvidence(ing)}
                           aria-label={`${ing.nameEn}: ${qtyText(ing, factor, prefs.measure)}. ${SOURCE_LABEL[ing.source].label}. Show where this came from.`}

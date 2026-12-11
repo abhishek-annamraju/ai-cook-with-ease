@@ -22,6 +22,24 @@ export function applyModifier(original: Recipe, modId: string, diff: ModifierOut
       if (!c.newName) continue;
       const g = findGlossary(c.newName);
       const n = normaliseQuantity({ qtyRaw: c.newQtyRaw, unitRaw: c.newUnitRaw, name: g?.canonical ?? c.newName, aiSource: "ai_estimated" });
+      // "Add more carrot" when carrot is already there: one row with the extra on it, never two carrot rows.
+      const key = (x: string | null | undefined) => (x ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+      const same = r.ingredients.find((i) => !i.removed && [key(i.canonical), key(i.nameEn), key(i.name)].some((k) => k && (k === key(g?.canonical) || k === key(c.newName) || k === key(g?.en))));
+      if (same) {
+        same.modifiedBy = modId;
+        same.note = c.reason;
+        if (n.qty != null && same.qty != null && (n.unit ?? null) === (same.unit ?? null)) {
+          same.qty = same.qty + n.qty;
+          same.qtyRange = null;
+          same.grams = null;
+          same.source = "ai_estimated";
+        } else if (n.qty != null && same.qty == null) {
+          same.qty = n.qty;
+          same.unit = n.unit;
+          same.source = "ai_estimated";
+        } else if (c.newQtyRaw) same.note = `${c.reason}${c.reason ? " " : ""}(plus ${[c.newQtyRaw, c.newUnitRaw].filter(Boolean).join(" ")})`;
+        continue;
+      }
       r.ingredients.push({
         id: `m-${modId}-${++added}`, // unique even when versions are stacked
         name: c.newName,
