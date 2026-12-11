@@ -31,3 +31,15 @@ describe("pinches and handfuls", () => {
     expect(speakable("a small handful coriander leaves")).toBe("a small handful of coriander leaves");
   });
 });
+
+describe("decimals said as words", () => {
+  it("English and Hinglish", () => {
+    expect(speakable("1.5 tbsp refined oil")).toBe("1 and a half tablespoons refined oil");
+    expect(speakable("ghee ki jagah 1.5 tbsp refined oil", "hinglish")).toBe("ghee ki jagah dedh tablespoon refined oil");
+    expect(speakable("2.5 cups", "hinglish")).toBe("dhai cups");
+    expect(speakable("3.5 cups", "hinglish")).toBe("saadhe 3 cups");
+    expect(speakable("0.5 tsp", "hinglish")).toBe("aadha teaspoon");
+    expect(speakable("1½ katori", "hinglish")).toBe("dedh katori");
+    expect(speakable("0.75 cup")).toBe("three quarters of a cup");
+  });
+});

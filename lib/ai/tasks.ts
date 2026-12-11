@@ -26,7 +26,7 @@ export const MODEL_CHOICES: ModelChoice[] = [
 // nex's voice (speaking).
 MODEL_CHOICES.push(
   { id: "browser-voice", provider: "browser", model: "speech-synthesis", label: "Browser voice — free (depends on the device's voices)" },
-  { id: "openai:gpt-4o-mini-tts", provider: "openai", model: "gpt-4o-mini-tts", label: "OpenAI gpt-4o-mini-tts — gentle young Indian voice with feelings · ≈1.5¢ per minute spoken" },
+  { id: "openai:gpt-4o-mini-tts", provider: "openai", model: "gpt-4o-mini-tts", label: "OpenAI gpt-4o-mini-tts — calm, warm, feminine Indian voice with feelings · ≈1.5¢ per minute spoken" },
 );
 export const SPEAKING_CHOICES = ["browser-voice", "openai:gpt-4o-mini-tts"];
 export const HEARING_CHOICES = ["auto-hearing", "openai:gpt-4o-transcribe", "openai:gpt-4o-mini-transcribe", "browser"];
@@ -48,7 +48,7 @@ export interface AITask {
 }
 
 export const AI_TASKS: AITask[] = [
-  { id: "speaking", group: "Understanding the cook", label: "nex's voice (speaking)", what: "How nex sounds. The OpenAI voice is told to sound like a gentle young Indian girl, with feelings that fit the moment (paid, so off until you choose it)", defaultChoice: "browser-voice", tier: "cheap", options: SPEAKING_CHOICES },
+  { id: "speaking", group: "Understanding the cook", label: "nex's voice (speaking)", what: "How nex sounds. The OpenAI voice is told to sound calm, warm and gently feminine, with feelings that fit the moment (paid, so off until you choose it)", defaultChoice: "browser-voice", tier: "cheap", options: SPEAKING_CHOICES },
   { id: "hearing", group: "Understanding the cook", label: "Speech to text (hearing)", what: "Turns what the cook says into text. With OpenAI, audio is sent only while someone is speaking (silence never is), never stored", defaultChoice: "auto-hearing", tier: "cheap", options: HEARING_CHOICES },
   { id: "voiceIntent", group: "Understanding the cook", label: "Voice understanding", what: "Spoken phrases the on-device rules can't place (\"lighter on the stomach\")", defaultChoice: "anthropic:claude-haiku-5-5", tier: "cheap", options: CHEAPEST },
   { id: "voiceFix", group: "Understanding the cook", label: "Voice corrections", what: "When the cook says nex got it wrong (\"no, I meant…\"): works out the right action. Rare, so a stronger model", defaultChoice: "anthropic:claude-sonnet-5-5", tier: "main", options: ALL },

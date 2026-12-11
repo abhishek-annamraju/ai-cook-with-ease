@@ -7,16 +7,36 @@ const FRACTIONS: Record<string, string> = { "½": "half", "¼": "a quarter", "¾
 
 export function speakable(text: string, lang: "en" | "hi" | "hinglish" = "en"): string {
   let s = text.replace(/[⟦⟧*_#✓≈]/g, "").replace(/\s*·\s*/g, ", ");
-  s = s.replace(/(\d+)\s*[–-]\s*(\d+)/g, "$1 to $2");
+  s = s.replace(/(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)/g, "$1 to $2");
   s = s.replace(/\b1\/(8|16|32)\s*(tsp|teaspoons?)?\s*/gi, "a pinch of "); // "1/16 tsp hing" → "a pinch of hing"
+  // Decimals said as words: a Hindi voice reads "1.5" badly ("…paanch"). English: "1 and a half";
+  // Hinglish/Hindi: dedh, dhai, saadhe teen, aadha, sawa, paune — how cooks say it.
+  const hindiStyle = lang !== "en";
+  s = s.replace(/\b(\d+)\.(25|5|50|75)\b/g, (_, whole: string, frac: string) => {
+    const n = Number(whole);
+    const f = frac.startsWith("5") ? 0.5 : frac === "25" ? 0.25 : 0.75;
+    if (hindiStyle) {
+      if (f === 0.5) return n === 0 ? "aadha" : n === 1 ? "dedh" : n === 2 ? "dhai" : `saadhe ${n}`;
+      if (f === 0.25) return n === 0 ? "pav" : `sawa ${n}`;
+      return `paune ${n + 1}`;
+    }
+    if (n === 0) return f === 0.5 ? "half" : f === 0.25 ? "a quarter" : "three quarters";
+    return `${n} and ${f === 0.5 ? "a half" : f === 0.25 ? "a quarter" : "three quarters"}`;
+  });
+  s = s.replace(/\b(\d+)\.(\d+)\b/g, hindiStyle ? "$1 point $2" : "$1 point $2");
   const MIXED: Record<string, string> = { "½": "a half", "¼": "a quarter", "¾": "three quarters", "⅓": "a third", "⅔": "two thirds", "⅛": "an eighth" };
+  if (hindiStyle) {
+    s = s.replace(/\b(\d)\s?½/g, (_, d) => (d === "1" ? "dedh" : d === "2" ? "dhai" : `saadhe ${d}`)).replace(/(^|[^\d])½/g, "$1aadha");
+  }
   s = s.replace(/(\d)\s?([½¼¾⅓⅔⅛])/g, (_, d, f) => `${d} and ${MIXED[f]}`); // "1½" → "1 and a half"
   s = s.replace(/[½¼¾⅓⅔⅛]/g, (f) => FRACTIONS[f]);
   s = s.replace(/\b(\d+)\/(\d+)\b/g, (_, a, b) => (a === "1" && b === "2" ? "half" : `${a} over ${b}`));
+  // Singular after "1", "a", "half" — but "1 and a half tablespoons"; Hinglish never pluralises ("dedh tablespoon").
+  const one = (before: string) => hindiStyle || (/\b(1|one|a|half|a quarter|a third)\s*$/i.test(before) && !/\band (a half|a quarter|three quarters)\s*$/i.test(before));
   if (lang !== "hi") {
     s = s
-      .replace(/\btbsp\b/gi, (m, o, str) => (/\b(1|one|a|half|a quarter|a third)\s*$/i.test(str.slice(0, o)) ? "tablespoon" : "tablespoons"))
-      .replace(/\btsp\b/gi, (m, o, str) => (/\b(1|one|a|half|a quarter|a third)\s*$/i.test(str.slice(0, o)) ? "teaspoon" : "teaspoons"))
+      .replace(/\btbsp\b/gi, (m, o, str) => (one(str.slice(0, o)) ? "tablespoon" : "tablespoons"))
+      .replace(/\btsp\b/gi, (m, o, str) => (one(str.slice(0, o)) ? "teaspoon" : "teaspoons"))
       .replace(/\bg\b(?=[\s,.]|$)/g, "grams")
       .replace(/\bml\b/gi, "millilitres")
       .replace(/\bkg\b/gi, "kilos")

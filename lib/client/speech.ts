@@ -7,7 +7,7 @@ import { useMics } from "./mic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /**
- * nex's voice from the device's own voices (free). nex should sound like a gentle, young Indian girl, so voices
+ * nex's voice from the device's own voices (free). nex should sound calm, warm and feminine (a companion, not a child), so voices
  * are scored: Indian English (or Hindi) first, known female voices up (Microsoft Neerja/Heera/Swara, Apple
  * Veena/Lekha, Google हिन्दी…), known male voices down, "Natural" voices up. Google's online voices in Chrome
  * can come in breaks, so built-in voices win a tie.
@@ -19,7 +19,12 @@ export function pickVoice(lang: "en" | "hi" | "hinglish"): SpeechSynthesisVoice 
   const voices = speechSynthesis.getVoices();
   const score = (v: SpeechSynthesisVoice) => {
     const l = v.lang.replace("_", "-").toLowerCase();
-    let sc = lang === "hi" ? (l.startsWith("hi") ? 10 : l === "en-in" ? 4 : -20) : l === "en-in" ? 10 : l.startsWith("hi") ? 5 : l.startsWith("en") ? 3 : -20;
+    // English: Indian English voices only win (a Hindi voice reads English and numbers awkwardly).
+    // Hinglish: a Hindi voice is welcome — it says jeera, haldi, dedh the Indian way.
+    let sc =
+      lang === "hi" ? (l.startsWith("hi") ? 10 : l === "en-in" ? 4 : -20)
+      : lang === "hinglish" ? (l === "en-in" ? 10 : l.startsWith("hi") ? 6 : l.startsWith("en") ? 3 : -20)
+      : l === "en-in" ? 10 : l.startsWith("en") ? 4 : l.startsWith("hi") ? -4 : -20;
     if (FEMALE.test(v.name)) sc += 6;
     if (MALE.test(v.name) && !/female/i.test(v.name)) sc -= 8;
     if (/natural|neural/i.test(v.name)) sc += 3;
@@ -29,14 +34,18 @@ export function pickVoice(lang: "en" | "hi" | "hinglish"): SpeechSynthesisVoice 
   return voices.map((v) => [v, score(v)] as const).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
-/** Gentle feelings in the voice: a little brighter when happy, softer and slower when something's wrong. */
+/**
+ * Gentle feelings in the voice, kept close to natural pitch: nex sounds calm, warm and feminine, a companion
+ * rather than a child (higher pitches came across as shrill). Brighter when happy, slower and softer when
+ * something's wrong.
+ */
 const MOOD_VOICE: Record<string, { pitch: number; rate: number }> = {
-  happy: { pitch: 1.3, rate: 1.0 }, excited: { pitch: 1.38, rate: 1.04 }, celebrate: { pitch: 1.38, rate: 1.04 }, cheer: { pitch: 1.34, rate: 1.02 },
-  proud: { pitch: 1.32, rate: 1.0 }, ok: { pitch: 1.28, rate: 1.0 }, tip: { pitch: 1.26, rate: 0.97 }, explaining: { pitch: 1.24, rate: 0.96 },
-  thinking: { pitch: 1.2, rate: 0.94 }, concerned: { pitch: 1.16, rate: 0.9 }, worried: { pitch: 1.16, rate: 0.9 }, oops: { pitch: 1.18, rate: 0.92 },
-  unsure: { pitch: 1.2, rate: 0.94 }, alarm: { pitch: 1.22, rate: 1.02 }, sleepy: { pitch: 1.14, rate: 0.88 },
+  happy: { pitch: 1.1, rate: 0.98 }, excited: { pitch: 1.13, rate: 1.0 }, celebrate: { pitch: 1.13, rate: 1.0 }, cheer: { pitch: 1.11, rate: 1.0 },
+  proud: { pitch: 1.1, rate: 0.98 }, ok: { pitch: 1.08, rate: 0.97 }, tip: { pitch: 1.08, rate: 0.96 }, explaining: { pitch: 1.06, rate: 0.95 },
+  thinking: { pitch: 1.04, rate: 0.94 }, concerned: { pitch: 1.02, rate: 0.9 }, worried: { pitch: 1.02, rate: 0.9 }, oops: { pitch: 1.04, rate: 0.92 },
+  unsure: { pitch: 1.04, rate: 0.93 }, alarm: { pitch: 1.06, rate: 1.0 }, sleepy: { pitch: 1.0, rate: 0.88 },
 };
-export const voiceFor = (mood?: string | null) => MOOD_VOICE[mood ?? ""] ?? { pitch: 1.26, rate: 0.98 };
+export const voiceFor = (mood?: string | null) => MOOD_VOICE[mood ?? ""] ?? { pitch: 1.07, rate: 0.96 };
 
 export function speechSupported() {
   return typeof window !== "undefined" && "speechSynthesis" in window;
@@ -126,7 +135,7 @@ export function speak(text: string, lang: "en" | "hi" | "hinglish", opts: { rate
     u.lang = v?.lang ?? (lang === "hi" ? "hi-IN" : "en-IN");
     const tone = voiceFor(opts.mood);
     u.rate = opts.rate ?? tone.rate;
-    u.pitch = tone.pitch; // a lighter, younger voice; brighter or softer with nex's mood
+    u.pitch = tone.pitch; // just above natural: warm and feminine, brighter or softer with nex's mood
     u.onend = () => (i + 1 < parts.length ? say(i + 1) : done());
     u.onerror = (e) => {
       if ((e as SpeechSynthesisErrorEvent).error === "interrupted" || (e as SpeechSynthesisErrorEvent).error === "canceled") return;
@@ -312,7 +321,7 @@ function useHearingMode(): HearingMode {
   return mode;
 }
 
-/** nex's voice: "browser" (free) or "openai" (gpt-4o-mini-tts, a gentle young Indian voice), as the admin chose. */
+/** nex's voice: "browser" (free) or "openai" (gpt-4o-mini-tts, calm and warm), as the admin chose. */
 let speakingMode: "browser" | "openai" = "browser";
 function loadVoiceConfig() {
   if (typeof window === "undefined") return;

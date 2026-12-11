@@ -6,16 +6,16 @@ import { allow } from "@/lib/server/rate-limit";
 export const runtime = "nodejs";
 
 /**
- * nex's voice with OpenAI (when the admin chose it): a gentle young Indian girl, with a feeling that fits the
+ * nex's voice with OpenAI (when the admin chose it): calm, warm and gently feminine, with a feeling that fits the
  * moment. Returns MP3. Text only goes out; nothing is stored. Cost is estimated from the length of speech
  * (≈ $0.015 per minute for gpt-4o-mini-tts at list prices) and logged under "Speech".
  */
 const VOICE = process.env.NEX_TTS_VOICE || "coral";
 const PERSONA =
-  "You are nex, a kind cooking companion. Sound like a gentle, warm young Indian girl (about 12–14), with a soft, natural Indian English accent. Pronounce Indian food words the Indian way (jeera, haldi, hing, tadka, katori, chammach, dal, ghee, masala). Speak clearly and at an easy pace for someone cooking, never rushed.";
+  "You are nex, a kind cooking companion. Sound calm, warm and gently feminine, like a friendly companion rather than a person or a child: a mature, soft, unhurried voice, never shrill or high-pitched, with a natural Indian English accent. Pronounce Indian food words the Indian way (jeera, haldi, hing, tadka, katori, chammach, dal, ghee, masala). Speak clearly and at an easy pace for someone cooking, never rushed.";
 const FEELING: Record<string, string> = {
   happy: "Feeling: cheerful and encouraging, a small smile in the voice.",
-  excited: "Feeling: delighted and bright, but not loud.",
+  excited: "Feeling: delighted, warm, but not loud or high.",
   celebrate: "Feeling: proud and happy, a little celebration.",
   cheer: "Feeling: encouraging, 'you can do it'.",
   proud: "Feeling: proud of the cook, warm.",
