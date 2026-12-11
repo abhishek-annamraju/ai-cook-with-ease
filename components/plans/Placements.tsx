@@ -95,3 +95,22 @@ export function HealthPartnerCard() {
     </aside>
   );
 }
+
+/** Prep → "Keep these ready": one labelled utensil suggestion matched to the list (the only sponsored item there). */
+export function UtensilSponsor({ equipment }: { equipment: string[] }) {
+  const plan = usePlan();
+  const hydrated = useHydrated();
+  const a = applianceTag(equipment);
+  if (!hydrated || !a || !sponsoredOn(plan)) return null;
+  return (
+    <aside className="ml-12 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border bg-surface/70 px-3 py-1.5 text-sm" aria-label="Sponsored">
+      <span className="rounded bg-surface-2 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-muted">Sponsored</span>
+      <span className="min-w-0 flex-1">
+        <b>{a.brand}</b> <span className="text-muted">· {a.what}</span>
+      </span>
+      <button className="font-semibold text-primary underline" onClick={() => openDemoPay(`the ${a.brand} (a fictional sponsor)`)}>
+        See it
+      </button>
+    </aside>
+  );
+}

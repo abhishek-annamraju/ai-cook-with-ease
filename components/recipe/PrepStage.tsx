@@ -1,4 +1,5 @@
 "use client";
+import { UtensilSponsor } from "@/components/plans/Placements";
 import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { derivePrep, prepTaskFor } from "@/lib/recipe/prep";
@@ -164,6 +165,7 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
                         })}
                       </ul>
                     )}
+                    {t.kind === "equipment" && <UtensilSponsor equipment={recipe.equipment} />}
                     {t.timerSec ? (
                       <div className="pl-12">
                         {timer ? (
