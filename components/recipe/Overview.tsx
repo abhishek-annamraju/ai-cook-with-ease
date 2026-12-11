@@ -37,7 +37,10 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
   const lib = useLibrary();
   const [showNotes, setShowNotes] = useState(false);
   const [modBusy, setModBusy] = useState<ModifierId | null>(null);
-  const selected = (active?.mod ? active.mod.split("+") : []) as ModifierId[];
+  const selected = (active?.mod ? active.mod.split("+").filter((m) => m in MODIFIERS) : []) as ModifierId[];
+  const custom = active?.custom ?? null; // the cook's own wish ("no tomatoes", "kid-friendly")
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customDraft, setCustomDraft] = useState("");
   const [modError, setModError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState<string | null>(null);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -70,19 +73,24 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
   const resuming = progress && (progress.stepIdx > 0 || (progress.stage && progress.stage !== "overview"));
 
   /** Versions stack: tapping a chip adds it to (or removes it from) the set, and the set is made in one go. */
-  async function applyMod(m: ModifierId, on?: boolean) {
+  function applyMod(m: ModifierId, on?: boolean) {
     const want = on ?? !selected.includes(m);
-    const next = want ? [...new Set([...selected, m])] : selected.filter((x) => x !== m);
-    if (!next.length) return f.setActive(null);
-    if (next.length === selected.length && next.every((x) => selected.includes(x))) return;
-    setModBusy(m);
+    return applyVersion(want ? [...new Set([...selected, m])] : selected.filter((x) => x !== m), custom, m);
+  }
+
+  /** Makes the version: the chosen chips plus the cook's own wish, in one request (ingredients and steps change). */
+  async function applyVersion(next: ModifierId[], nextCustom: string | null, busy: ModifierId | "custom") {
+    const wish = nextCustom?.trim() || null;
+    if (!next.length && !wish) return f.setActive(null);
+    if (next.length === selected.length && next.every((x) => selected.includes(x)) && wish === custom) return;
+    setModBusy(busy as ModifierId);
     setModError(null);
     try {
-      const r = await fetch("/api/modify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recipeId: id, recipe: original, modifiers: next }) });
+      const r = await fetch("/api/modify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recipeId: id, recipe: original, modifiers: next, custom: wish }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "error");
       if (!j.possible) setModError(j.summary || "This dish can't honestly be changed that way.");
-      else f.setActive({ recipe: j.recipe as Recipe, mod: next.join("+"), summary: j.summary as string, notes: (j.notes ?? []) as string[] });
+      else f.setActive({ recipe: j.recipe as Recipe, mod: [...next, ...(wish ? ["custom"] : [])].join("+"), summary: j.summary as string, notes: (j.notes ?? []) as string[], custom: wish });
     } catch (e) {
       setModError(e instanceof Error && e.message !== "error" ? e.message : "Couldn't change it right now. Try again in a moment.");
     } finally {
@@ -122,6 +130,7 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
           version: selected.map((m) => MODIFIERS[m]?.label).join(" + ") || null,
           actions: [
             `"Make it my way" version chips (pick any, tap again to remove): ${MOD_ORDER.map((m) => MODIFIERS[m].label).join(", ")}; "Original" undoes them`,
+            `"Something else?" — the cook's own wish for anything without a chip (no tomatoes, kid-friendly, more gravy, add paneer)${custom ? `; current wish: "${custom}"` : ""}`,
             "Serves − / + (servings), or ×½ / ×2 when servings aren't known",
             "Gather ingredients (next page)",
             ...COMMON_ACTIONS,
@@ -129,9 +138,17 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
         }),
         onCommand: (c, say) => {
           if (c.type === "modifier") {
-            const adding = !selected.includes(c.id);
-            say(adding ? `Okay — ${MODIFIERS[c.id].label.toLowerCase()}${selected.length ? ", on top of the rest" : ""}. One moment.` : `${MODIFIERS[c.id].label} is already on.`);
-            if (adding) void applyMod(c.id, true);
+            // All the versions asked for at once, plus any wish without a chip ("and no tomatoes").
+            const asked = [c.id, ...(c.more ?? [])].filter((x): x is ModifierId => Boolean(x && x in MODIFIERS));
+            const add = asked.filter((m) => !selected.includes(m));
+            const wish = c.custom ? (custom ? `${custom}; ${c.custom}` : c.custom) : custom;
+            if (!add.length && wish === custom) {
+              say(asked.length ? `${asked.map((m) => MODIFIERS[m].label).join(", ")} ${asked.length > 1 ? "are" : "is"} already on.` : "That's already in.");
+              return true;
+            }
+            const names = [...add.map((m) => MODIFIERS[m].label.toLowerCase()), ...(c.custom ? [c.custom] : [])];
+            say(`Okay — ${names.join(", ").replace(/, ([^,]*)$/, " and $1")}${selected.length || custom ? ", on top of the rest" : ""}. One moment.`);
+            void applyVersion([...selected, ...add], wish, add[0] ?? "custom");
             return true;
           }
           if (c.type === "modifierOff") {
@@ -266,19 +283,63 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
                   {modBusy === m ? "…" : MODIFIERS[m].label}
                 </button>
               ))}
+              {/* The cook's own wish, for anything without a chip. */}
+              {custom && !customOpen && (
+                <span className="chip !min-h-[32px] !gap-1 !bg-foreground !px-3 text-sm !text-surface">
+                  ✎ {custom}
+                  <button className="ml-1 font-bold" aria-label={`Remove “${custom}”`} disabled={Boolean(modBusy)} onClick={() => applyVersion(selected, null, "custom")}>
+                    ✕
+                  </button>
+                </span>
+              )}
+              {customOpen ? (
+                <form
+                  className="flex min-w-[16rem] flex-1 items-center gap-1.5"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const wish = customDraft.trim();
+                    setCustomOpen(false);
+                    if (wish) void applyVersion(selected, custom ? `${custom}; ${wish}` : wish, "custom");
+                  }}
+                >
+                  <label htmlFor="custom-wish" className="sr-only">Your own change</label>
+                  <input
+                    id="custom-wish"
+                    autoFocus
+                    maxLength={200}
+                    value={customDraft}
+                    onChange={(e) => setCustomDraft(e.target.value)}
+                    placeholder="e.g. no tomatoes, kid-friendly, more gravy"
+                    className="!min-h-[32px] flex-1 rounded-full !py-1 text-sm"
+                  />
+                  <button className="btn btn-primary btn-sm !min-h-[32px]" disabled={!customDraft.trim()}>Make it</button>
+                  <button type="button" className="btn btn-ghost btn-sm !min-h-[32px]" onClick={() => setCustomOpen(false)} aria-label="Cancel">✕</button>
+                </form>
+              ) : (
+                <button
+                  className="chip !min-h-[32px] !border-dashed !px-3 text-sm"
+                  disabled={Boolean(modBusy)}
+                  onClick={() => {
+                    setCustomDraft("");
+                    setCustomOpen(true);
+                  }}
+                >
+                  {modBusy === ("custom" as ModifierId) ? "…" : "✎ Something else?"}
+                </button>
+              )}
             </div>
             {modBusy && <p className="mt-1 text-sm" aria-live="polite">Adjusting…</p>}
             {modError && <p role="alert" className="mt-1 text-sm font-semibold text-chilli">{modError}</p>}
             {active && (
               <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-leaf bg-leaf-soft px-3 py-2 text-sm" aria-live="polite">
-                <p className="flex-1"><b>{selected.map((m) => MODIFIERS[m]?.label).filter(Boolean).join(" + ")}:</b> {active.summary}{active.notes[0] ? ` ${active.notes[0]}` : ""}</p>
+                <p className="flex-1"><b>{[...selected.map((m) => MODIFIERS[m]?.label), ...(custom ? [`“${custom}”`] : [])].filter(Boolean).join(" + ")}:</b> {active.summary}{active.notes[0] ? ` ${active.notes[0]}` : ""}</p>
                 <button className="btn btn-ghost btn-sm !min-h-[32px]" onClick={() => f.setActive(null)}>↩ Original</button>
               </div>
             )}
           </section>
 
           {f.prefs.handsFree && (
-            <p className="text-sm text-muted">🎙️ Try saying: &ldquo;serves 6&rdquo;, &ldquo;less oil&rdquo;, &ldquo;in grams&rdquo;, &ldquo;next&rdquo;.</p>
+            <p className="text-sm text-muted">🎙️ Try saying: &ldquo;serves 6&rdquo;, &ldquo;less oil and less spicy&rdquo;, &ldquo;make it without tomatoes&rdquo;, &ldquo;next&rdquo;.</p>
           )}
           <p className="text-xs text-muted">{recipe.extraction.model || "AI"} · ${recipe.extraction.costUsd.toFixed(4)}{recipe.corrections ? ` · fixed by cooks ${recipe.corrections}×` : ""}</p>
         </div>

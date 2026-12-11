@@ -2,7 +2,7 @@
  * Voice intent: when the on-device parser doesn't recognise what the cook said, a cheap model maps the
  * words to ONE app action, using where they are (stage, current step, visible items). Never invents data.
  */
-export const VOICE_INTENT_VERSION = "voice_intent.v6";
+export const VOICE_INTENT_VERSION = "voice_intent.v7";
 
 export const INTENT_ACTIONS = [
   "next", "back", "repeat", "howMuch", "check", "uncheck", "missing", "checkAll", "servings", "scale", "units", "modifier", "modifierOff",
@@ -16,7 +16,7 @@ const nnum = { type: ["number", "null"] };
 export const VOICE_INTENT_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["action", "item", "items", "number", "units", "modifier", "setting", "settingOn", "question", "stage", "confidence"],
+  required: ["action", "item", "items", "number", "units", "modifier", "modifiers", "custom", "setting", "settingOn", "question", "stage", "confidence"],
   properties: {
     action: { type: "string", enum: INTENT_ACTIONS },
     item: { ...nstr, description: "for howMuch/check/uncheck: the (first) ingredient or task, copied from the list given" },
@@ -24,6 +24,8 @@ export const VOICE_INTENT_SCHEMA = {
     number: { ...nnum, description: "servings (servings), factor (scale, e.g. 2 or 0.5), or minutes (timerAdd)" },
     units: { type: ["string", "null"], enum: ["indian", "metric", "us", null] },
     modifier: { type: ["string", "null"], enum: ["less_oil", "healthier", "less_spicy", "vrat", "ghar_ka", "restaurant", "no_onion_garlic", "jain", "abroad", null] },
+    modifiers: { type: "array", items: { type: "string", enum: ["less_oil", "healthier", "less_spicy", "vrat", "ghar_ka", "restaurant", "no_onion_garlic", "jain", "abroad"] }, description: "for modifier: EVERY version they asked for" },
+    custom: { type: ["string", "null"], description: "for modifier: any change they want that is not one of the versions, in short plain English ('no tomatoes', 'kid-friendly', 'more gravy')" },
     setting: { type: ["string", "null"], enum: ["talkLess", "simpleSteps", "voiceOn", null] },
     settingOn: { type: ["boolean", "null"] },
     question: { ...nstr, description: "for ask: the cook's question, cleaned up; for missing: their full meaning" },
@@ -39,6 +41,8 @@ export interface VoiceIntentOutput {
   number: number | null;
   units: "indian" | "metric" | "us" | null;
   modifier: string | null;
+  modifiers?: string[];
+  custom?: string | null;
   setting: "talkLess" | "simpleSteps" | "voiceOn" | null;
   settingOn: boolean | null;
   question: string | null;
@@ -55,7 +59,7 @@ Actions:
 - check (item, items): they have ingredients (list EVERY one they named in items) or finished a prep task (a task covers the things listed after its name, e.g. "the onions are cut" finishes the chopping task). Items may show their group in [brackets]: "I have all the dal ingredients" → check every item of that group. uncheck (item, items): only for "untick / I ticked that by mistake".
 - missing (item, question): they don't have an ingredient or ran out of it ("no hing at home", "hing khatam", "sukhi lal mirch nahi hai, hari mirch hai"). Put their full meaning in question, in plain English, including anything they say they have instead (e.g. "I don't have dry red chilli but I have green chilli. Can I use it?"). The app unticks it and nex answers. checkAll: they have everything / all done here.
 - servings (number = people) or scale (number = factor: double 2, half 0.5).
-- units: katori/cups → "indian"/"us", grams/ml → "metric". modifier: a personal version (less oil, healthier, less spicy, vrat, ghar ka / simple / homely, restaurant style, no onion-garlic, jain, cooking abroad). modifierOff: back to the original.
+- units: katori/cups → "indian"/"us", grams/ml → "metric". modifier: personal versions (less oil, healthier, less spicy, vrat, ghar ka / simple / homely, restaurant style, no onion-garlic, jain, cooking abroad). List EVERY one they asked for in modifiers ("less oily, less spicy and no garlic" → less_oil, less_spicy, no_onion_garlic). A change that isn't one of these ("no tomatoes", "for kids", "more gravy", "add paneer") goes in custom, alone or together with versions. modifierOff: back to the original.
 - setting: talkLess (short answers), simpleSteps (simple words), voiceOn (read aloud) with settingOn true/false.
 - timerStart, timerPause, timerAdd (number = minutes).
 - rescue: something went wrong (burnt, too salty, too spicy, stuck…).

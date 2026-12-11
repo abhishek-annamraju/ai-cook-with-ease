@@ -107,7 +107,7 @@ export function useRecipe(id: string, initial: Recipe | null, opts: { english?: 
 }
 
 /** The working copy after a personal modifier (shared between card and cook mode). Original stays untouched. */
-export function loadActive(id: string): { recipe: Recipe; mod: string; summary: string; notes: string[] } | null {
+export function loadActive(id: string): { recipe: Recipe; mod: string; summary: string; notes: string[]; custom?: string | null } | null {
   try {
     const raw = localStorage.getItem(`gk-active-${id}`);
     return raw ? JSON.parse(raw) : null;
@@ -116,7 +116,7 @@ export function loadActive(id: string): { recipe: Recipe; mod: string; summary: 
   }
 }
 
-export function saveActive(id: string, v: { recipe: Recipe; mod: string; summary: string; notes: string[] } | null) {
+export function saveActive(id: string, v: { recipe: Recipe; mod: string; summary: string; notes: string[]; custom?: string | null } | null) {
   try {
     if (v) localStorage.setItem(`gk-active-${id}`, JSON.stringify(v));
     else localStorage.removeItem(`gk-active-${id}`);

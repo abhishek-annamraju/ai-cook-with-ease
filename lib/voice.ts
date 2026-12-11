@@ -27,7 +27,7 @@ export type VoiceCommand =
   | { type: "servings"; n: number }
   | { type: "scale"; factor: number }
   | { type: "units"; system: "indian" | "metric" | "us" }
-  | { type: "modifier"; id: ModifierWord }
+  | { type: "modifier"; id?: ModifierWord; more?: ModifierWord[]; custom?: string } // one or more versions, plus any wish without a chip
   | { type: "modifierOff" }
   | { type: "setting"; key: "talkLess" | "simpleSteps" | "voiceOn"; value: boolean }
   | { type: "none" };
@@ -159,10 +159,14 @@ function parseAction(s: string): VoiceCommand | null {
   if (/\b(original|undo|reset|as it was)\b/.test(s)) return { type: "modifierOff" };
   // "bina aniyan aur garlic ke", "lehsun pyaaz ke bina", "without garlic": the speech engine spells onion many ways.
   const OG = "(?:onions?|aniyan|anian|onian|pyaa?z|pyaj|kanda|garlic|lehsu?n|lahsu?n|lasun|lehsan)";
-  if (new RegExp(`\\b(?:bina|without|skip|minus)\\b.*\\b${OG}\\b|\\bno ${OG}\\b|\\b${OG}\\b.*\\b(?:ke bina|bina|without|mat daalo|mat dalo|free)\\b`).test(s)) {
-    return { type: "modifier", id: "no_onion_garlic" };
+  // Every version asked for, not just the first ("less oily, less spicy and no garlic" → all three).
+  const ids = new Set<ModifierWord>();
+  if (new RegExp(`\\b(?:bina|without|skip|minus)\\b.*\\b${OG}\\b|\\bno ${OG}\\b|\\b${OG}\\b.*\\b(?:ke bina|bina|without|mat daalo|mat dalo|free)\\b`).test(s)) ids.add("no_onion_garlic");
+  for (const [id, list] of Object.entries(MODIFIER_WORDS)) if (list.some((w) => s.includes(w))) ids.add(id as ModifierWord);
+  if (ids.size) {
+    const [id, ...more] = [...ids];
+    return more.length ? { type: "modifier", id, more } : { type: "modifier", id };
   }
-  for (const [id, list] of Object.entries(MODIFIER_WORDS)) if (list.some((w) => s.includes(w))) return { type: "modifier", id: id as ModifierWord };
   // ticking things off
   const grp = s.match(/\b(?:everything|all (?:the )?(?:things|ingredients|items|stuff)|sab kuch|saara saman|saari cheezein)\s+(?:for|of|in)\s+(?:the\s+)?(.+?)$/);
   if (grp && !NOT_A_THING.has(grp[1])) return { type: "check", query: `all ${grp[1]}` };
@@ -218,8 +222,14 @@ export function fromIntent(o: {
       return n && n <= 120 ? { type: "timerAdd", minutes: n } : { type: "none" };
     case "units":
       return o.units === "indian" || o.units === "metric" || o.units === "us" ? { type: "units", system: o.units } : { type: "none" };
-    case "modifier":
-      return o.modifier && o.modifier in MODIFIER_WORDS ? { type: "modifier", id: o.modifier as ModifierWord } : { type: "none" };
+    case "modifier": {
+      const listed = [o.modifier, ...((o as { modifiers?: unknown }).modifiers instanceof Array ? ((o as { modifiers: unknown[] }).modifiers as unknown[]) : [])];
+      const ids = [...new Set(listed.filter((m): m is ModifierWord => typeof m === "string" && m in MODIFIER_WORDS))];
+      const custom = typeof (o as { custom?: unknown }).custom === "string" ? ((o as { custom: string }).custom.trim().slice(0, 200) || undefined) : undefined;
+      if (!ids.length && !custom) return { type: "none" };
+      const [id, ...more] = ids;
+      return { type: "modifier", ...(id ? { id } : {}), ...(more.length ? { more } : {}), ...(custom ? { custom } : {}) };
+    }
     case "setting":
       return (o.setting === "talkLess" || o.setting === "simpleSteps" || o.setting === "voiceOn") && typeof o.settingOn === "boolean"
         ? { type: "setting", key: o.setting, value: o.settingOn }
@@ -298,7 +308,7 @@ export function describeCommand(c: VoiceCommand): string {
     case "servings": return `set servings to ${c.n}`;
     case "scale": return `scaled amounts ×${c.factor}`;
     case "units": return `switched units to ${c.system}`;
-    case "modifier": return `applied the ${c.id} version`;
+    case "modifier": return `applied ${[c.id, ...(c.more ?? [])].filter(Boolean).join(" + ")}${c.custom ? ` + "${c.custom}"` : ""}`;
     case "modifierOff": return "went back to the original recipe";
     case "setting": return `turned ${c.key} ${c.value ? "on" : "off"}`;
     case "timerStart": return "started the timer";

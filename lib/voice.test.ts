@@ -233,3 +233,20 @@ describe("named places", () => {
     expect(parseCommand("go to the shopping list")).toEqual({ type: "goto", stage: "ingredients" });
   });
 });
+
+describe("several versions at once, and wishes without a chip", () => {
+  it("collects every version asked for", async () => {
+    const { parseCommand } = await import("./voice");
+    const c = parseCommand("then it should be less oily, less spicy, and no garlic");
+    expect(c.type).toBe("modifier");
+    const ids = c.type === "modifier" ? [c.id, ...(c.more ?? [])].sort() : [];
+    expect(ids).toEqual(["less_oil", "less_spicy", "no_onion_garlic"]);
+    expect(parseCommand("less oil")).toEqual({ type: "modifier", id: "less_oil" });
+  });
+  it("maps the AI's versions and custom wish", async () => {
+    const { fromIntent } = await import("./voice");
+    expect(fromIntent({ action: "modifier", modifier: "less_oil", modifiers: ["less_oil", "less_spicy"], custom: "no tomatoes" } as never)).toEqual({ type: "modifier", id: "less_oil", more: ["less_spicy"], custom: "no tomatoes" });
+    expect(fromIntent({ action: "modifier", modifier: null, modifiers: [], custom: "kid-friendly" } as never)).toEqual({ type: "modifier", custom: "kid-friendly" });
+    expect(fromIntent({ action: "modifier", modifier: null, modifiers: [], custom: null } as never)).toEqual({ type: "none" });
+  });
+});
