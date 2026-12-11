@@ -1,4 +1,6 @@
 import { resolveTask } from "@/lib/ai/provider";
+import { statusOf } from "@/lib/telemetry/aiLog";
+import { AUDIO_PRICES_PER_MIN } from "@/config/pricing";
 import { CostTracker } from "@/lib/ai/cost";
 import { getAISettings } from "@/lib/server/settings";
 import { allow } from "@/lib/server/rate-limit";
@@ -48,7 +50,11 @@ export async function POST(request: Request) {
     body: JSON.stringify({ model: pick.model, voice: VOICE, input: text, instructions: [PERSONA, FEELING[mood] ?? FEELING.ok, lang].filter(Boolean).join(" "), response_format: "mp3" }),
   }).catch(() => null);
   const seconds = text.split(/\s+/).length / 2.5; // ~150 words a minute
-  tracker.add({ label: `tts.${pick.model}`, provider: "openai", model: pick.model!, tokensIn: text.length, tokensOut: Math.round(seconds), costUsd: (seconds / 60) * 0.015, ms: Date.now() - started, ok: Boolean(r?.ok) });
+  tracker.add({
+    label: `tts.${pick.model}`, provider: "openai", model: pick.model!, tokensIn: 0, tokensOut: 0,
+    costUsd: (seconds / 60) * (AUDIO_PRICES_PER_MIN[pick.model!] ?? 0.015), priceKnown: pick.model! in AUDIO_PRICES_PER_MIN,
+    chars: text.length, audioSeconds: Math.round(seconds * 10) / 10, ms: Date.now() - started, ok: Boolean(r?.ok), ...(r?.ok ? {} : statusOf(null, r?.status)),
+  });
   if (!r?.ok || !r.body) return Response.json({ error: "Voice unavailable" }, { status: 502 });
   return new Response(r.body, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } });
 }

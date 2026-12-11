@@ -42,6 +42,23 @@ export async function ensureTables() {
          ok boolean not null
        );
        alter table gk_costs add column if not exists channel text;
+       alter table gk_costs add column if not exists purpose text;
+       alter table gk_costs add column if not exists status text;
+       alter table gk_costs add column if not exists error_code text;
+       alter table gk_costs add column if not exists cache_hit boolean not null default false;
+       alter table gk_costs add column if not exists attempt int not null default 1;
+       alter table gk_costs add column if not exists audio_seconds numeric(10,2);
+       alter table gk_costs add column if not exists chars int;
+       alter table gk_costs add column if not exists price_known boolean not null default true;
+       alter table gk_costs add column if not exists tag text not null default 'prod';
+       alter table gk_costs add column if not exists video_id text;
+       alter table gk_costs add column if not exists session_id text;
+       create index if not exists gk_costs_tag_at on gk_costs (tag, at desc);
+       create table if not exists gk_golden_overrides (
+         case_id text primary key,
+         value jsonb not null,
+         updated_at timestamptz not null default now()
+       );
        create table if not exists gk_settings (
          key text primary key,
          value jsonb not null,

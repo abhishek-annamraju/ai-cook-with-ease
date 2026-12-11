@@ -1,4 +1,5 @@
 import { resolveTask } from "@/lib/ai/provider";
+import { statusOf } from "@/lib/telemetry/aiLog";
 import { CostTracker } from "@/lib/ai/cost";
 import { getAISettings } from "@/lib/server/settings";
 import { allow } from "@/lib/server/rate-limit";
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
     `A home cook talking to a cooking app, in English or Hinglish written in Latin letters (e.g. "dhaniya nahi hai", "agla step", "jeera le liya").${hints ? ` Words in this recipe: ${hints}.` : ""}`,
   );
   const tracker = new CostTracker("stt", recipeId, "voice");
+  const audioSeconds = Math.round(((audio.size - 44) / (16000 * 2)) * 10) / 10; // the app sends 16 kHz mono 16-bit WAV
   const started = Date.now();
   try {
     const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` }, body });
@@ -50,11 +52,11 @@ export async function POST(request: Request) {
     const u = j?.usage;
     const [pt, pa, po] = STT_PRICES[model] ?? [0, 0, 0];
     const costUsd = ((u?.input_token_details?.text_tokens ?? 0) * pt + (u?.input_token_details?.audio_tokens ?? 0) * pa + (u?.output_tokens ?? 0) * po) / 1e6;
-    tracker.add({ label: `stt.${model}`, provider: "openai", model, tokensIn: u?.input_tokens ?? 0, tokensOut: u?.output_tokens ?? 0, costUsd, ms: Date.now() - started, ok: r.ok });
+    tracker.add({ label: `stt.${model}`, provider: "openai", model, tokensIn: u?.input_tokens ?? 0, tokensOut: u?.output_tokens ?? 0, costUsd, ms: Date.now() - started, ok: r.ok, audioSeconds, ...(r.ok ? {} : statusOf(null, r.status)) });
     if (!r.ok) return Response.json({ error: "Couldn't hear that" }, { status: 502 });
     return Response.json({ text: (j?.text ?? "").trim() });
-  } catch {
-    tracker.add({ label: `stt.${model}`, provider: "openai", model, tokensIn: 0, tokensOut: 0, costUsd: 0, ms: Date.now() - started, ok: false });
+  } catch (e) {
+    tracker.add({ label: `stt.${model}`, provider: "openai", model, tokensIn: 0, tokensOut: 0, costUsd: 0, ms: Date.now() - started, ok: false, audioSeconds, ...statusOf(e) });
     return Response.json({ error: "Couldn't hear that" }, { status: 502 });
   }
 }

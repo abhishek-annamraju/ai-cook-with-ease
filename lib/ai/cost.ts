@@ -1,5 +1,6 @@
 import "server-only";
-import { costOf } from "./pricing";
+import { costOf, priceKnown } from "./pricing";
+import { currentSession, currentTag, purposeOf, type AIPurpose, type AIStatus, type AITag } from "@/lib/telemetry/aiLog";
 import { after } from "next/server";
 import { recordCost } from "@/lib/server/store";
 
@@ -12,6 +13,18 @@ export interface CallRecord {
   costUsd: number;
   ms: number;
   ok: boolean;
+  // Telemetry (lib/telemetry/aiLog.ts). Filled in automatically when a caller doesn't say.
+  purpose?: AIPurpose;
+  status?: AIStatus;
+  errorCode?: string | null;
+  cacheHit?: boolean;
+  attempt?: 1 | 2; // 2 = an escalation (bigger model / higher video resolution)
+  audioSeconds?: number | null; // speech to text / text to speech
+  chars?: number | null; // text to speech
+  priceKnown?: boolean;
+  tag?: AITag;
+  videoId?: string | null;
+  sessionId?: string | null;
 }
 
 /** Collects every AI call for one user action (one recipe, one chat turn). Never stores prompt text. */
@@ -21,7 +34,18 @@ export class CostTracker {
   constructor(public readonly scope: string, public recipeKey?: string, public readonly channel: "voice" | "text" | null = null) {}
 
   add(r: Omit<CallRecord, "costUsd"> & { costUsd?: number }) {
-    const rec: CallRecord = { ...r, costUsd: r.costUsd ?? costOf(r.model, r.tokensIn, r.tokensOut) };
+    const rec: CallRecord = {
+      ...r,
+      costUsd: r.costUsd ?? costOf(r.model, r.tokensIn, r.tokensOut),
+      purpose: r.purpose ?? purposeOf(this.scope, r.label),
+      status: r.status ?? (r.ok ? "ok" : "error"),
+      cacheHit: r.cacheHit ?? false,
+      attempt: r.attempt ?? 1,
+      priceKnown: r.priceKnown ?? (r.costUsd != null || priceKnown(r.model)),
+      tag: r.tag ?? currentTag(),
+      videoId: r.videoId ?? (this.recipeKey?.startsWith("yt_") ? this.recipeKey.slice(3) : null),
+      sessionId: r.sessionId ?? currentSession(),
+    };
     this.calls.push(rec);
     // Never blocks or breaks the user flow, but must still land: on serverless hosts the function is frozen as soon as
     // the response is sent, so a plain fire-and-forget insert into Postgres is often lost. `after` keeps it alive.

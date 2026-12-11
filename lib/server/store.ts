@@ -39,6 +39,17 @@ export interface CostRow {
   ms: number;
   ok: boolean;
   channel?: "voice" | "text" | null; // how the user asked (Q&A cost split)
+  purpose?: string | null;
+  status?: string | null;
+  errorCode?: string | null;
+  cacheHit?: boolean;
+  attempt?: number;
+  audioSeconds?: number | null;
+  chars?: number | null;
+  priceKnown?: boolean;
+  tag?: string | null; // "eval" rows are kept out of the per-recipe cost views
+  videoId?: string | null;
+  sessionId?: string | null;
 }
 
 let lastDbError: string | null = null;
@@ -96,29 +107,38 @@ export async function recordCost(row: CostRow) {
   await db(
     async () => {
       await getPool().query(
-        `insert into gk_costs (scope, recipe_key, label, provider, model, tokens_in, tokens_out, cost_usd, ms, ok, channel)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-        [row.scope, row.recipeKey, row.label, row.provider, row.model, row.tokensIn, row.tokensOut, row.costUsd, row.ms, row.ok, row.channel ?? null],
+        `insert into gk_costs (scope, recipe_key, label, provider, model, tokens_in, tokens_out, cost_usd, ms, ok, channel,
+           purpose, status, error_code, cache_hit, attempt, audio_seconds, chars, price_known, tag, video_id, session_id)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
+        [
+          row.scope, row.recipeKey, row.label, row.provider, row.model, row.tokensIn, row.tokensOut, row.costUsd, row.ms, row.ok, row.channel ?? null,
+          row.purpose ?? null, row.status ?? null, row.errorCode ?? null, row.cacheHit ?? false, row.attempt ?? 1, row.audioSeconds ?? null, row.chars ?? null,
+          row.priceKnown ?? true, row.tag ?? "prod", row.videoId ?? null, row.sessionId ?? null,
+        ],
       );
     },
     () => undefined,
   );
 }
 
-export async function listCosts(limit = 500): Promise<CostRow[]> {
+/** Cost rows, newest first. tag "prod" (default: real use only), "eval" (evaluation runs) or "all". */
+export async function listCosts(limit = 500, tag: "prod" | "eval" | "all" = "prod"): Promise<CostRow[]> {
   return db<CostRow[]>(
     async () => {
       const r = await getPool().query(
-        `select at, scope, recipe_key, label, provider, model, tokens_in, tokens_out, cost_usd, ms, ok, channel
-         from gk_costs order by at desc limit $1`,
-        [limit],
+        `select at, scope, recipe_key, label, provider, model, tokens_in, tokens_out, cost_usd, ms, ok, channel,
+                purpose, status, error_code, cache_hit, attempt, audio_seconds, chars, price_known, tag, video_id, session_id
+         from gk_costs where ($2 = 'all' or coalesce(tag, 'prod') = $2) order by at desc limit $1`,
+        [limit, tag],
       );
       return r.rows.map((x) => ({
         at: new Date(x.at).toISOString(), scope: x.scope, recipeKey: x.recipe_key, label: x.label, provider: x.provider, model: x.model,
         tokensIn: x.tokens_in, tokensOut: x.tokens_out, costUsd: Number(x.cost_usd), ms: x.ms, ok: x.ok, channel: x.channel ?? null,
+        purpose: x.purpose, status: x.status, errorCode: x.error_code, cacheHit: x.cache_hit, attempt: x.attempt, audioSeconds: x.audio_seconds == null ? null : Number(x.audio_seconds),
+        chars: x.chars, priceKnown: x.price_known, tag: x.tag ?? "prod", videoId: x.video_id, sessionId: x.session_id,
       }));
     },
-    () => [...mem.costs].reverse().slice(0, limit),
+    () => [...mem.costs].reverse().filter((c) => tag === "all" || (c.tag ?? "prod") === tag).slice(0, limit),
   );
 }
 

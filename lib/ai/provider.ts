@@ -1,4 +1,5 @@
 import "server-only";
+import { statusOf } from "@/lib/telemetry/aiLog";
 import Anthropic from "@anthropic-ai/sdk";
 import { MODELS, fallbackProviderName, textProviderName, type TextProviderName } from "./config";
 import type { CostTracker } from "./cost";
@@ -86,7 +87,7 @@ const claudeProvider: AIProvider = {
       const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
       return parseJson<T>(text);
     } catch (e) {
-      if (!(e instanceof AIRefusalError)) req.tracker.add({ label: req.label, provider: "anthropic", model, tokensIn: 0, tokensOut: 0, ms: Date.now() - started, ok: false });
+      if (!(e instanceof AIRefusalError)) req.tracker.add({ label: req.label, provider: "anthropic", model, tokensIn: 0, tokensOut: 0, ms: Date.now() - started, ok: false, ...statusOf(e, (e as { status?: number }).status) });
       throw e;
     }
   },
@@ -149,7 +150,7 @@ function openAICompatible(name: "openai" | "openrouter"): AIProvider {
       });
     }
     if (!res.ok) {
-      tracker.add({ label, provider: name, model: m, tokensIn: 0, tokensOut: 0, ms: Date.now() - started, ok: false });
+      tracker.add({ label, provider: name, model: m, tokensIn: 0, tokensOut: 0, ms: Date.now() - started, ok: false, ...statusOf(null, res.status) });
       const why = await res.json().then((j: { error?: { message?: string } }) => j.error?.message ?? "").catch(() => "");
       throw new Error(`${name} API error ${res.status}${why ? `: ${why.slice(0, 160)}` : ""}`);
     }
@@ -230,23 +231,30 @@ export const geminiProvider = {
           ? { inlineData: { mimeType: p.mediaType, data: p.base64 } }
           : { text: p.text },
     );
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: req.system }] },
-        contents: [{ role: "user", parts }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseJsonSchema: req.schema,
-          maxOutputTokens: req.maxTokens ?? 16000,
-          mediaResolution: req.escalate ? "MEDIA_RESOLUTION_MEDIUM" : "MEDIA_RESOLUTION_LOW",
-        },
-      }),
-      signal: AbortSignal.timeout(180_000),
-    });
+    let res: Response;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: req.system }] },
+          contents: [{ role: "user", parts }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseJsonSchema: req.schema,
+            maxOutputTokens: req.maxTokens ?? 16000,
+            mediaResolution: req.escalate ? "MEDIA_RESOLUTION_MEDIUM" : "MEDIA_RESOLUTION_LOW",
+          },
+        }),
+        signal: AbortSignal.timeout(180_000),
+      });
+    } catch (e) {
+      // No answer at all (network, timeout): still a logged call, so the cost and failure views see it.
+      req.tracker.add({ label: req.label, provider: "gemini", model, tokensIn: 0, tokensOut: 0, ms: Date.now() - started, ok: false, attempt: req.escalate ? 2 : 1, ...statusOf(e) });
+      throw e;
+    }
     if (!res.ok) {
-      req.tracker.add({ label: req.label, provider: "gemini", model, tokensIn: 0, tokensOut: 0, ms: Date.now() - started, ok: false });
+      req.tracker.add({ label: req.label, provider: "gemini", model, tokensIn: 0, tokensOut: 0, ms: Date.now() - started, ok: false, attempt: req.escalate ? 2 : 1, ...statusOf(null, res.status) });
       // Gemini's own reason (never the key) so the logs say what broke: bad model name, schema, quota, video access…
       const why = await res.json().then((j: { error?: { message?: string; status?: string } }) => `${j.error?.status ?? ""} ${j.error?.message ?? ""}`.trim()).catch(() => "");
       throw new Error(`gemini API error ${res.status}${why ? `: ${why.slice(0, 200)}` : ""}`);
@@ -263,6 +271,7 @@ export const geminiProvider = {
       tokensOut: (json.usageMetadata?.candidatesTokenCount ?? 0) + (json.usageMetadata?.thoughtsTokenCount ?? 0),
       ms: Date.now() - started,
       ok: true,
+      attempt: req.escalate ? 2 : 1,
     });
     const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
     if (!text) throw new Error(`gemini returned no content (${json.candidates?.[0]?.finishReason ?? "unknown"})`);

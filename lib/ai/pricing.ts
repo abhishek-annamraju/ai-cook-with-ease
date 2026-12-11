@@ -1,16 +1,9 @@
+import { TOKEN_PRICES } from "@/config/pricing";
 /**
  * USD per 1M tokens. Claude prices from Anthropic's published table; OpenAI and Gemini are approximate
  * list prices at the time of writing — override any entry with PRICING_JSON='{"model":[in,out]}'.
  */
-const DEFAULT_PRICES: Record<string, [number, number]> = {
-  "claude-opus-5-5": [4, 20],
-  "claude-sonnet-5-5": [2, 10],
-  "claude-haiku-5-5": [0.1, 0.5],
-  "gpt-5.4-mini": [0.75, 4.5],
-  "gpt-5.4-nano": [0.2, 1.25],
-  "gemini-flash-lite-latest": [0.1, 0.4],
-  "gemini-flash-latest": [0.3, 2.5],
-};
+const DEFAULT_PRICES: Record<string, [number, number]> = TOKEN_PRICES; // edit config/pricing.ts
 
 let overrides: Record<string, [number, number]> | null = null;
 function prices() {
@@ -28,6 +21,12 @@ export function costOf(model: string, tokensIn: number, tokensOut: number): numb
   const table = prices();
   const key = Object.keys(table).find((k) => model === k || model.startsWith(k + "-") || model.endsWith("/" + k)) ?? model;
   const p = table[key];
-  if (!p) return 0;
+  if (!p) return 0; // unknown price: logged with price_known = false (see priceKnown), shown as "unknown"
   return (tokensIn * p[0] + tokensOut * p[1]) / 1_000_000;
+}
+
+/** Whether a model has a price in the table (unknown ones are shown as "unknown", not as free). */
+export function priceKnown(model: string): boolean {
+  const table = prices();
+  return Object.keys(table).some((k) => model === k || model.startsWith(k + "-") || model.endsWith("/" + k));
 }
