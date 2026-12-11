@@ -38,3 +38,38 @@ export async function saveAISettings(next: Settings): Promise<Settings> {
   cache = { at: Date.now(), value };
   return value;
 }
+
+/** Which way AI text calls go: the existing direct provider keys (default) or OpenRouter. Same storage as above. */
+export type AIRoute = "direct" | "openrouter";
+let routeMem: AIRoute = "direct";
+let routeCache: { at: number; value: AIRoute } | null = null;
+
+export async function getAIRoute(): Promise<AIRoute> {
+  if (routeCache && Date.now() - routeCache.at < TTL) return routeCache.value;
+  let value = routeMem;
+  if (hasDatabase()) {
+    try {
+      await ensureTables();
+      const r = await getPool().query("select value from gk_settings where key = 'ai_route'");
+      value = r.rows[0]?.value?.route === "openrouter" ? "openrouter" : "direct";
+    } catch (e) {
+      console.error(`settings: database error (${e instanceof Error ? e.message.slice(0, 120) : "unknown"}); using the direct route`);
+    }
+  }
+  routeCache = { at: Date.now(), value };
+  return value;
+}
+
+export async function saveAIRoute(route: AIRoute): Promise<AIRoute> {
+  routeMem = route;
+  if (hasDatabase()) {
+    await ensureTables();
+    await getPool().query(
+      `insert into gk_settings (key, value, updated_at) values ('ai_route', $1, now())
+       on conflict (key) do update set value = excluded.value, updated_at = now()`,
+      [JSON.stringify({ route })],
+    );
+  }
+  routeCache = { at: Date.now(), value: route };
+  return route;
+}

@@ -3,7 +3,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { MODELS, fallbackProviderName, textProviderName, type TextProviderName } from "./config";
 import type { CostTracker } from "./cost";
 import { MODEL_CHOICES, choiceById, taskById, type AITaskId, type ProviderId } from "./tasks";
-import { getAISettings } from "@/lib/server/settings";
+import { getAIRoute, getAISettings } from "@/lib/server/settings";
+import { openRouterSlug } from "./openrouter";
 
 /**
  * One interface for every AI provider: generateStructured, chat, costOf (see ./pricing).
@@ -115,7 +116,7 @@ function toClaudeBlock(p: Part): Anthropic.ContentBlockParam {
 
 // ---------------------------------------------------------------- OpenAI-compatible (OpenAI + OpenRouter)
 function openAICompatible(name: "openai" | "openrouter"): AIProvider {
-  const base = name === "openai" ? "https://api.openai.com/v1" : "https://openrouter.ai/api/v1";
+  const base = name === "openai" ? "https://api.openai.com/v1" : process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1"; // base override: tests, or a gateway in front
   const key = () => (name === "openai" ? process.env.OPENAI_API_KEY : process.env.OPENROUTER_API_KEY);
   const model = (tier?: Tier, forChat = false) => {
     if (name === "openrouter") return MODELS.openrouter();
@@ -124,21 +125,48 @@ function openAICompatible(name: "openai" | "openrouter"): AIProvider {
   };
   async function call(label: string, m: string, body: Record<string, unknown>, tracker: CostTracker) {
     const started = Date.now();
-    const res = await fetch(`${base}/chat/completions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key()}` },
-      body: JSON.stringify({ model: m, ...body }),
-      signal: AbortSignal.timeout(120_000),
-    });
+    const send = (b: Record<string, unknown>) =>
+      fetch(`${base}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${key()}`,
+          ...(name === "openrouter" ? { "X-Title": "Cook with nex" } : {}),
+        },
+        // OpenRouter: ask for the exact cost of the call, so the budget is tracked in real dollars.
+        body: JSON.stringify({ model: m, ...b, ...(name === "openrouter" ? { usage: { include: true } } : {}) }),
+        signal: AbortSignal.timeout(120_000),
+      });
+    let res = await send(body);
+    // Some OpenRouter models don't take strict JSON schemas: ask for plain JSON instead, with the schema in the prompt.
+    const rf = body.response_format as { type?: string; json_schema?: { schema?: unknown } } | undefined;
+    if (!res.ok && name === "openrouter" && res.status === 400 && rf?.type === "json_schema") {
+      const msgs = body.messages as Array<{ role: string; content: unknown }>;
+      res = await send({
+        ...body,
+        response_format: { type: "json_object" },
+        messages: msgs.map((x, i) => (i === 0 && x.role === "system" ? { ...x, content: `${x.content}\n\nReply with ONLY a JSON object matching this JSON schema:\n${JSON.stringify(rf.json_schema?.schema)}` } : x)),
+      });
+    }
     if (!res.ok) {
       tracker.add({ label, provider: name, model: m, tokensIn: 0, tokensOut: 0, ms: Date.now() - started, ok: false });
-      throw new Error(`${name} API error ${res.status}`);
+      const why = await res.json().then((j: { error?: { message?: string } }) => j.error?.message ?? "").catch(() => "");
+      throw new Error(`${name} API error ${res.status}${why ? `: ${why.slice(0, 160)}` : ""}`);
     }
     const json = (await res.json()) as {
       choices: Array<{ message: { content: string | null; refusal?: string | null }; finish_reason: string }>;
-      usage?: { prompt_tokens: number; completion_tokens: number };
+      usage?: { prompt_tokens: number; completion_tokens: number; cost?: number };
     };
-    tracker.add({ label, provider: name, model: m, tokensIn: json.usage?.prompt_tokens ?? 0, tokensOut: json.usage?.completion_tokens ?? 0, ms: Date.now() - started, ok: true });
+    tracker.add({
+      label,
+      provider: name,
+      model: m,
+      tokensIn: json.usage?.prompt_tokens ?? 0,
+      tokensOut: json.usage?.completion_tokens ?? 0,
+      ms: Date.now() - started,
+      ok: true,
+      ...(typeof json.usage?.cost === "number" ? { costUsd: json.usage.cost } : {}),
+    });
     const msg = json.choices[0]?.message;
     if (msg?.refusal) throw new AIRefusalError("declined");
     return msg?.content ?? "";
@@ -146,7 +174,7 @@ function openAICompatible(name: "openai" | "openrouter"): AIProvider {
   return {
     name,
     async generateStructured<T>(req: StructuredRequest): Promise<T> {
-      const m = (name === "openai" && req.model) || model(req.tier);
+      const m = req.model || model(req.tier);
       const content = req.parts.map((p) =>
         p.type === "image"
           ? { type: "image_url", image_url: { url: `data:${p.mediaType};base64,${p.base64}` } }
@@ -291,6 +319,19 @@ export function resolveTask(taskId: AITaskId, settings: Partial<Record<AITaskId,
  */
 export async function withTask<T>(taskId: AITaskId, fn: (p: AIProvider, model?: string) => Promise<T>): Promise<T> {
   const pick = resolveTask(taskId, await getAISettings());
+  // Admin → AI route = OpenRouter: the same model, called through OpenRouter (one key, one budget). Any failure there
+  // falls back to the existing direct route below, so cooking never stops because of the gateway.
+  if ((await getAIRoute()) === "openrouter" && process.env.OPENROUTER_API_KEY && pick?.provider !== "browser") {
+    const task = taskById(taskId);
+    const provider = pick?.provider ?? textProviderName() ?? "anthropic";
+    const tierModel = provider === "openai" ? (task?.tier === "main" ? MODELS.openai() : MODELS.openaiCheap()) : task?.tier === "main" ? MODELS.claude() : MODELS.claudeCheap();
+    try {
+      return await fn(PROVIDERS.openrouter, openRouterSlug(provider, pick?.model ?? tierModel));
+    } catch (e) {
+      if (e instanceof AIRefusalError) throw e;
+      console.error(`ai: openrouter failed for ${taskId} (${e instanceof Error ? e.message.slice(0, 120) : "error"}); using the direct route`);
+    }
+  }
   if (!pick || pick.provider === "browser" || !hasKey(pick.provider)) return withFallback((p) => fn(p));
   try {
     return await fn(PROVIDERS[pick.provider as TextProviderName], pick.model);

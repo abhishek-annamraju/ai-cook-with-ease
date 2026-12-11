@@ -23,6 +23,8 @@ interface TaskView {
   usingNow: { provider: string; model: string; via: "setting" | "default" | "fallback" } | null;
 }
 interface View {
+  route?: "direct" | "openrouter";
+  openrouter?: { key: boolean; credit: { used: number; limit: number | null } | null };
   saved: "database" | "memory";
   keys: { anthropic: boolean; openai: boolean; browser: boolean };
   choices: Choice[];
@@ -86,6 +88,24 @@ export function AIModels({ passkey, demo }: { passkey: string; demo: boolean }) 
     }
   }
 
+  async function setRoute(route: "direct" | "openrouter") {
+    if (demo) return;
+    setStatus("Saving the AI route…");
+    try {
+      const r = await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "content-type": "application/json", "x-admin-passkey": passkey },
+        body: JSON.stringify({ route }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error ?? "Failed");
+      setView(j);
+      setStatus(route === "openrouter" ? "AI route: OpenRouter." : "AI route: existing system.");
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : "Couldn't save");
+    }
+  }
+
   if (error) return <p role="alert" className="font-semibold text-chilli">{error}</p>;
   if (!view) return <p className="text-muted">Loading…</p>;
   const groups = [...new Set(view.tasks.map((t) => t.group))];
@@ -104,6 +124,34 @@ export function AIModels({ passkey, demo }: { passkey: string; demo: boolean }) 
         {" "}Keys set: Claude {view.keys.anthropic ? "✓" : "✗"} · OpenAI {view.keys.openai ? "✓" : "✗"}. A model whose key is missing falls back to the other provider.
       </p>
       <p aria-live="polite" className="sr-only">{status}</p>
+
+      {/* One switch for where AI text calls go. Video (Gemini), speech to text and nex's voice always stay direct. */}
+      <section className="card flex flex-wrap items-center gap-x-6 gap-y-3 p-4" aria-labelledby="route-h">
+        <div className="min-w-0 flex-1">
+          <h2 id="route-h" className="font-semibold">AI route</h2>
+          <p className="text-sm text-muted">
+            Text AI (recipe parsing, understanding the cook, chat, versions, translation, Help!) on the same models, either with the existing provider keys or through OpenRouter. Video, speech to text and nex&rsquo;s voice stay direct. If OpenRouter fails, a call falls back to the existing system.
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <div role="group" aria-label="AI route" className="flex gap-1">
+            <button className="chip" aria-pressed={(view.route ?? "direct") === "direct"} disabled={demo} onClick={() => setRoute("direct")}>
+              Existing system
+            </button>
+            <button className="chip" aria-pressed={view.route === "openrouter"} disabled={demo || !view.openrouter?.key} onClick={() => setRoute("openrouter")} title={view.openrouter?.key ? undefined : "Add OPENROUTER_API_KEY first"}>
+              OpenRouter
+            </button>
+          </div>
+          <p className="text-xs text-muted">
+            {!view.openrouter?.key
+              ? "OpenRouter key: not set (OPENROUTER_API_KEY)"
+              : view.openrouter.credit
+                ? `OpenRouter credit used: $${view.openrouter.credit.used.toFixed(2)}${view.openrouter.credit.limit != null ? ` of $${view.openrouter.credit.limit.toFixed(2)}` : ""} (₹${Math.round(view.openrouter.credit.used * USD_TO_INR)})`
+                : "OpenRouter key: set"}
+          </p>
+          {status && <p className="text-xs font-semibold" aria-hidden>{status}</p>}
+        </div>
+      </section>
 
       <section className="card p-4" aria-labelledby="fixed-h">
         <h2 id="fixed-h" className="mb-2 font-semibold">Voice &amp; video <span className="text-sm font-normal text-muted">· fixed for now (the alternatives are paid or send audio to another service)</span></h2>
