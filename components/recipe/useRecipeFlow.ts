@@ -67,12 +67,14 @@ export function useRecipeFlow(id: string, initial: Recipe | null) {
     },
     [prepDone, id, setProgress],
   );
+  /** Tick several prep tasks at once (one update: toggling one by one would overwrite each other). */
+  const setPrepDone = useCallback((ids: string[]) => setProgress(id, { prepDone: ids }), [id, setProgress]);
   /** Remember the stage the cook is moving to (for "continue where you left off"). */
   const markStage = useCallback((stage: RecipeStage) => setProgress(id, { stage }), [id, setProgress]);
 
   return {
     id, hydrated, status, original, recipe, prefs, progress, saved, active, setActive,
-    servings, setServings, mult, setMult, factor, checked, toggleCheck, setAllChecked, prepDone, togglePrep, markStage,
+    servings, setServings, mult, setMult, factor, checked, toggleCheck, setAllChecked, prepDone, togglePrep, setPrepDone, markStage,
   };
 }
 

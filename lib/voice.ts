@@ -23,7 +23,7 @@ export type VoiceCommand =
   | { type: "check"; query: string; more?: string[] } // "got jeera and haldi" → query jeera, more [haldi]
   | { type: "uncheck"; query: string; more?: string[] }
   | { type: "missing"; query: string; said?: string } // "I don't have hing" → untick it and ask nex for a swap (or whether to skip it)
-  | { type: "checkAll" }
+  | { type: "checkAll"; except?: string[] } // "everything else is ready" → all but what they named
   | { type: "servings"; n: number }
   | { type: "scale"; factor: number }
   | { type: "units"; system: "indian" | "metric" | "us" }
@@ -167,6 +167,8 @@ function parseAction(s: string): VoiceCommand | null {
     const [id, ...more] = [...ids];
     return more.length ? { type: "modifier", id, more } : { type: "modifier", id };
   }
+  // "Everything ELSE is ready": what's excluded depends on what they just said — the AI (with the screen) decides.
+  if (/\b(everything|all|sab|baaki)\s+(else|aur|sab)\b|\bbaaki sab\b|\bexcept\b|\bexcept for\b|\bsiwa(y)?\b/.test(s) && /\b(ready|done|ho gaya|hai|have|got)\b/.test(s)) return { type: "none" };
   // ticking things off
   const grp = s.match(/\b(?:everything|all (?:the )?(?:things|ingredients|items|stuff)|sab kuch|saara saman|saari cheezein)\s+(?:for|of|in)\s+(?:the\s+)?(.+?)$/);
   if (grp && !NOT_A_THING.has(grp[1])) return { type: "check", query: `all ${grp[1]}` };
@@ -198,7 +200,12 @@ export function fromIntent(o: {
   if (!o?.action) return { type: "none" };
   const n = typeof o.number === "number" && Number.isFinite(o.number) && o.number > 0 ? o.number : null;
   switch (o.action) {
-    case "next": case "back": case "repeat": case "checkAll": case "modifierOff": case "timerStart": case "timerPause": case "rescue": case "ingredients": case "whistle": case "video":
+    case "checkAll": {
+      const ex = (o as { except?: unknown }).except;
+      const except = Array.isArray(ex) ? ex.filter((x): x is string => typeof x === "string" && x.trim().length > 0).slice(0, 10) : [];
+      return except.length ? { type: "checkAll", except } : { type: "checkAll" };
+    }
+    case "next": case "back": case "repeat": case "modifierOff": case "timerStart": case "timerPause": case "rescue": case "ingredients": case "whistle": case "video":
       return { type: o.action } as VoiceCommand;
     case "goto": {
       const st = (o as { stage?: string | null }).stage;
@@ -323,4 +330,13 @@ export function describeCommand(c: VoiceCommand): string {
     case "goto": return c.step ? `went to step ${c.step}` : `went to the ${c.stage} page`;
     default: return c.type;
   }
+}
+
+/** The AI may return a second action in the same sentence ("…and everything else is ready" → also tick the rest). */
+export function fromIntentAll(o: Parameters<typeof fromIntent>[0] & { then?: string | null; except?: string[] }): VoiceCommand[] {
+  const first = fromIntent(o);
+  const out: VoiceCommand[] = first.type === "none" ? [] : [first];
+  if (o?.then === "checkAll" && first.type !== "checkAll") out.push(fromIntent({ action: "checkAll", except: o.except } as never));
+  else if (o?.then === "next" && first.type !== "next") out.push({ type: "next" });
+  return out;
 }

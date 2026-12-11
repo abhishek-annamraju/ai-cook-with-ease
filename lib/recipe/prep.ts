@@ -51,3 +51,23 @@ export function derivePrep(r: Recipe): PrepTask[] {
 export const preppedIngredientIds = (tasks: PrepTask[]): Set<string> => new Set(tasks.flatMap((t) => t.items.map((i) => i.ingredientId).filter((x): x is string => Boolean(x))));
 
 export type { Ingredient };
+
+/**
+ * Which prep task the cook means ("I've chopped" → the chopping task, "soaked" → the start-ahead task).
+ * By what the task is about first, then by its words. Never the start-ahead (soaking) task unless they say so.
+ */
+const KIND_WORDS: Array<[RegExp, PrepTask["kind"]]> = [
+  [/soak|bhig|marinat|overnight|ahead|night before/i, "ahead"],
+  [/chop|cut|slic|dice|grat|kat|peel|mince|crush|cutting|chopping/i, "chop"],
+  [/spice|masala|measure|bowl/i, "measure"],
+  [/tadka|tempering|line|order/i, "arrange"],
+  [/cooker|pan|kadhai|wok|utensil|tool|equipment|vessel|bartan/i, "equipment"],
+];
+export function prepTaskFor(query: string, tasks: PrepTask[]): PrepTask | null {
+  const q = query.toLowerCase();
+  for (const [re, kind] of KIND_WORDS) if (re.test(q)) return tasks.find((t) => t.kind === kind) ?? null;
+  const words = q.split(/\s+/).filter((w) => w.length >= 3);
+  return (
+    tasks.find((t) => t.kind !== "ahead" && words.some((w) => `${t.title} ${t.items.map((i) => i.text).join(" ")}`.toLowerCase().includes(w.slice(0, Math.min(4, w.length))))) ?? null
+  );
+}

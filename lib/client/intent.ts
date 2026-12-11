@@ -1,5 +1,5 @@
 "use client";
-import { describeCommand, fromIntent, invertCommand, type VoiceCommand } from "@/lib/voice";
+import { describeCommand, fromIntent, fromIntentAll, invertCommand, type VoiceCommand } from "@/lib/voice";
 import { isDangling, routePhrase } from "@/lib/voiceRoute";
 import { lastSpoken } from "@/lib/client/speech";
 
@@ -156,9 +156,13 @@ export async function hear(
   recentAi.push({ text, at: now });
   onThinking?.(true);
   try {
-    const c = await understand(text, alternatives, ctx);
-    remember(text, alternatives, c, ctx);
-    return finish({ commands: c.type === "none" ? [] : [c], via: "ai" });
+    const cs = await understandAll(text, alternatives, ctx);
+    // Safety net: "…everything else is ready" must also tick the rest, leaving out what the sentence is about.
+    if (/\b(everything|all|baaki|sab)\s+(else|baaki|sab)?\s*(is\s+)?(ready|done|ho gaya)\b|\bhave everything else\b|\bbaaki sab\b/i.test(text) && !cs.some((c) => c.type === "checkAll")) {
+      cs.push({ type: "checkAll", except: /\belse\b|\bbaaki\b|\bexcept\b/i.test(text) ? [text] : undefined });
+    }
+    if (cs[0]) remember(text, alternatives, cs[0], ctx);
+    return finish({ commands: cs, via: "ai" });
   } finally {
     onThinking?.(false);
   }
@@ -179,11 +183,16 @@ async function post(body: unknown, ms: number): Promise<Record<string, unknown> 
 
 /** Asks the server what the cook meant (voice_intent, Claude Haiku). Short timeout; any failure means "do nothing". */
 export async function understand(text: string, alternatives: string[], ctx: HearContext): Promise<VoiceCommand> {
+  return (await understandAll(text, alternatives, ctx))[0] ?? { type: "none" };
+}
+
+/** Everything the sentence asks for (the AI can return a second action: "…and everything else is ready"). */
+export async function understandAll(text: string, alternatives: string[], ctx: HearContext): Promise<VoiceCommand[]> {
   // The recent exchanges only go along when the cook refers back ("again", "that", "one more"): otherwise they
   // bias the model ("turn on the tv" right after a whistle is not another whistle).
   const refersBack = /\b(again|same|one more|another|other|that|this|it|those|them|no|nahi|phir|dobara|wahi|bhi|also|too|more)\b/i.test(text);
   const j = await post({ text, alternatives: alternatives.filter((a) => a !== text), ...ctx, recent: refersBack ? recentExchanges() : [] }, 7000);
-  return j ? fromIntent(j) : { type: "none" };
+  return j ? fromIntentAll(j as never) : [];
 }
 
 /** A correction: sends the first words, what the app did and the correction to the stronger model (voice_fix). */

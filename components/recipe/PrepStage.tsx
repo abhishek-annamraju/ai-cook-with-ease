@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import clsx from "clsx";
-import { derivePrep } from "@/lib/recipe/prep";
+import { derivePrep, prepTaskFor } from "@/lib/recipe/prep";
 import { chime } from "@/lib/client/speech";
 import { annotateTemperatures } from "@/lib/units";
 import { formatTimestamp, youtubeAt } from "@/lib/youtube";
@@ -13,7 +13,7 @@ import { PhotoCueImg } from "@/components/cook/PhotoCue";
 import { chopPhotoCue, prepPhotoCue } from "@/lib/cueMatch";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
 import { useRecipeFlow, type RecipeFlow } from "./useRecipeFlow";
-import { looselyMatches, servingsCommand } from "./voiceActions";
+import { servingsCommand } from "./voiceActions";
 import { COMMON_ACTIONS, screenFor } from "@/lib/client/screenContext";
 import type { Ingredient, Recipe } from "@/lib/types";
 
@@ -68,17 +68,28 @@ function PrepBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } 
             return true;
           }
           if (c.type === "check" || c.type === "uncheck") {
-            const t = tasks.find((x) => looselyMatches(c.query, `${x.title} ${x.items.map((i) => i.text).join(" ")}`));
-            if (!t) return "unresolved"; // the AI gets a look; if it can't place it either, nex asks again
+            // Every task named ("chopped and the spices"), matched by what the task is about.
+            const hits = [...new Set([c.query, ...(c.more ?? [])].map((q) => prepTaskFor(q, tasks)).filter((t): t is NonNullable<typeof t> => Boolean(t)))];
+            if (!hits.length) return "unresolved"; // the AI gets a look; if it can't place it either, nex asks again
             const want = c.type === "check";
-            if (prepDone.has(t.id) !== want) f.togglePrep(t.id);
-            const left = tasks.filter((x) => x.id !== t.id && !prepDone.has(x.id)).length;
-            say(want ? (left ? `Done: ${t.title.replace(/[.,]$/, "")}. ${left} left.` : "All prepared. Say next to start cooking.") : `Okay, ${t.title.replace(/[.,]$/, "")} isn't done.`);
+            const next = new Set(prepDone);
+            for (const t of hits) {
+              if (want) next.add(t.id);
+              else next.delete(t.id);
+            }
+            f.setPrepDone([...next]);
+            const left = tasks.filter((x) => !next.has(x.id));
+            const names = hits.map((t) => t.title.replace(/[.,]$/, "")).join(" and ");
+            say(want ? (left.length ? `Done: ${names}. Still to do: ${left.map((t) => t.title.replace(/[.,]$/, "")).join("; ")}.` : "All prepared. Say next to start cooking.") : `Okay, ${names} isn't done.`);
             return true;
           }
           if (c.type === "checkAll") {
-            for (const t of tasks) if (!prepDone.has(t.id)) f.togglePrep(t.id);
-            say("All prepared. Say next to start cooking.");
+            // "Everything (else) is ready": all tasks, except the ones they said aren't (one update, not one per task).
+            const skip = new Set((c.except ?? []).map((q) => prepTaskFor(q, tasks)?.id).filter(Boolean));
+            const done = tasks.filter((t) => !skip.has(t.id)).map((t) => t.id);
+            f.setPrepDone([...new Set([...prepDone, ...done])]);
+            const left = tasks.filter((t) => skip.has(t.id) && !prepDone.has(t.id));
+            say(left.length ? `Ticked the rest. Still to do: ${left.map((t) => t.title.replace(/[.,]$/, "")).join("; ")}.` : "All prepared. Say next to start cooking.");
             return true;
           }
           if (c.type === "timerStart") {

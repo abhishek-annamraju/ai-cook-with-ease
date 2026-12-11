@@ -126,8 +126,11 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
             return true;
           }
           if (c.type === "checkAll") {
-            f.setAllChecked(ings.map((i) => i.id));
-            say("Everything's ticked. Say next when you're ready.");
+            // "Everything else is here": all but what they named.
+            const skip = new Set((c.except ?? []).map((q) => matchIngredient(q, ings)?.id).filter(Boolean));
+            f.setAllChecked(ings.filter((i) => !skip.has(i.id)).map((i) => i.id));
+            const missing = ings.filter((i) => skip.has(i.id));
+            say(missing.length ? `Ticked the rest. Still to get: ${missing.map((i) => i.name).join(", ")}.` : "Everything's ticked. Say next when you're ready.");
             return true;
           }
           return servingsCommand(c, f, say);

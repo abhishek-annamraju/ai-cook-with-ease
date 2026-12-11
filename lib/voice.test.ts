@@ -250,3 +250,15 @@ describe("several versions at once, and wishes without a chip", () => {
     expect(fromIntent({ action: "modifier", modifier: null, modifiers: [], custom: null } as never)).toEqual({ type: "none" });
   });
 });
+
+describe("everything (else) is ready", () => {
+  it("plain 'everything is ready' ticks all on the device; 'everything else' goes to the AI", async () => {
+    const { parseCommand, fromIntentAll } = await import("./voice");
+    expect(parseCommand("I have chopped and everything is ready")).toEqual({ type: "checkAll" });
+    expect(parseCommand("only 10 minutes I'll do and I have everything else ready").type).toBe("none");
+    expect(fromIntentAll({ action: "ask", question: "Can I soak it for only 10 minutes?", then: "checkAll", except: ["Soak the dal"] } as never)).toEqual([
+      { type: "ask", question: "Can I soak it for only 10 minutes?" },
+      { type: "checkAll", except: ["Soak the dal"] },
+    ]);
+  });
+});
