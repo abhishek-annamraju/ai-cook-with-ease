@@ -30,6 +30,8 @@ describe("sponsored placements (fictional brands)", () => {
     expect(sponsoredSwapFor("onion")).toBeNull();
     expect(applianceTag(["pressure cooker", "kadhai"])?.brand).toBe("KitchenPro Cooker");
     expect(applianceTag(["spoon"])).toBeNull();
+    expect(applianceTag(["pot", "strainer", "pan", "spatula"])?.brand).toBe("KitchenPro Pan");
+    expect(sponsoredSwapFor("cheese")?.brand).toBe("Meadow Dairy");
   });
   it("offers regional store searches", () => {
     expect(storesFor("INR").map((s) => s.name)).toContain("Blinkit");

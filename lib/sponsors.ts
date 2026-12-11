@@ -19,7 +19,13 @@ const SWAPS: Array<{ match: RegExp } & SponsoredSwap> = [
   { match: /mustard oil|sarson/i, brand: "Tadka Gold", product: "Kachi Ghani Mustard Oil", line: "Cold-pressed." },
   { match: /\batta\b|wheat flour/i, brand: "Hearth Mills", product: "Chakki Atta", line: "Stone-ground whole wheat." },
   { match: /asafoetida|\bhing\b/i, brand: "Saffron & Co.", product: "Compounded Hing", line: "A pinch goes far." },
-  { match: /pasta|penne|macaroni/i, brand: "Casa Grano", product: "Durum Penne", line: "Bronze-cut, holds sauce." },
+  { match: /pasta|penne|macaroni|spaghetti/i, brand: "Casa Grano", product: "Durum Penne", line: "Bronze-cut, holds sauce." },
+  { match: /cheese|mozzarella|cheddar|parmesan/i, brand: "Meadow Dairy", product: "Pizza Cheese", line: "Melts smooth." },
+  { match: /\bpaneer\b/i, brand: "Meadow Dairy", product: "Malai Paneer", line: "Soft, fresh blocks." },
+  { match: /\b(butter|cream|milk)\b/i, brand: "Meadow Dairy", product: "Fresh Cream & Butter", line: "From local farms." },
+  { match: /basmati|\brice\b/i, brand: "Hearth Mills", product: "Aged Basmati", line: "Long, separate grains." },
+  { match: /black pepper|peppercorn|oregano|mixed herbs|chil+i flakes/i, brand: "Saffron & Co.", product: "Pepper & Herb Grinder", line: "Freshly ground." },
+  { match: /\b(oil|olive oil|sunflower oil)\b/i, brand: "Tadka Gold", product: "Sunflower Oil", line: "Light, for everyday cooking." },
 ];
 
 /** A labelled brand suggestion for an ingredient the cook is swapping out (at most one per recipe). */
@@ -35,6 +41,8 @@ const APPLIANCES: Array<{ match: RegExp; what: string; brand: string }> = [
   { match: /\btawa\b|griddle/i, what: "a cast-iron tawa", brand: "IronLeaf Tawa" },
   { match: /kadhai|kadai|wok/i, what: "a kadhai", brand: "IronLeaf Kadhai" },
   { match: /\boven\b/i, what: "an oven", brand: "KitchenPro Oven" },
+  { match: /non-?stick|\bpan\b|skillet/i, what: "a good non-stick pan", brand: "KitchenPro Pan" },
+  { match: /\bpot\b|saucepan|strainer|colander/i, what: "a pasta pot with strainer", brand: "KitchenPro Pot" },
 ];
 
 /** "Made easier with a pressure cooker · KitchenPro Cooker (sponsored)", from the recipe's equipment list. */
