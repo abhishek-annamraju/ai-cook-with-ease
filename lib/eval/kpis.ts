@@ -6,6 +6,7 @@ import type { GoldenCase } from "@/eval/golden/schema";
 import type { CaseRun } from "./runCase";
 import type { MetricId } from "./score";
 import { summarise, type ResultsDoc, type SpeechDoc } from "./report";
+import { ttsChecks } from "./ttsCheck";
 
 export type KpiState = "pass" | "fail" | "info" | "not run";
 export interface Kpi {
@@ -85,5 +86,7 @@ export function kpis(golden: GoldenCase[], results: ResultsDoc, speech: SpeechDo
   );
   const quiet = speech?.layerB?.browser?.noiseOnly;
   out.push({ id: "noise", group: "Voice", label: "30 s noise, nobody talking: clips sent", value: quiet ? String(quiet.sttCalls) : "–", target: "0 sent, 0 actions", hint: quiet ? `${quiet.triggers} actions triggered` : undefined, state: quiet ? judge(quiet.triggers === 0 && quiet.sttCalls === 0) : "not run" });
+  const tts = ttsChecks(golden, results);
+  out.push({ id: "tts", group: "Voice", label: "Read-aloud text clean", value: `${tts.ok}/${tts.steps}`, target: "all", state: judge(tts.ok === tts.steps), hint: tts.issues[0] ?? "steps and amounts, English and Hindi" });
   return out;
 }

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Vad, downsample, encodeWav, rmsOf } from "@/lib/vad";
 import { refreshMics } from "./mic";
+import { heardText } from "@/lib/heard";
 
 /**
  * Hands-free hearing with OpenAI speech to text (the admin's default). The microphone is analysed on this device:
@@ -96,8 +97,8 @@ export function useCloudListener(opts: {
         try {
           const r = await fetch("/api/stt", { method: "POST", body: form });
           if (r.status === 409) return live.current.onUnavailable();
-          const j = (await r.json().catch(() => ({}))) as { text?: string };
-          const text = (j.text ?? "").trim().replace(/[.。।]+$/, "");
+          const j = (await r.json().catch(() => ({}))) as { text?: string; confidence?: number | null };
+          const text = heardText(j);
           if (text && !stopped) {
             setHeard(text);
             live.current.onPhrase(text, [text]);
@@ -253,8 +254,8 @@ export function useCloudListener(opts: {
     if (live.current.recipeId) form.set("recipeId", live.current.recipeId);
     try {
       const r = await fetch("/api/stt", { method: "POST", body: form });
-      const j = (await r.json().catch(() => ({}))) as { text?: string };
-      return (j.text ?? "").trim().replace(/[.。।]+$/, "") || null;
+      const j = (await r.json().catch(() => ({}))) as { text?: string; confidence?: number | null };
+      return heardText(j) || null;
     } catch {
       return null;
     }

@@ -30,7 +30,14 @@ export function speakable(text: string, lang: "en" | "hi" | "hinglish" = "en"): 
   }
   s = s.replace(/(\d)\s?([½¼¾⅓⅔⅛])/g, (_, d, f) => `${d} and ${MIXED[f]}`); // "1½" → "1 and a half"
   s = s.replace(/[½¼¾⅓⅔⅛]/g, (f) => FRACTIONS[f]);
-  s = s.replace(/\b(\d+)\/(\d+)\b/g, (_, a, b) => (a === "1" && b === "2" ? "half" : `${a} over ${b}`));
+  // Written fractions ("1/4 tsp", "1 1/2 cups"): said the way a cook says them, never "1 over 4".
+  const WORD: Record<string, [string, string]> = { "1/2": ["half", "aadha"], "1/4": ["a quarter", "pav"], "3/4": ["three quarters", "paun"], "1/3": ["a third", "ek tihai"], "2/3": ["two thirds", "do tihai"] };
+  s = s.replace(/\b(\d+) (1\/2|1\/4|3\/4)\b/g, (_, whole: string, f: string) => {
+    const n = Number(whole);
+    if (hindiStyle) return f === "1/2" ? (n === 1 ? "dedh" : n === 2 ? "dhai" : `saadhe ${n}`) : f === "1/4" ? `sawa ${n}` : `paune ${n + 1}`;
+    return `${n} and ${f === "1/2" ? "a half" : f === "1/4" ? "a quarter" : "three quarters"}`;
+  });
+  s = s.replace(/\b(\d+)\/(\d+)\b/g, (m: string, a: string, b: string) => WORD[m]?.[hindiStyle ? 1 : 0] ?? `${a} over ${b}`);
   // Singular after "1", "a", "half" — but "1 and a half tablespoons"; Hinglish never pluralises ("dedh tablespoon").
   const one = (before: string) => hindiStyle || (/\b(1|one|a|half|a quarter|a third)\s*$/i.test(before) && !/\band (a half|a quarter|three quarters)\s*$/i.test(before));
   if (lang !== "hi") {
@@ -50,6 +57,26 @@ export function speakable(text: string, lang: "en" | "hi" | "hinglish" = "en"): 
       .replace(/\b(a small handful|a handful|a pinch|a sprig|a little)\s+(?!of\b)(?=[a-z])/gi, "$1 of ")
       // "to taste salt" → "salt, to taste" (vague amounts read after the ingredient)
       .replace(/\b(to taste|as needed|as required) ([a-z][a-z -]*?)(?=[,.;]|$)/gi, "$2, $1");
+  } else {
+    // Hindi voice: amounts and spoons in Hindi ("आधा छोटा चम्मच"), not letters it spells out ("t-s-p").
+    const HI: Array<[RegExp, string]> = [
+      [/\btbsp\b|\btablespoons?\b/gi, "बड़ा चम्मच"],
+      [/\btsp\b|\bteaspoons?\b/gi, "छोटा चम्मच"],
+      [/\bcups?\b/gi, "कप"],
+      [/\bkatoris?\b/gi, "कटोरी"],
+      [/\bpinch\b/gi, "चुटकी"],
+      [/\bmin(ute)?s?\b/gi, "मिनट"],
+      [/\bhalf\b|\baadha\b/gi, "आधा"],
+      [/\bdedh\b/gi, "डेढ़"],
+      [/\bdhai\b/gi, "ढाई"],
+      [/\bsaadhe\b/gi, "साढ़े"],
+      [/\bsawa\b/gi, "सवा"],
+      [/\bpaune\b/gi, "पौने"],
+      [/\bpav\b/gi, "पाव"],
+      [/\bpaun\b/gi, "पौन"],
+      [/\bgrams?\b|\bg\b(?=[\s,.]|$)/g, "ग्राम"],
+    ];
+    for (const [re, word] of HI) s = s.replace(re, word);
   }
   return s.replace(/\s{2,}/g, " ").trim();
 }

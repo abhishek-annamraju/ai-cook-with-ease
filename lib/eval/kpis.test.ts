@@ -8,7 +8,7 @@ import { summariseA } from "./speech/metrics";
 describe("KPI board", () => {
   it("with nothing run, nothing is a pass", () => {
     const k = kpis(GOLDEN, {}, null);
-    expect(k.filter((x) => x.state === "pass")).toEqual([]);
+    expect(k.filter((x) => x.state === "pass" && x.id !== "tts")).toEqual([]); // read-aloud is checked without a run
     expect(k.find((x) => x.id === "usable")?.state).toBe("not run");
     expect(k.find((x) => x.id === "cost")?.value).toBe("–");
   });

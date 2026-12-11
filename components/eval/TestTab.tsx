@@ -13,6 +13,7 @@ import { GroundTruthEditor } from "./GroundTruthEditor";
 import { ManualChecklist } from "./ManualChecklist";
 import { KpiBoard } from "./KpiBoard";
 import { kpis } from "@/lib/eval/kpis";
+import { ttsChecks } from "@/lib/eval/ttsCheck";
 import { UTTERANCES } from "@/lib/eval/speech/utterances";
 import fixtures from "@/eval/speech/fixtures/manifest.json";
 
@@ -242,8 +243,9 @@ export function TestTab() {
           <button
             className="btn btn-ghost btn-sm"
             onClick={() => {
-              download("results.md", buildMarkdown(data.golden, data.results, data.speech, data.checklist), "text/markdown");
-              download("results.json", JSON.stringify({ exportedAt: new Date().toISOString(), summary: s, golden: data.golden, results: data.results, speech: data.speech, checklist: data.checklist }, null, 2), "application/json");
+              const speech = data.speech ? { ...data.speech, tts: ttsChecks(data.golden, data.results) } : null;
+              download("results.md", buildMarkdown(data.golden, data.results, speech, data.checklist), "text/markdown");
+              download("results.json", JSON.stringify({ exportedAt: new Date().toISOString(), summary: s, golden: data.golden, results: data.results, speech, checklist: data.checklist }, null, 2), "application/json");
             }}
           >
             Export report

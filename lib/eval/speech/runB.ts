@@ -3,12 +3,16 @@ import { runTagged, type SinkRow } from "@/lib/telemetry/aiLog";
 import { POST as stt } from "@/app/api/stt/route";
 import { routePhrase } from "@/lib/voiceRoute";
 import { labelOf } from "./layerA";
+import { heardText } from "@/lib/heard";
 import { askIntent, labelOfIntent } from "./runA";
 
 export interface RowB {
   fixture: string;
   noise: string;
   heard: string;
+  /** What speech to text returned before the confidence rule, and how sure it was. */
+  raw?: string;
+  confidence?: number | null;
   actual: string;
   route: "rule" | "skip" | "ai" | "none";
   detected: boolean;
@@ -28,6 +32,8 @@ export async function runClip(audio: Blob, fx: { fixture: string; noise: string;
   const sink: SinkRow[] = [];
   const t = Date.now();
   let heard = "";
+  let raw = "";
+  let confidence: number | null = null;
   let actual = "none";
   let route: RowB["route"] = "none";
   await runTagged(
@@ -38,12 +44,15 @@ export async function runClip(audio: Blob, fx: { fixture: string; noise: string;
       form.set("lang", "en");
       form.set("hints", "salt, haldi, hing, jeera, ghee, dal tadka");
       const res = await stt(new Request("http://eval.local/api/stt", { method: "POST", headers: { "x-forwarded-for": "eval-speech" }, body: form }));
-      const j = (await res.json().catch(() => ({}))) as { text?: string; error?: string };
+      const j = (await res.json().catch(() => ({}))) as { text?: string; confidence?: number | null; error?: string };
       if (!res.ok) {
         actual = `error: ${j.error ?? res.status}`;
         return;
       }
-      heard = (j.text ?? "").trim();
+      // The same rule as the cook page: an unsure transcript (noise "heard" as words) is dropped.
+      heard = heardText(j);
+      raw = (j.text ?? "").trim();
+      confidence = j.confidence ?? null;
       if (!heard) return;
       const now = Date.now();
       const r = routePhrase(heard, { now, lastSpoken: fx.nexJustSaid ? { text: fx.nexJustSaid, at: now - 1_500 } : null, items: ITEMS });
@@ -71,6 +80,8 @@ export async function runClip(audio: Blob, fx: { fixture: string; noise: string;
     fixture: fx.fixture,
     noise: fx.noise,
     heard,
+    raw,
+    confidence,
     actual,
     route,
     detected: Boolean(heard),

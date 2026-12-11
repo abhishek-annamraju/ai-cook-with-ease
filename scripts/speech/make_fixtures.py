@@ -127,6 +127,14 @@ def main() -> None:
             noise = bed * s_rms / (10 ** (snr / 20))
             write(MIX / f"{cid}__{snr}db.wav", placed + noise)
         manifest.append({"id": cid, "text": text, "expected": expected, "nexJustSaid": nex, "speechStart": 1.0, "speechSeconds": round(len(speech) / SR, 2)})
+    # Noise bursts with nobody speaking, at the same levels as the mixes: speech to text tends to "hear" recipe
+    # words in these; the app must do nothing.
+    ref = active_rms(read(CLEAN / "next-step.wav"))
+    for k in range(3):
+        burst = kitchen_noise(4, seed=500 + k)
+        for level, snr in [("clean", 30), *[(f"{d}db", d) for d in SNRS]]:
+            write(MIX / f"noise-burst-{k + 1}__{level}.wav", burst * ref / (10 ** (snr / 20)))
+        manifest.append({"id": f"noise-burst-{k + 1}", "text": "", "expected": "none", "nexJustSaid": None, "speechStart": 0.5, "speechSeconds": 2.5})
     # 30 s of kitchen noise and nobody speaking: must trigger nothing and send nothing.
     write(MIX / "noise-only-30s.wav", kitchen_noise(30, seed=7) * 0.1)
     (ROOT / "manifest.json").write_text(json.dumps({"sampleRate": SR, "snrDb": SNRS, "fixtures": manifest}, indent=2) + "\n")

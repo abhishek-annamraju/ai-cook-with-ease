@@ -5,6 +5,7 @@
 import type { GoldenCase } from "@/eval/golden/schema";
 import { openQuestions } from "./golden";
 import { USAGE } from "@/config/usage";
+import { MANUAL_CHECKS } from "./checklist";
 import type { CaseRun } from "./runCase";
 import type { MetricId } from "./score";
 
@@ -130,7 +131,7 @@ export function buildMarkdown(golden: GoldenCase[], results: ResultsDoc, speech:
     if (speech.tts) lines.push("", `Read-aloud text checks: ${speech.tts.ok}/${speech.tts.steps} steps clean${speech.tts.issues.length ? ` (issues: ${speech.tts.issues.slice(0, 5).join("; ")})` : ""}.`);
   }
   const done = Object.values(checklist).filter(Boolean).length;
-  lines.push("", `Manual on-device checklist: ${done}/${Object.keys(checklist).length || 8} ticked.`, "");
+  lines.push("", `Manual on-device checklist: ${done}/${MANUAL_CHECKS.length} ticked.`, ...MANUAL_CHECKS.map((c) => `- [${checklist[c.id] ? "x" : " "}] ${c.text}`), "");
   lines.push("## Cost and latency", "");
   lines.push(`- Average / max AI cost per recipe (extraction): ${money(s.avgCostUsd)} / ${money(s.maxCostUsd)}`);
   lines.push(`- Average cost of a full cook session (read-aloud, 3 questions, 1 rescue, 1 version, helper in Hindi): ${money(s.avgSessionUsd)}`);

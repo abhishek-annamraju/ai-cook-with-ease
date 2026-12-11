@@ -39,6 +39,8 @@ export async function POST(request: Request) {
   body.set("file", audio, "speech.wav");
   // Latin-script Hinglish so the on-device rules can read it; Devanagari only when the cook chose Hindi.
   body.set("language", lang === "hi" ? "hi" : "en");
+  body.set("response_format", "json");
+  body.append("include[]", "logprobs"); // how sure it is: noise "heard" as words comes back unsure
   body.set(
     "prompt",
     `A home cook talking to a cooking app, in English or Hinglish written in Latin letters (e.g. "dhaniya nahi hai", "agla step", "jeera le liya").${hints ? ` Words in this recipe: ${hints}.` : ""}`,
@@ -48,13 +50,21 @@ export async function POST(request: Request) {
   const started = Date.now();
   try {
     const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` }, body });
-    const j = (await r.json().catch(() => null)) as { text?: string; usage?: { input_tokens?: number; output_tokens?: number; input_token_details?: { text_tokens?: number; audio_tokens?: number } } } | null;
+    const j = (await r.json().catch(() => null)) as { text?: string; logprobs?: Array<{ logprob?: number }>; usage?: { input_tokens?: number; output_tokens?: number; input_token_details?: { text_tokens?: number; audio_tokens?: number } } } | null;
     const u = j?.usage;
     const [pt, pa, po] = STT_PRICES[model] ?? [0, 0, 0];
     const costUsd = ((u?.input_token_details?.text_tokens ?? 0) * pt + (u?.input_token_details?.audio_tokens ?? 0) * pa + (u?.output_tokens ?? 0) * po) / 1e6;
     tracker.add({ label: `stt.${model}`, provider: "openai", model, tokensIn: u?.input_tokens ?? 0, tokensOut: u?.output_tokens ?? 0, costUsd, ms: Date.now() - started, ok: r.ok, audioSeconds, ...(r.ok ? {} : statusOf(null, r.status)) });
     if (!r.ok) return Response.json({ error: "Couldn't hear that" }, { status: 502 });
-    return Response.json({ text: (j?.text ?? "").trim() });
+    const lp = (j?.logprobs ?? []).map((x) => x.logprob).filter((x): x is number => typeof x === "number");
+    const confidence = lp.length ? Math.round(Math.exp(lp.reduce((a, b) => a + b, 0) / lp.length) * 1000) / 1000 : null;
+    const text = (j?.text ?? "").trim();
+    // On noise, speech to text can read the recipe words from our prompt back ("salt, haldi, hing, jeera"), sure
+    // of itself. Three or more words that are all prompt hints = an echo, not the cook.
+    const words = text.toLowerCase().match(/[\p{L}]+/gu) ?? [];
+    const hintWords = new Set(hints.toLowerCase().match(/[\p{L}]+/gu) ?? []);
+    if (words.length >= 3 && words.every((w) => hintWords.has(w))) return Response.json({ text: "", confidence, echo: true });
+    return Response.json({ text, confidence });
   } catch (e) {
     tracker.add({ label: `stt.${model}`, provider: "openai", model, tokensIn: 0, tokensOut: 0, costUsd: 0, ms: Date.now() - started, ok: false, audioSeconds, ...statusOf(e) });
     return Response.json({ error: "Couldn't hear that" }, { status: 502 });

@@ -24,18 +24,15 @@ const manifest = JSON.parse(readFileSync(join(ROOT, "manifest.json"), "utf8"));
 // Navigation commands: their effect is visible on the page (the step number changes).
 const PICK = manifest.fixtures.filter((f) => ["next", "back"].includes(f.expected));
 const NOISES = ["clean", "10db"];
+/** What came back for one clip, and whether the page drops it (unsure or an echo of the prompt). */
+const said = (x) => (x.error ? `error: ${x.error}` : `${x.text || "(nothing)"}${x.confidence != null ? ` @${x.confidence}` : ""}${x.echo || (x.confidence != null && x.confidence < 0.6) ? " [dropped]" : ""}`);
 
 async function listen(file, ms, { startAtStep } = {}) {
   const b = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${file}`, "--autoplay-policy=no-user-gesture-required"] });
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, permissions: ["microphone"] });
-  await ctx.addInitScript(
-    ([recipe, stepIdx]) => {
-      localStorage.setItem("gk-prefs", JSON.stringify({ state: { onboarded: true, cookCoachSeen: true, handsFree: true, voiceOn: false }, version: 2 }));
-      // Where this cook left off (e.g. step 2, so "go back" has somewhere to go).
-      if (stepIdx) localStorage.setItem("gk-library", JSON.stringify({ state: { items: {}, progress: { [recipe]: { stepIdx, checked: [], servings: null, modifiers: [], updatedAt: Date.now() } } }, version: 1 }));
-    },
-    [RECIPE, startAtStep ? startAtStep - 1 : 0],
-  );
+  await ctx.addInitScript(() => {
+    localStorage.setItem("gk-prefs", JSON.stringify({ state: { onboarded: true, cookCoachSeen: true, handsFree: true, voiceOn: false }, version: 2 }));
+  });
   const p = await ctx.newPage();
   const stt = [];
   p.on("response", async (r) => {
@@ -45,7 +42,9 @@ async function listen(file, ms, { startAtStep } = {}) {
   // The cook page waits for a tap ("Let's cook") before it may open the microphone, like on a phone.
   const go = p.getByRole("button", { name: /let.s cook/i });
   if (await go.isVisible().catch(() => false)) await go.click();
-  await p.waitForTimeout(500);
+  // "go back" needs somewhere to go back from: one tap on Next before the clip's speech starts (1 s in).
+  if (startAtStep === 2) await p.locator('[data-tour="cook-next"]').click();
+  await p.waitForTimeout(300);
   const stepOf = async () => {
     const t = await p.locator("body").innerText();
     const m = t.match(/Step\s+(\d+)\s*(?:of|\/)\s*(\d+)/i);
@@ -71,14 +70,14 @@ async function listen(file, ms, { startAtStep } = {}) {
       const r = await listen(join(ROOT, "mix", `${f.id}__${n}.wav`), LISTEN_MS, { startAtStep: f.expected === "back" ? 2 : undefined });
       const moved = r.before != null && r.after != null ? r.after - r.before : null;
       const ok = f.expected === "next" ? moved === 1 : moved === -1;
-      const heard = r.stt.map((x) => x.text ?? `error: ${x.error}`);
+      const heard = r.stt.map(said);
       rows.push({ fixture: f.id, noise: n, expected: f.expected, sttCalls: r.stt.length, heard, result: `step ${r.before} → ${r.after}`, ok });
       console.log(`${ok ? "✓" : "✗"} ${f.id.padEnd(10)} ${n.padEnd(6)} sent ${r.stt.length} clip(s), heard ${JSON.stringify(heard)}, step ${r.before} → ${r.after}`);
     }
 
   const quiet = await listen(join(ROOT, "mix", "noise-only-30s.wav"), 30000);
   const noiseOnly = { seconds: 30, sttCalls: quiet.stt.length, triggers: quiet.before === quiet.after ? 0 : 1 };
-  console.log(`${noiseOnly.sttCalls === 0 && noiseOnly.triggers === 0 ? "✓" : "✗"} noise only, 30 s: sent ${noiseOnly.sttCalls} clip(s) (heard ${JSON.stringify(quiet.stt.map((x) => x.text))}), step ${quiet.before} → ${quiet.after}`);
+  console.log(`${noiseOnly.sttCalls === 0 && noiseOnly.triggers === 0 ? "✓" : "✗"} noise only, 30 s: sent ${noiseOnly.sttCalls} clip(s) (heard ${JSON.stringify(quiet.stt.map(said))}), step ${quiet.before} → ${quiet.after}`);
 
   if (KEY) {
     const cur = await (await fetch(`${BASE}/api/eval/results`, { headers: { "x-admin-passkey": KEY } })).json();
