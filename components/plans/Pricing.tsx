@@ -5,6 +5,8 @@ import { useHydrated } from "@/lib/client/useHydrated";
 import { openDemoPay, usePlan } from "@/lib/client/plan";
 import { CURRENCIES, PLANS, formatPrice, guessCurrency, lifetimePrice, priceOf, type Currency } from "@/lib/plans";
 import { Nex } from "@/components/ui/Nex";
+import { useProfile } from "@/lib/client/profile";
+import { recommendedPlan } from "@/lib/personas";
 
 const FAQ = [
   ["Can I cancel any time?", "Yes. Cancel from Settings in two taps; Pro stays until the end of the period you paid for. No calls, no forms."],
@@ -20,6 +22,9 @@ export function Pricing() {
   const current = usePlan((s) => s.plan);
   const set = usePlan((s) => s.set);
   const [yearly, setYearly] = useState(false);
+  const me = useProfile((s) => (s.current ? s.profiles[s.current] : null));
+  // The plan that fits this cook's answers (who they cook for, what for); Pro when we don't know yet.
+  const best = hydrated && me ? recommendedPlan(me.persona, me.uses) : "pro";
   const cur: Currency = chosen ?? (hydrated ? guessCurrency(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language) : "INR");
 
   return (
@@ -57,12 +62,12 @@ export function Pricing() {
             <section
               key={p.id}
               aria-labelledby={`plan-${p.id}`}
-              className={clsx("card flex flex-col gap-3 p-5", p.highlight && "border-2 border-primary shadow-lg")}
+              className={clsx("card flex flex-col gap-3 p-5", p.id === best && "border-2 border-primary shadow-lg")}
             >
               <div>
                 <h2 id={`plan-${p.id}`} className="flex items-center gap-2 font-display text-2xl font-bold">
                   {p.name}
-                  {p.highlight && <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary">Best for most cooks</span>}
+                  {p.id === best && <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-bold text-primary">{me ? `Best for you, ${me.name.split(" ")[0]}` : "Best for most cooks"}</span>}
                 </h2>
                 <p className="text-muted">{p.tagline}</p>
               </div>
@@ -86,7 +91,7 @@ export function Pricing() {
                 </button>
               ) : (
                 <button
-                  className={clsx("btn", p.highlight ? "btn-primary" : "btn-ghost")}
+                  className={clsx("btn", p.id === best ? "btn-primary" : "btn-ghost")}
                   disabled={isCurrent}
                   onClick={() => openDemoPay(`${p.name}, ${showYear ? `${price!.year} a year` : `${price!.month} a month`}`)}
                 >

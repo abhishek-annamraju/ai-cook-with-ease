@@ -1,4 +1,5 @@
 "use client";
+import { useProfile } from "@/lib/client/profile";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useHydrated } from "@/lib/client/useHydrated";
@@ -22,11 +23,12 @@ export function HomeGreeting() {
   const hydrated = useHydrated();
   const hour = hydrated ? new Date().getHours() : null;
   const language = usePrefs((s) => s.language);
+  const me = useProfile((s) => (s.current ? s.profiles[s.current] : null));
   const g = GREET[dayPart(hour ?? 12)];
   return (
     <NexSays mood={hour == null ? "hello" : moodForHour(hour)} seed={hydrated ? new Date().getDate() : 0} size={72}>
       <p className="font-display text-lg font-bold leading-tight">{language === "en" ? g.en : g.hinglish}</p>
-      <p className="text-muted">Paste a recipe video. I&rsquo;ll cook it with you.</p>
+      <p className="text-muted">Paste a recipe video{me ? `, ${me.name.split(" ")[0]}` : ""}. I&rsquo;ll cook it with you.</p>
     </NexSays>
   );
 }

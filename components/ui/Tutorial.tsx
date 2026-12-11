@@ -1,4 +1,5 @@
 "use client";
+import { useProfile } from "@/lib/client/profile";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { create } from "zustand";
@@ -30,7 +31,6 @@ const STEPS: Step[] = [
   { path: "/", target: "url-input", mood: "hello", title: "Paste a recipe video", body: "A YouTube link (or text, or a photo). I turn it into a guide you can cook from hands-free.", fill: SAMPLE_LINK },
   { path: `/r/${DEMO_ID}`, target: "modifiers", mood: "cool", title: "Make it yours", body: "Less oil, Jain, no onion-garlic — one tap. Then: ingredients → prep → cook." },
   { path: `/r/${DEMO_ID}/cook`, target: "cook-begin", mood: "listening", title: "Cook without touching", body: "Turn on hands-free and say “next”, “repeat” or “nex, how much cumin?”", clickOnNext: true },
-  { path: `/r/${DEMO_ID}/cook`, target: null, mood: "hello", title: "Last thing — about you", body: "So I talk to you right." },
 ];
 
 const useTour = create<{ active: boolean; idx: number; set: (p: Partial<{ active: boolean; idx: number }>) => void }>()(
@@ -69,7 +69,7 @@ export function Tutorial() {
   useEffect(() => {
     if (path !== "/") return;
     const t = setTimeout(() => {
-      if (!usePrefs.getState().onboarded && !useTour.getState().active) openTutorial();
+      if (!usePrefs.getState().onboarded && !useTour.getState().active && useProfile.getState().current) openTutorial();
     }, 500);
     return () => clearTimeout(t);
   }, [path]);
@@ -227,7 +227,6 @@ export function Tutorial() {
             <p id="tour-body">{step.body}</p>
           </div>
         </div>
-        {last && <AboutYou />}
         <div className="flex items-center justify-between gap-2 pt-1">
           <button className="text-sm font-semibold text-muted underline" onClick={end}>Skip tour</button>
           <div className="flex gap-2">
@@ -237,24 +236,6 @@ export function Tutorial() {
             </button>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function AboutYou() {
-  const { ageBand, language, set } = usePrefs();
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Your age">
-        {([["young", "Under 35"], ["middle", "35–55"], ["older", "55+"]] as const).map(([id, label]) => (
-          <button key={id} type="button" className="chip" aria-pressed={ageBand === id} onClick={() => set({ ageBand: id })}>{label}</button>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Language">
-        {([["hinglish", "Hinglish"], ["en", "English"], ["hi", "हिंदी"]] as const).map(([id, label]) => (
-          <button key={id} type="button" className="chip" aria-pressed={language === id} onClick={() => set({ language: id })}>{label}</button>
-        ))}
       </div>
     </div>
   );

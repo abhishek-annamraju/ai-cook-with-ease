@@ -1,4 +1,6 @@
 "use client";
+import { signOut, updateProfile, useProfile } from "@/lib/client/profile";
+import { PERSONAS, type PersonaId } from "@/lib/personas";
 import { MicPicker } from "@/components/ui/MicPicker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -125,15 +127,36 @@ export function Settings() {
 function PlanCard() {
   const plan = usePlan();
   const router = useRouter();
+  const me = useProfile((s) => (s.current ? s.profiles[s.current] : null));
   const on = sponsoredOn(plan);
   return (
     <section className="card divide-y divide-border px-4 py-1" aria-labelledby="plan-h">
       <h2 id="plan-h" className="flex items-center justify-between py-3 font-display text-xl font-bold">
-        <span>⭐ Plan</span>
+        <span>⭐ You &amp; your plan</span>
         <Link href="/pricing" className="text-base font-semibold text-primary underline">
           Plans
         </Link>
       </h2>
+      {me && (
+        <div className="space-y-2 py-3">
+          <p className="flex items-center justify-between gap-2">
+            <span>
+              Cooking as <b>{me.name}</b>
+            </span>
+            <button className="text-sm font-semibold text-primary underline" onClick={signOut}>
+              Not you? Switch
+            </button>
+          </p>
+          <label className="block">
+            <span className="mb-1 block text-sm text-muted">Cooking for</span>
+            <select value={me.persona ?? ""} onChange={(e) => updateProfile({ persona: (e.target.value || null) as PersonaId | null })} className="w-full">
+              {PERSONAS.map((x) => (
+                <option key={x.id} value={x.id}>{x.label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
       <p className="py-3">
         You&rsquo;re on <b>{plan.plan === "free" ? "Free" : plan.plan === "pro" ? "Pro" : "Household"}</b>
         {plan.plan !== "free" && <span className="text-muted"> (demo preview)</span>}.

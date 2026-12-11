@@ -5,6 +5,7 @@ import { SettingsSync, SETTINGS_INIT } from "@/components/ui/SettingsSync";
 import { Tutorial } from "@/components/ui/Tutorial";
 import { DemoBanner } from "@/components/ui/DemoBanner";
 import { PlanSheets } from "@/components/plans/PlanSheets";
+import { Welcome } from "@/components/onboarding/Welcome";
 import "./globals.css";
 
 const display = Baloo_2({ variable: "--font-display", subsets: ["latin", "devanagari"], weight: ["500", "700", "800"] });
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Footer />
         <Tutorial />
         <PlanSheets />
+        <Welcome />
       </body>
     </html>
   );
