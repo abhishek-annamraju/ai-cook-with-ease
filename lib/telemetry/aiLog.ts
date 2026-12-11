@@ -34,7 +34,10 @@ export function statusOf(err: unknown, httpStatus?: number): { status: AIStatus;
 }
 
 /** Evaluation runs tag their calls "eval" (kept out of per-recipe cost); everything else is "prod". */
-const tagStore = new AsyncLocalStorage<{ tag: AITag; session?: string }>();
-export const runTagged = <T,>(tag: AITag, fn: () => T, session?: string): T => tagStore.run({ tag, session }, fn);
+export type SinkRow = Record<string, unknown> & { costUsd: number; ms: number; status?: AIStatus; label: string };
+const tagStore = new AsyncLocalStorage<{ tag: AITag; session?: string; sink?: SinkRow[] }>();
+/** Run fn with every AI call tagged; with a sink, the calls are also collected there (an evaluation run's waterfall). */
+export const runTagged = <T,>(tag: AITag, fn: () => T, session?: string, sink?: SinkRow[]): T => tagStore.run({ tag, session, sink }, fn);
 export const currentTag = (): AITag => tagStore.getStore()?.tag ?? "prod";
 export const currentSession = (): string | null => tagStore.getStore()?.session ?? null;
+export const currentSink = (): SinkRow[] | null => tagStore.getStore()?.sink ?? null;

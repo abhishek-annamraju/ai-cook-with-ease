@@ -19,7 +19,7 @@ import { findGlossary } from "@/lib/glossary";
 import type { Creator, Recipe, StreamEvent } from "@/lib/types";
 
 export type ExtractInput =
-  | { kind: "url"; url: string; retry?: boolean }
+  | { kind: "url"; url: string; retry?: boolean; noCache?: boolean } // noCache: read it again, same models (evaluation first run)
   | { kind: "text"; text: string; sourceUrl?: string | null; creatorName?: string | null; ownRecipe?: boolean; retry?: boolean }
   | { kind: "image"; base64: string; mediaType: string; sourceUrl?: string | null; creatorName?: string | null; ownRecipe?: boolean };
 
@@ -87,7 +87,7 @@ export async function* extractRecipe(input: ExtractInput, opts: { allowCostlyWor
 }
 
 // ------------------------------------------------------------------ URL inputs
-async function* fromUrl(input: { url: string; retry?: boolean }, started: number, trace: string[] = []): AsyncGenerator<StreamEvent> {
+async function* fromUrl(input: { url: string; retry?: boolean; noCache?: boolean }, started: number, trace: string[] = []): AsyncGenerator<StreamEvent> {
   const link = classifyLink(input.url);
   trace.push(`link: ${link.kind}${link.kind === "youtube" ? ` ${link.videoId}` : ""}${input.retry ? " (retry)" : ""}`);
   if (link.kind === "invalid") throw stop("bad_url", link.reason);
@@ -100,7 +100,7 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
 
   const id = `yt_${link.videoId}`;
   if (await isTakenDown(id)) throw stop("blocked", "The creator asked us not to show this recipe.", "Please watch it on their channel.");
-  if (!input.retry) {
+  if (!input.retry && !input.noCache) {
     yield progress("cache", "Let me check my recipe book…");
     const cached = await getRecipe(id);
     if (cached) {

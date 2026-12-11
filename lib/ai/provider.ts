@@ -254,9 +254,9 @@ export const geminiProvider = {
       throw e;
     }
     if (!res.ok) {
-      req.tracker.add({ label: req.label, provider: "gemini", model, tokensIn: 0, tokensOut: 0, ms: Date.now() - started, ok: false, attempt: req.escalate ? 2 : 1, ...statusOf(null, res.status) });
       // Gemini's own reason (never the key) so the logs say what broke: bad model name, schema, quota, video access…
       const why = await res.json().then((j: { error?: { message?: string; status?: string } }) => `${j.error?.status ?? ""} ${j.error?.message ?? ""}`.trim()).catch(() => "");
+      req.tracker.add({ label: req.label, provider: "gemini", model, tokensIn: 0, tokensOut: 0, ms: Date.now() - started, ok: false, attempt: req.escalate ? 2 : 1, errorMessage: why.slice(0, 200), ...statusOf(null, res.status) });
       throw new Error(`gemini API error ${res.status}${why ? `: ${why.slice(0, 200)}` : ""}`);
     }
     const json = (await res.json()) as {

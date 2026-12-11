@@ -1,6 +1,6 @@
 import "server-only";
 import { costOf, priceKnown } from "./pricing";
-import { currentSession, currentTag, purposeOf, type AIPurpose, type AIStatus, type AITag } from "@/lib/telemetry/aiLog";
+import { currentSession, currentSink, currentTag, purposeOf, type AIPurpose, type AIStatus, type AITag } from "@/lib/telemetry/aiLog";
 import { after } from "next/server";
 import { recordCost } from "@/lib/server/store";
 
@@ -25,6 +25,7 @@ export interface CallRecord {
   tag?: AITag;
   videoId?: string | null;
   sessionId?: string | null;
+  errorMessage?: string | null; // provider's own reason, for evaluation reports (no keys); not stored in gk_costs
 }
 
 /** Collects every AI call for one user action (one recipe, one chat turn). Never stores prompt text. */
@@ -47,6 +48,7 @@ export class CostTracker {
       sessionId: r.sessionId ?? currentSession(),
     };
     this.calls.push(rec);
+    currentSink()?.push({ ...rec, scope: this.scope, recipeKey: this.recipeKey ?? null });
     // Never blocks or breaks the user flow, but must still land: on serverless hosts the function is frozen as soon as
     // the response is sent, so a plain fire-and-forget insert into Postgres is often lost. `after` keeps it alive.
     const write = recordCost({ scope: this.scope, recipeKey: this.recipeKey ?? null, channel: this.channel, ...rec }).catch(() => undefined);
