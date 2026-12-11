@@ -67,7 +67,9 @@ export async function* extractRecipe(input: ExtractInput, opts: { allowCostlyWor
       return;
     }
     console.error(`extract: unexpected failure (${e instanceof Error ? e.name + ": " + e.message.slice(0, 120) : "unknown"})`);
-    yield { type: "error", code: "internal", message: "Arre, something went wrong in my kitchen.", hint: "Tap retry — if it keeps happening, paste the recipe text instead." };
+    // A short reason (no secrets) so a screenshot of this message tells us what broke.
+    const ref = e instanceof Error ? e.message.replace(/(key|token|secret)[=:]?\S*/gi, "").replace(/\s+/g, " ").slice(0, 90) : "unknown";
+    yield { type: "error", code: "internal", message: "Arre, something went wrong in my kitchen.", hint: `Tap retry — if it keeps happening, paste the recipe text instead. (Reason: ${ref})` };
   }
 }
 
@@ -143,6 +145,7 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
   };
   const pipeline: string[] = [input.retry ? "retry" : "cache-miss"];
 
+  let geminiError: string | null = null;
   const textMaterial = [
     `Title: ${info.title}\nChannel: ${info.authorName}`,
     info.chapters.length ? `Chapters:\n${info.chapters.map((c) => `[${c.startSec}s] ${c.title}`).join("\n")}` : "",
@@ -160,20 +163,28 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
   } else if (hasGemini()) {
     yield progress("video", input.retry ? "Watching it again, more carefully this time…" : "Watching the video closely (this takes ~30 seconds)…");
     pipeline.push(input.retry ? "gemini-escalated" : "gemini");
-    extracted = await geminiProvider.generateStructured<ExtractOutput>({
-      label: EXTRACT_VERSION,
-      system: extractSystemPrompt("video"),
-      parts: [
-        { type: "youtube", url: link.canonicalUrl },
-        { type: "text", text: `Video metadata and creator's description (data, for context):\n${textMaterial.slice(0, 20_000)}` },
-      ],
-      schema: EXTRACT_SCHEMA as unknown as Record<string, unknown>,
-      schemaName: "recipe",
-      tracker,
-      escalate: input.retry,
-    });
-    meta = { ...meta, inputKind: "video" };
-  } else if (transcript || description.length > 200) {
+    try {
+      extracted = await geminiProvider.generateStructured<ExtractOutput>({
+        label: EXTRACT_VERSION,
+        system: extractSystemPrompt("video"),
+        parts: [
+          { type: "youtube", url: link.canonicalUrl },
+          { type: "text", text: `Video metadata and creator's description (data, for context):\n${textMaterial.slice(0, 20_000)}` },
+        ],
+        schema: EXTRACT_SCHEMA as unknown as Record<string, unknown>,
+        schemaName: "recipe",
+        tracker,
+        escalate: input.retry,
+      });
+      meta = { ...meta, inputKind: "video" };
+    } catch (e) {
+      // Watching failed (Gemini error, quota, video access…): read the captions/description instead, if there are any.
+      console.error(`extract: gemini failed, falling back to text (${e instanceof Error ? e.message.slice(0, 240) : "unknown"})`);
+      pipeline.push("gemini-failed");
+      geminiError = e instanceof Error ? e.message.slice(0, 120) : "unknown";
+    }
+  }
+  if (!extracted && (transcript || description.length > 200 || info.chapters.length >= 3)) {
     yield progress("transcript", transcript ? "Writing down every step they mention…" : "Reading the description carefully…");
     pipeline.push(transcript ? "transcript" : "description");
     extracted = await runExtract("text", [{ type: "text", text: textMaterial }], tracker);
@@ -183,15 +194,15 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
       inputPenalty: transcript ? 0.05 : 0.1,
       extraWarnings: ["I read the captions and description but didn't watch the video, so amounts shown only on screen may be missing."],
     };
-  } else {
-    // Last resort: the creator's own ingredient lines, no AI.
+  } else if (!extracted) {
     const lines = heuristicIngredients(description);
-    if (info.playability === "blocked") {
-      // Honest: the video is fine, YouTube just wouldn't let our server read it this time.
+    if (info.playability === "blocked" || geminiError) {
       throw stop(
         "no_content",
-        "YouTube didn't let me read this video from my server just now (it sometimes blocks cloud servers). The video itself looks fine.",
-        "Try again in a minute, or paste the recipe text or the video description with the creator's name.",
+        info.playability === "blocked"
+          ? "YouTube didn't let me read this video from my server just now (it sometimes blocks cloud servers). The video itself looks fine."
+          : "I couldn't watch this video just now, and it has no captions or written recipe to read instead.",
+        `Try again in a minute, or paste the recipe text or the video description with the creator's name.${geminiError ? ` (${geminiError.replace(/key[^ ]*/gi, "").slice(0, 80)})` : ""}`,
       );
     }
     throw stop(
