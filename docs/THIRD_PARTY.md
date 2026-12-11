@@ -14,3 +14,5 @@ re-implemented the *logic as described in the brief* in TypeScript from scratch.
 Data sources: densities in `data/densities.json` cite USDA FoodData Central household measures per entry.
 
 Character art: the nex character and its 75 expressions (`public/nex/`, app icons) were supplied by the product owner for this project.
+
+Speech test fixtures: `eval/speech/fixtures/clean/*.wav` are synthetic voices made with OpenAI text to speech (gpt-4o-mini-tts) by `scripts/speech/make_fixtures.py`; the kitchen noise is generated in code (numpy, fixed seed). No real person's voice.

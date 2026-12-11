@@ -94,3 +94,10 @@ Living document. Each entry gives the decision, why, and what would change it.
 
 19. **Rasoi's 302-recipe library is not imported.** Its repo wasn't reachable from the build sandbox, and importing someone's library needs a licence check of the *data* (not just the code). Ideas only, credited in THIRD_PARTY.md.
 20. **Instagram is "coming soon"**. Reels need a logged-in scraper or the Graph API; neither is acceptable for v0.1. The app tells the user to paste the caption instead.
+
+## Evaluation (/test)
+
+21. **One "Start testing" button, one budget.** Recipes, cached re-run, a cook session and the voice suite share one run id, so `EVAL_MAX_USD` is a hard stop for the whole suite, not per part. Eval calls are tagged `eval` and excluded from the admin cost views.
+22. **A KPI with no data is "not run", never a pass.** Targets come from the test-tab spec; where the spec says "report", the tile is informational.
+23. **Unsure transcripts are dropped (confidence < 0.6).** Speech to text "hears" cooking commands in pure kitchen noise ("How much salt?", "Agla step", and our own prompt hints read back). On ~100 test clips, noise scored ≤ 0.58 and real commands ≥ 0.73. Dropping a real command costs a repeat; acting on an invented one can't be undone. Calibrated on synthetic voices: re-check with real voices (manual checklist).
+24. **Audio fixtures are synthetic.** OpenAI text to speech (already a used service) and generated noise; no recording of any person is stored. Real recordings by the PM are a manual step.

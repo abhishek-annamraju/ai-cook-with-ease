@@ -63,8 +63,20 @@ Model names also come from env (`CLAUDE_MODEL`, `OPENAI_MODEL`, …). See `.env.
 npm run lint && npm run typecheck && npm test
 ```
 
+**Evaluation (`/test`, admin only).** Open `/test`, enter the admin passkey, press **Start testing**: one estimate and confirm, then the 5 golden videos + 1 refusal through the real pipeline, a cached re-run, a scripted cook session and 74 voice phrases, all under one budget (`EVAL_MAX_USD`, default $1). The KPIs sit on top. The same from the command line (writes `eval/results.md` and `eval/results.json`):
+
 ```bash
-EVAL_BASE_URL=http://localhost:3000 ADMIN_PASSKEY=… npm run eval
+EVAL_BASE=https://your-app.vercel.app ADMIN_PASSKEY=… npm run eval -- --yes
+```
+
+Audio tests (synthetic voices from OpenAI text to speech, never real people; synthetic kitchen noise mixed at 20/10/5 dB; clean clips in `eval/speech/fixtures/clean`, mixes rebuilt by `python3 scripts/speech/make_fixtures.py --no-tts`):
+
+```bash
+EVAL_BASE=… ADMIN_PASSKEY=… npm run eval:speech-audio -- --yes
+```
+
+```bash
+EVAL_BASE=… ADMIN_PASSKEY=… npm run eval:speech-mic -- --yes
 ```
 
 The pre-commit hook (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) blocks anything that looks like a key (`sk-…`, `AIza…`, private keys, `.env` files).

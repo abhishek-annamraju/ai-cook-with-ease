@@ -46,6 +46,12 @@ The glossary lookup trusted the model's English name before the creator's word. 
 
 **Also led astray (smaller):** a code comment claimed our voice command words were "adapted from" another project's word list. That repo was never reachable from the sandbox, so the claim wasn't true (the ideas came from the brief). It was caught in doc review and corrected; THIRD_PARTY.md now says "as described in the brief, no code copied".
 
+## /test tab (evaluation)
+
+Built in 10 commits: AI call logger + pricing config; golden set (5 videos + 1 refusal) with overrides; deterministic scoring; streamed run API with budget; the /test tab with diff, traps, waterfall and cached re-run; speech layer A (74 phrases), layer B (audio fixtures, noise mixes, Chromium fake microphone); manual checklist and read-aloud checks; ground-truth editor, export and `npm run eval`; a one-button "Start testing" with a KPI board.
+
+Real bugs the suite found and fixed: TV/chatter ("next on the news") and mid-sentence command words fired navigation; "nex, I added too much salt" missed Help!; "five-minute" (as speech to text writes it) missed the timer; spoken "how much" answers lost their honesty ("a pinch" became "1/8 tsp"); the intent model treated "pass the salt please" as a question; "1/4 tsp" was read "1 over 4"; Hindi read-aloud said "tsp" and "half"; speech to text invented commands from kitchen noise.
+
 ## Session logs
 
 The full Claude Code session (prompts, tool calls, outputs) is exported separately with the submission. Export it from the Claude Code session menu.

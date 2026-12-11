@@ -10,7 +10,10 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "secrets:check": "node scripts/check-secrets.mjs",
-    "eval": "tsx eval/run.ts"
+    "eval": "tsx scripts/eval.ts",
+    "eval:legacy": "tsx eval/run.ts",
+    "eval:speech-audio": "node scripts/speech/layer-b.mjs",
+    "eval:speech-mic": "node scripts/speech/fake-mic.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

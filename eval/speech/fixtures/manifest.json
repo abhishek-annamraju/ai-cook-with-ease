@@ -53,6 +53,30 @@
       "nexJustSaid": "Step 6. Heat two tablespoons of ghee in a pan and add the cumin seeds. It's ready when they splutter.",
       "speechStart": 1.0,
       "speechSeconds": 5.5
+    },
+    {
+      "id": "noise-burst-1",
+      "text": "",
+      "expected": "none",
+      "nexJustSaid": null,
+      "speechStart": 0.5,
+      "speechSeconds": 2.5
+    },
+    {
+      "id": "noise-burst-2",
+      "text": "",
+      "expected": "none",
+      "nexJustSaid": null,
+      "speechStart": 0.5,
+      "speechSeconds": 2.5
+    },
+    {
+      "id": "noise-burst-3",
+      "text": "",
+      "expected": "none",
+      "nexJustSaid": null,
+      "speechStart": 0.5,
+      "speechSeconds": 2.5
     }
   ]
 }
