@@ -15,12 +15,18 @@ export interface SessionRun {
   calls: Array<{ what: string; ms: number; costUsd: number; status: string }>;
   ttsNote: string;
 }
+/** The Playwright fake-microphone run on the real cook page (scripts/speech/fake-mic.cjs). */
+export interface BrowserMicDoc {
+  ranAt: string;
+  rows: Array<{ fixture: string; noise: string; expected: string; sttCalls: number; heard: string[]; result: string; ok: boolean }>;
+  noiseOnly: { seconds: number; sttCalls: number; triggers: number } | null;
+}
 export interface SpeechDoc {
   ranAt: string;
   /** false = rules only: the phrases handed to the AI were not asked, and count as not correct. */
   aiAsked?: boolean;
   layerA: { total: number; correct: number; falseTriggers: number; negatives: number; ruleShare: number; medianRuleMs: number | null; medianAiMs: number | null; aiCostUsd: number; rows: Array<{ text: string; lang: string; group: string; expected: string; actual: string; route: string; ok: boolean; ms: number }> };
-  layerB?: { note: string; rows: Array<{ fixture: string; noise: string; detected: boolean; intentOk: boolean; ms: number | null; costUsd: number }> } | null;
+  layerB?: { ranAt?: string; note: string; rows: Array<{ fixture: string; noise: string; heard?: string; actual?: string; route?: string; detected: boolean; intentOk: boolean; ms: number | null; costUsd: number }>; browser?: BrowserMicDoc | null } | null;
   tts?: { steps: number; ok: number; issues: string[] } | null;
 }
 

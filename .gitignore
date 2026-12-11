@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# speech layer B noise mixes (rebuilt by scripts/speech/make_fixtures.py)
+eval/speech/fixtures/mix/

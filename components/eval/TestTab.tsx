@@ -11,6 +11,12 @@ import type { GoldenOverride } from "@/lib/eval/golden";
 import { SpeechPanel } from "./SpeechPanel";
 import { GroundTruthEditor } from "./GroundTruthEditor";
 import { ManualChecklist } from "./ManualChecklist";
+import { KpiBoard } from "./KpiBoard";
+import { kpis } from "@/lib/eval/kpis";
+import { UTTERANCES } from "@/lib/eval/speech/utterances";
+import fixtures from "@/eval/speech/fixtures/manifest.json";
+
+const AUDIO_CLIPS = fixtures.fixtures.length * (fixtures.snrDb.length + 1);
 
 type Golden = GoldenCase & { openQuestions: string[] };
 interface Data {
@@ -68,6 +74,10 @@ export function TestTab() {
   const [open, setOpen] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<null | { ids: string[]; mode: "first" | "cached"; totalUsd: number; maxUsd: number }>(null);
   const [raw, setRaw] = useState(false);
+  // "Start testing": one confirm, then every suite in order. phase = what is running now (null = idle).
+  const [suite, setSuite] = useState<null | { totalUsd: number; maxUsd: number; cases: number; aiPhrases: number }>(null);
+  const [phase, setPhase] = useState<string | null>(null);
+  const [lastRun, setLastRun] = useState<string | null>(null);
   const headers = useMemo(() => ({ "x-admin-passkey": key, "content-type": "application/json" }), [key]);
 
   const load = useCallback(async () => {
@@ -85,9 +95,11 @@ export function TestTab() {
     setConfirm({ ids, mode, totalUsd: j.totalUsd, maxUsd: j.maxUsd });
   }
 
-  async function run(ids: string[], mode: "first" | "cached") {
+  /** Runs the cases one by one; returns the ids that produced a recipe, and whether the budget stopped it. */
+  async function run(ids: string[], mode: "first" | "cached", runId = `${mode}${Date.now()}`): Promise<{ recipes: string[]; stopped: boolean }> {
     setConfirm(null);
-    const runId = `${mode}${Date.now()}`;
+    const recipes: string[] = [];
+    let stopped = false;
     for (const id of ids) {
       setRunning((m) => ({ ...m, [id]: "Starting…" }));
       try {
@@ -95,7 +107,10 @@ export function TestTab() {
         if (!res.ok || !res.body) {
           const j = await res.json().catch(() => ({}));
           setRunning((m) => ({ ...m, [id]: `✗ ${j.error ?? res.status}` }));
-          if (res.status === 402) break; // over the run budget: stop the whole run
+          if (res.status === 402) {
+            stopped = true; // over the run budget: stop the whole run
+            break;
+          }
           continue;
         }
         const reader = res.body.getReader();
@@ -110,7 +125,10 @@ export function TestTab() {
           for (const line of lines.filter(Boolean)) {
             const ev = JSON.parse(line);
             if (ev.type === "progress") setRunning((m) => ({ ...m, [id]: `${(ev.atMs / 1000).toFixed(1)} s · ${ev.message}` }));
-            if (ev.type === "result") setData((d) => (d ? { ...d, results: { ...d.results, [id]: { ...d.results[id], [mode]: ev.run } } } : d));
+            if (ev.type === "result") {
+              setData((d) => (d ? { ...d, results: { ...d.results, [id]: { ...d.results[id], [mode]: ev.run } } } : d));
+              if (ev.run?.outcome?.kind === "recipe") recipes.push(id);
+            }
             if (ev.type === "error") setRunning((m) => ({ ...m, [id]: `✗ ${ev.error}` }));
           }
         }
@@ -123,11 +141,49 @@ export function TestTab() {
         setRunning((m) => ({ ...m, [id]: `✗ ${e instanceof Error ? e.message : "failed"}` }));
       }
     }
+    return { recipes, stopped };
   }
 
-  async function runSession(id: string) {
+  /** The estimate for everything "Start testing" does, shown once before anything is spent. */
+  async function askSuite() {
+    setError(null);
+    const [cases, speech] = await Promise.all([fetch(`/api/eval/run?ids=${data!.golden.map((c) => c.id).join(",")}&mode=first`, { headers }), fetch("/api/eval/speech", { headers })]);
+    const c = await cases.json();
+    const sp = await speech.json();
+    if (!cases.ok || !speech.ok) return setError(c.error ?? sp.error ?? "Couldn't estimate the run");
+    const sessionUsd = data!.results[data!.golden[0].id]?.session?.costUsd ?? 0.01;
+    setSuite({ totalUsd: c.totalUsd + sessionUsd + sp.totalUsd, maxUsd: c.maxUsd, cases: data!.golden.length, aiPhrases: sp.aiPhrases });
+  }
+
+  /** Every suite, in order, sharing one budget (EVAL_MAX_USD): recipes → cached re-run → a cook session → voice. */
+  async function startSuite() {
+    setSuite(null);
+    const runId = `suite${Date.now()}`;
+    const ids = data!.golden.map((c) => c.id);
+    try {
+      setPhase(`1/4 · Running ${ids.length} videos through the real pipeline`);
+      const first = await run(ids, "first", runId);
+      if (first.stopped) return setError("Stopped: the run reached its budget (EVAL_MAX_USD).");
+      if (first.recipes.length) {
+        setPhase(`2/4 · Re-running ${first.recipes.length} from the cache (should cost $0)`);
+        await run(first.recipes, "cached", runId);
+        setPhase("3/4 · Cook session: read aloud, 3 questions, Help!, less oil, Hindi view");
+        await runSession(first.recipes[0], runId);
+      }
+      setPhase(`4/4 · Voice: ${UTTERANCES.length} phrases through the rules, unclear ones to the AI`);
+      const r = await fetch("/api/eval/speech", { method: "POST", headers, body: JSON.stringify({ layer: "A", withAi: true, confirm: true, runId }) });
+      const sp = await r.json();
+      if (r.ok) setData((d) => (d ? { ...d, speech: sp as SpeechDoc } : d));
+      else setError(sp.error ?? "Voice test failed");
+      setLastRun(new Date().toLocaleString());
+    } finally {
+      setPhase(null);
+    }
+  }
+
+  async function runSession(id: string, runId?: string) {
     setRunning((m) => ({ ...m, [id]: "Cook session: questions, Help!, a version, Hindi view…" }));
-    const r = await fetch("/api/eval/run", { method: "POST", headers, body: JSON.stringify({ id, mode: "session", confirm: true }) });
+    const r = await fetch("/api/eval/run", { method: "POST", headers, body: JSON.stringify({ id, mode: "session", confirm: true, runId }) });
     const j = await r.json();
     setRunning((m) => {
       const next = { ...m };
@@ -177,9 +233,12 @@ export function TestTab() {
             Real production pipeline on {data.golden.length - 1} golden videos + 1 refusal. Ground truth = what&rsquo;s said or shown in the video; the written recipe is the backup. Evaluation calls are tagged &ldquo;eval&rdquo; and never count as real use. Budget per run: {money(data.maxUsd, 2)} (EVAL_MAX_USD). Prices last checked {data.pricingLastChecked}.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button className="btn btn-primary btn-sm" onClick={() => void ask(ids, "first")}>Run all</button>
-          <button className="btn btn-ghost btn-sm" onClick={() => void ask(ids, "cached")}>Re-run cached</button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="btn btn-primary" disabled={Boolean(phase)} onClick={() => void askSuite()}>
+            {phase ? "Testing…" : "Start testing"}
+          </button>
+          <button className="btn btn-ghost btn-sm" disabled={Boolean(phase)} onClick={() => void ask(ids, "first")}>Recipes only</button>
+          <button className="btn btn-ghost btn-sm" disabled={Boolean(phase)} onClick={() => void ask(ids, "cached")}>Re-run cached</button>
           <button
             className="btn btn-ghost btn-sm"
             onClick={() => {
@@ -193,22 +252,22 @@ export function TestTab() {
       </div>
       {error && <p role="alert" className="font-semibold text-chilli">{error}</p>}
 
-      {/* §6.3 headline numbers */}
-      <section aria-label="Summary" className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
-        {[
-          ["Avg cost / recipe", `${money(s.avgCostUsd)} (max ${money(s.maxCostUsd)})`],
-          ["Cook session", money(s.avgSessionUsd)],
-          ["Time to result", `${secs(s.medianTimeMs)} median · ${secs(s.p90TimeMs)} p90`],
-          ["Cached re-run", `${money(s.cachedAvgCostUsd)} · ${secs(s.cachedMedianTimeMs)}`],
-          ["Recipes per $20", s.recipesPer20?.toLocaleString() ?? "–"],
-          ["1,000 users / month", money(s.costPer1000UsersUsd, 2)],
-        ].map(([k, v]) => (
-          <div key={k} className="card p-3">
-            <p className="text-xs text-muted">{k}</p>
-            <p className="font-mono text-sm font-bold">{v}</p>
-          </div>
-        ))}
-      </section>
+      {phase && (
+        <p role="status" className="rounded-xl bg-sky-soft px-3 py-2 text-sm font-semibold">
+          <span aria-hidden>⏳ </span>
+          {phase}
+        </p>
+      )}
+
+      {/* Everything that matters, on top: the test set and every KPI with its target. */}
+      <KpiBoard
+        golden={data.golden}
+        kpis={kpis(data.golden, data.results, data.speech)}
+        statusOf={(id) => (running[id] ? "running…" : (data.results[id]?.first?.score.status ?? "not run").replace("_", " "))}
+        speechPhrases={UTTERANCES.length}
+        audioClips={AUDIO_CLIPS}
+        lastRun={lastRun ?? (data.speech?.ranAt ? data.speech.ranAt.slice(0, 16).replace("T", " ") : null)}
+      />
 
       {/* §3.1 overview */}
       <div className="card overflow-x-auto p-0">
@@ -285,6 +344,26 @@ export function TestTab() {
       <ManualChecklist headers={headers} value={data.checklist} onSaved={(checklist) => setData({ ...data, checklist })} />
       <GroundTruthEditor headers={headers} golden={data.golden} overrides={data.overrides} onSaved={() => void load()} />
 
+      <Dialog open={Boolean(suite)} onClose={() => setSuite(null)} title="Start testing">
+        {suite && (
+          <div className="space-y-3 text-sm">
+            <p>Runs, in order, with real AI calls (tagged &ldquo;eval&rdquo;, never counted as real use):</p>
+            <ol className="list-decimal space-y-0.5 pl-5">
+              <li>{suite.cases} videos through the real pipeline, scored against the ground truth</li>
+              <li>The same videos again from the cache (should cost $0)</li>
+              <li>One scripted cook session (questions, Help!, less oil, Hindi view)</li>
+              <li>{UTTERANCES.length} voice phrases; {suite.aiPhrases} unclear ones go to the AI</li>
+            </ol>
+            <p>
+              Estimated <b>{money(suite.totalUsd, 3)}</b>. Everything stops at {money(suite.maxUsd, 2)} (EVAL_MAX_USD). Audio tests with a microphone run from the command line (<code>scripts/speech</code>); their last results show here.
+            </p>
+            <div className="flex gap-2">
+              <button className="btn btn-primary" onClick={() => void startSuite()}>Start</button>
+              <button className="btn btn-ghost" onClick={() => setSuite(null)}>Cancel</button>
+            </div>
+          </div>
+        )}
+      </Dialog>
       <Dialog open={Boolean(confirm)} onClose={() => setConfirm(null)} title={confirm?.mode === "cached" ? "Re-run from the cache" : "Run with real AI calls"}>
         {confirm && (
           <div className="space-y-3">

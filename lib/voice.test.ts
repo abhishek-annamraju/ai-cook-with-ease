@@ -17,6 +17,9 @@ describe("parseCommand", () => {
     expect(parseCommand("add 2 more minutes")).toEqual({ type: "timerAdd", minutes: 2 });
     expect(parseCommand("do minute aur")).toEqual({ type: "timerAdd", minutes: 2 });
     expect(parseCommand("5 minute aur badhao")).toEqual({ type: "timerAdd", minutes: 5 });
+    // speech to text writes "five-minute" with a hyphen (found by speech layer B)
+    expect(parseCommand("Set five-minute timer")).toEqual({ type: "timerAdd", minutes: 5 });
+    expect(parseCommand("set 5-minute timer")).toEqual({ type: "timerAdd", minutes: 5 });
   });
 
   it("how much + which ingredient", () => {

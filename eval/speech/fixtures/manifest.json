@@ -1,0 +1,58 @@
+{
+  "sampleRate": 16000,
+  "snrDb": [
+    20,
+    10,
+    5
+  ],
+  "fixtures": [
+    {
+      "id": "next-step",
+      "text": "next step",
+      "expected": "next",
+      "nexJustSaid": null,
+      "speechStart": 1.0,
+      "speechSeconds": 1.45
+    },
+    {
+      "id": "how-much-salt",
+      "text": "how much salt do I add?",
+      "expected": "howMuch:salt",
+      "nexJustSaid": null,
+      "speechStart": 1.0,
+      "speechSeconds": 2.8
+    },
+    {
+      "id": "timer-5",
+      "text": "set 5 minute timer",
+      "expected": "timerAdd:5",
+      "nexJustSaid": null,
+      "speechStart": 1.0,
+      "speechSeconds": 2.6
+    },
+    {
+      "id": "agla-step",
+      "text": "agla step",
+      "expected": "next",
+      "nexJustSaid": null,
+      "speechStart": 1.0,
+      "speechSeconds": 1.8
+    },
+    {
+      "id": "go-back",
+      "text": "go back",
+      "expected": "back",
+      "nexJustSaid": null,
+      "speechStart": 1.0,
+      "speechSeconds": 2.8
+    },
+    {
+      "id": "nex-self",
+      "text": "Heat two tablespoons of ghee in a pan and add the cumin seeds.",
+      "expected": "none",
+      "nexJustSaid": "Step 6. Heat two tablespoons of ghee in a pan and add the cumin seeds. It's ready when they splutter.",
+      "speechStart": 1.0,
+      "speechSeconds": 5.5
+    }
+  ]
+}

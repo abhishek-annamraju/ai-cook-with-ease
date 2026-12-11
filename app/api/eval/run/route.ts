@@ -37,19 +37,21 @@ export async function POST(request: Request) {
   const golden = (await loadGolden()).find((c) => c.id === body.id);
   if (!golden) return Response.json({ error: "Unknown case" }, { status: 404 });
   // A scripted cook session on the case's recipe (from its last run): questions, Help!, a version, Hindi view.
-  if (body.mode === "session") {
-    const results = await getDoc<Results>(EVAL_RESULTS, {});
-    const recipe = results[golden.id]?.first?.recipe ?? results[golden.id]?.cached?.recipe;
-    if (!recipe) return Response.json({ error: "Run the case first: the cook session needs its recipe." }, { status: 409 });
-    const session = await runSession(recipe);
-    await setDoc(EVAL_RESULTS, { ...results, [golden.id]: { ...results[golden.id], session } });
-    return Response.json({ type: "session", session });
-  }
   const mode = body.mode === "cached" ? "cached" : "first";
   const runKey = `eval_run_${String(body.runId ?? "single").replace(/\W/g, "").slice(0, 40)}`;
   const spent = await getDoc<number>(runKey, 0);
   const max = evalMaxUsd();
   if (spent >= max) return Response.json({ error: `This run has spent ${usd(spent)}, at the ${usd(max)} limit (EVAL_MAX_USD). Start a new run to continue.` }, { status: 402 });
+  if (body.mode === "session") {
+    const results = await getDoc<Results>(EVAL_RESULTS, {});
+    const recipe = results[golden.id]?.first?.recipe ?? results[golden.id]?.cached?.recipe;
+    if (!recipe) return Response.json({ error: "Run the case first: the cook session needs its recipe." }, { status: 409 });
+    const session = await runSession(recipe);
+    await setDoc(runKey, spent + session.costUsd);
+    await setDoc(EVAL_RESULTS, { ...results, [golden.id]: { ...results[golden.id], session } });
+    return Response.json({ type: "session", session });
+  }
+
 
   const enc = new TextEncoder();
   const stream = new ReadableStream({

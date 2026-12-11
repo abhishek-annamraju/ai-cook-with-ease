@@ -24,7 +24,7 @@ export function labelOfIntent(out: { action?: string; item?: string | null; numb
   return a;
 }
 
-const ask = (text: string) =>
+export const askIntent = (text: string) =>
   intent(
     new Request("http://eval.local/api/intent", {
       method: "POST",
@@ -50,7 +50,7 @@ export async function runSpeechA(withAi: boolean, budgetUsd: number): Promise<Sp
           if (spent >= budgetUsd) break;
           const t = Date.now();
           try {
-            const out = (await (await ask(r.text)).json()) as { action?: string; item?: string | null; number?: number | null };
+            const out = (await (await askIntent(r.text)).json()) as { action?: string; item?: string | null; number?: number | null };
             r.actual = labelOfIntent(out);
           } catch {
             r.actual = "error";

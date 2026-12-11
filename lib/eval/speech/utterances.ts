@@ -34,7 +34,7 @@ export const UTTERANCES: Utterance[] = [
   // timers and whistles
   ...u("timers", "en", "timerStart", "start timer", "start the timer"),
   ...u("timers", "hinglish", "timerStart", "timer shuru karo", "timer chalu karo"),
-  ...u("timers", "en", "timerAdd:5", "set 5 minute timer"),
+  ...u("timers", "en", "timerAdd:5", "set 5 minute timer", "Set five-minute timer"),
   ...u("timers", "en", "timerAdd:2", "add 2 more minutes"),
   ...u("timers", "hinglish", "timerAdd:2", "2 minute aur badhao"),
   ...u("timers", "en", "timerPause", "pause timer", "stop the timer"),

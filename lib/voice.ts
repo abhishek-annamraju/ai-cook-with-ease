@@ -58,7 +58,7 @@ const NOT_A_THING = new Set(["all", "it", "that", "this", "step", "everything", 
 const has = (s: string, words: string[]) => words.some((w) => new RegExp(`(^|\\s)${w}(\\s|$|[?.!,])`, "i").test(s));
 
 export function parseCommand(raw: string): VoiceCommand {
-  const s = raw.toLowerCase().replace(/[।]/g, " ").replace(/\s+/g, " ").trim();
+  const s = raw.toLowerCase().replace(/[।]/g, " ").replace(/(\w)-(min|minute|minutes|second|seconds)\b/g, "$1 $2").replace(/\s+/g, " ").trim();
   if (!s) return { type: "none" };
 
   // "nex, …" → a question for nex. Speech engines often hear "nex" as "next", so with "next" we also need
