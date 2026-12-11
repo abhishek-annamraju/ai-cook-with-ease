@@ -19,7 +19,7 @@ const FIELDS: Field[] = [
   { k: "storeConversion", label: "Store order rate", step: 0.01, percent: true },
   { k: "basket", label: "Average basket ₹", step: 50 },
   { k: "commission", label: "Affiliate commission", step: 0.005, percent: true },
-  { k: "sponsoredPerCook", label: "Sponsored views / free cook", step: 1 },
+  { k: "sponsoredPerCook", label: "Sponsored views / cook", step: 1 },
   { k: "cpm", label: "Sponsored CPM ₹", step: 10 },
   { k: "cacheHitRate", label: "Imports already cached", step: 0.05, percent: true },
 ];

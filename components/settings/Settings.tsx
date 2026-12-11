@@ -142,7 +142,7 @@ function PlanCard() {
         <input type="checkbox" role="switch" className="!min-h-0 !w-6 h-6 shrink-0 accent-[var(--primary)]" checked={on} onChange={(e) => plan.set({ sponsored: e.target.checked })} />
         <span className="flex-1">
           <span className="font-semibold">Sponsored content</span>
-          <span className="block text-sm text-muted">Labelled brand swaps and tips, never while you cook.{plan.plan !== "free" ? " Off by default on Pro." : ""}</span>
+          <span className="block text-sm text-muted">Labelled brand swaps and tips, never while you cook.</span>
         </span>
       </label>
       <button

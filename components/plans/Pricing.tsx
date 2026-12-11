@@ -118,7 +118,7 @@ export function Pricing() {
       </section>
 
       <p className="text-xs text-muted">
-        Demo: no payments are taken. Prices outside India and the US are rounded local equivalents. Sponsored content is always labelled, and never appears while you cook.
+        Demo: no payments are taken. Prices outside India and the US are rounded local equivalents. Sponsored content is always labelled, never appears while you cook, and can be turned off in Settings.
       </p>
     </div>
   );

@@ -8,6 +8,7 @@ import { LangToggle } from "./LangToggle";
 
 const LINKS = [
   { href: "/library", label: "My recipes", icon: "📒" },
+  { href: "/pricing", label: "Plans", icon: "⭐" },
   { href: "/settings", label: "Settings", icon: "⚙️" },
 ];
 

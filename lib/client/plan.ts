@@ -26,8 +26,8 @@ export const usePlan = create<PlanState>()(
 const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 export const importsThisMonth = () => usePlan.getState().imports[monthKey()] ?? 0;
 
-/** Sponsored swaps / appliance tags / partner cards: on for Free, off for Pro, unless the cook chose. */
-export const sponsoredOn = (s: Pick<PlanState, "plan" | "sponsored">) => s.sponsored ?? s.plan === "free";
+/** Sponsored swaps / appliance tags / partner cards: on by default (every plan), until the cook turns them off. */
+export const sponsoredOn = (s: Pick<PlanState, "plan" | "sponsored">) => s.sponsored ?? true;
 
 /** The Pro sheet, at most once per browser session and never during cooking (callers are outside cook mode). */
 export function openUpsell(reason: string): boolean {

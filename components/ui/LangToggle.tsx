@@ -27,9 +27,12 @@ export function LangToggle({ className }: { className?: string }) {
           type="button"
           aria-pressed={english === en}
           onClick={() => set(en as boolean)}
-          className={clsx("min-h-[32px] rounded-full px-3", english === en ? "bg-foreground text-surface" : "text-muted hover:text-foreground")}
+          className={clsx("min-h-[32px] rounded-full px-2 sm:px-3", english === en ? "bg-foreground text-surface" : "text-muted hover:text-foreground")}
+          aria-label={label as string}
         >
-          {label as string}
+          {/* Small phones: "EN" / "HI" so the top bar fits with Listen, Hands-free and Plans. */}
+          <span className="max-sm:hidden">{label as string}</span>
+          <span className="sm:hidden" aria-hidden>{en ? "EN" : "HI"}</span>
         </button>
       ))}
     </div>

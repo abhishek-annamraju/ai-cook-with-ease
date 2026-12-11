@@ -286,7 +286,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     <div className="relative flex shrink-0 items-center gap-1.5 print:hidden">
       {speechSupported() && (
         <button
-          className="chip"
+          className="chip max-sm:!min-w-0 max-sm:!px-2"
           aria-pressed={speaking}
           onClick={() => {
             if (speaking) {
@@ -301,7 +301,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
       )}
       {recognitionSupported() && (
         <button
-          className="chip"
+          className="chip max-sm:!min-w-0 max-sm:!px-2"
           data-tour="stage-mic"
           aria-pressed={prefs.handsFree}
           onClick={() => {

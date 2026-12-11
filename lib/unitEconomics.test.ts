@@ -8,7 +8,7 @@ describe("illustrative unit economics", () => {
     expect(r.funnel.household).toBe(45);
     expect(r.funnel.pro).toBe(255);
     expect(r.funnel.imports).toBe(40000);
-    expect(r.funnel.sponsoredImpressions).toBe(9700 * 6); // free users only
+    expect(r.funnel.sponsoredImpressions).toBe(10000 * 6); // on by default for every plan
   });
   it("computes revenue, AI cost and margin", () => {
     expect(r.revenue.subscriptions).toBe(255 * 110 + 45 * 199);

@@ -13,7 +13,7 @@ export interface Assumptions {
   storeConversion: number; // share of those clicks that become an order
   basket: number; // ₹ average order
   commission: number; // affiliate commission (0..1)
-  sponsoredPerCook: number; // sponsored impressions per *free* active per month (max 1 per screen keeps this low)
+  sponsoredPerCook: number; // sponsored impressions per active cook per month (max 1 per screen keeps this low)
   cpm: number; // ₹ per 1,000 sponsored impressions
   cacheHitRate: number; // share of imports already in the recipe cache (same video imported before): no AI cost
   aiCostPerRecipe: number; // ₹ AI cost per imported recipe (parsing + its questions, versions, translation)
@@ -39,11 +39,10 @@ export function unitEconomics(a: Assumptions) {
   const paid = Math.round(a.activeCooks * a.proConversion);
   const household = Math.round(paid * a.householdShare);
   const pro = paid - household;
-  const free = a.activeCooks - paid;
   const imports = Math.round(a.activeCooks * a.importsPerCook);
   const affiliateClicks = Math.round(a.activeCooks * a.getItClickRate);
   const orders = affiliateClicks * a.storeConversion;
-  const sponsoredImpressions = Math.round(free * a.sponsoredPerCook); // Pro: sponsored off by default
+  const sponsoredImpressions = Math.round(a.activeCooks * a.sponsoredPerCook); // on by default for every plan
   const revenue = {
     subscriptions: pro * a.proMonthly + household * a.householdMonthly,
     affiliate: orders * a.basket * a.commission,
