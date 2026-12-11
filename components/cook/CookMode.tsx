@@ -125,7 +125,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
       setCaption({ text, mood, step: /^Step \d+\./.test(text) });
       if (!usePrefs.getState().voiceOn || !speechSupported()) return;
       setSpeaking(true);
-      speak(text, usePrefs.getState().language, { onEnd: () => setSpeaking(false) });
+      speak(text, usePrefs.getState().language, { onEnd: () => setSpeaking(false), mood });
     },
     [],
   );

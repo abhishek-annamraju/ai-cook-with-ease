@@ -92,3 +92,16 @@ export function routePhrase(heard: string, ctx: RouteContext = {}): Route {
 
   return { via: "ai", reason: "not a known phrase" };
 }
+
+/**
+ * Does the phrase stop mid-thought? A pause in "I don't have … turmeric powder" splits it in two, so a phrase
+ * ending like this waits a few seconds for the rest instead of being acted on (or thrown away) on its own.
+ */
+const DANGLING_END = /\b(i|i'm|im|we|you|don'?t|do not|have|has|got|add|put|use|the|a|an|of|for|with|some|more|how|what|where|which|when|and|or|but|is|are|it's|to|aur|ka|ki|ke|ko|mein|mere|mera|paas|kya|kitna|kitni|bhi)$/i;
+export function isDangling(text: string): boolean {
+  const t = text.trim().replace(/[,…-]+$/, "");
+  if (!t || /[.?!।]$/.test(t)) return false;
+  const w = t.split(/\s+/);
+  if (w.length === 1 && /^(next|back|repeat|stop|wait|done|yes|no|ok|okay|agla|peeche|dobara|ruko|help)$/i.test(t)) return false;
+  return DANGLING_END.test(t) || /\bhow (much|many)$/i.test(t);
+}

@@ -143,6 +143,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
   const [speaking, setSpeaking] = useState(false);
   const [lastSaid, setLastSaid] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
+  const [joined, setJoined] = useState<string | null>(null); // the whole phrase, when a pause split it (or OpenAI re-heard it)
   const say = (t: string) => {
     setLastSaid(t);
     if (!speechSupported() || !usePrefs.getState().voiceOn) return;
@@ -194,6 +195,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
       // The orchestrator decides: on-device match (free), Claude Haiku for what it can't place, a stronger model to
       // fix a mistake ("no no, I meant…"), or ignore.
       const r = await hear(heard, alternatives, ctx(), setThinking, { retranscribe: meta?.retranscribe });
+      setJoined(r.heard && r.heard !== heard ? r.heard : null);
       apply(r, { text: r.heard ?? heard, alternatives });
     },
   });
@@ -313,7 +315,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
               ) : listener.work === "writing" ? (
                 "Writing it down…"
               ) : listener.heard ? (
-                <>Heard &ldquo;{listener.heard}&rdquo;</>
+                <>Heard &ldquo;{joined ?? listener.heard}&rdquo;</>
               ) : (
                 "Listening — say “next”"
               )}

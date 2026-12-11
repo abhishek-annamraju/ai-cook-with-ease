@@ -1,9 +1,11 @@
 "use client";
 import { describeCommand, fromIntent, invertCommand, type VoiceCommand } from "@/lib/voice";
-import { routePhrase } from "@/lib/voiceRoute";
+import { isDangling, routePhrase } from "@/lib/voiceRoute";
 import { lastSpoken } from "@/lib/client/speech";
 
 const recentAi: { text: string; at: number }[] = [];
+/** The first half of a phrase a pause cut short ("I don't have"), waiting for the rest. */
+let fragment: { text: string; at: number; stage: string } | null = null;
 
 /** The last thing nex did because of something the cook said: kept so "no no, I meant…" can fix it. */
 let lastAction: { said: string; alternatives: string[]; command: VoiceCommand; at: number; ctx: HearContext } | null = null;
@@ -45,8 +47,10 @@ export interface HearResult {
   say?: string;
   /** Who decided: the free on-device rules can be escalated to the AI if the screen can't act on their answer. */
   via?: "device" | "ai" | "fix";
-  /** The words finally used (OpenAI's, if Auto hearing re-heard the phrase). */
+  /** The words finally used (OpenAI's, if Auto hearing re-heard the phrase; joined, if a pause split it). */
   heard?: string;
+  /** The phrase stopped mid-thought ("I don't have…"): waiting a moment for the rest. */
+  waiting?: boolean;
 }
 
 /** What nex is asked when the cook doesn't have an ingredient (the cheap "Ask nex" model answers). */
@@ -92,12 +96,25 @@ export async function hear(
   opts: { retranscribe?: () => Promise<string | null> } = {},
 ): Promise<HearResult> {
   const now = Date.now();
+  // A pause split the phrase ("I don't have" … "turmeric powder"): join it with what came just before.
+  let stitched = false;
+  if (fragment && now - fragment.at < 5000 && fragment.stage === ctx.stage) {
+    text = `${fragment.text} ${text}`.trim();
+    alternatives = [text];
+    stitched = true;
+  }
+  fragment = null;
+  if (isDangling(text)) {
+    fragment = { text, at: now, stage: ctx.stage };
+    return { commands: [], waiting: true, heard: text };
+  }
   while (recentAi.length && now - recentAi[0].at > 60_000) recentAi.shift();
   const routeOf = (t: string) => routePhrase(t, { items: ctx.items, lastSpoken: lastSpoken(), recentAi, now: Date.now(), lastActionAt: lastAction?.at ?? null });
   let route = routeOf(text);
 
   // Auto hearing: the browser's words didn't make sense → re-hear the same audio with OpenAI (a few tenths of a cent).
-  if ((route.via === "ai" || route.via === "fix") && opts.retranscribe) {
+  // (Not for a stitched phrase: the recording only holds its second half.)
+  if ((route.via === "ai" || route.via === "fix") && opts.retranscribe && !stitched) {
     onThinking?.(true);
     const better = await opts.retranscribe().catch(() => null);
     onThinking?.(false);

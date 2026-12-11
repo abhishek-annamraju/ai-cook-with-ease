@@ -63,6 +63,10 @@ Living document. Each entry gives the decision, why, and what would change it.
     - When headphones with a mic connect (AirPods, Buds, Bluetooth, "Headset"…), it switches to them and says "Listening with AirPods Pro". When they disconnect, it goes back to the default.
     - A 🎙️ picker (in the listening bubble, cook mode's bar and Settings) lets the cook choose any mic. A manual choice is remembered and stops automatic switching.
     - If the chosen mic isn't the system default, Auto hearing listens through the app's own recorder (which can use any mic) instead of the browser's recognizer, so the headset is really used.
+18n. **Phrases split by a pause, and nex's voice.**
+    - **Joining split phrases:** "I don't have … turmeric powder" arrived as two phrases, and only the second was acted on. A phrase that stops mid-thought (`isDangling`: ends in "have", "add the", "how much", "mere paas"…) now waits up to 5 s and is joined with the next. Complete answers ("no no", "what do I need", "next") are never held.
+    - **Free voice:** device voices are scored (Indian English first; known female voices such as Neerja, Heera, Swara, Veena and Lekha up; male voices down; "Natural" voices up) and spoken at a slightly higher pitch. Pitch and pace follow nex's mood: brighter when happy, softer and slower when something's wrong.
+    - **OpenAI voice (paid, off by default):** an admin option "nex's voice" uses `gpt-4o-mini-tts`, instructed to sound like a gentle young Indian girl with Indian pronunciation of food words and a feeling per mood. About 1.5¢ per spoken minute; first sentence in about 1.7 s; falls back to the browser voice on any error. The voice is set with `NEX_TTS_VOICE` (default "coral").
 18c. **Cost rows are written with `after()`.** They used to be fire-and-forget; on a serverless host the function is frozen once the response is sent, so the Neon insert was often lost and the admin showed $0. The admin now also says where costs are kept (database, memory, or the database error).
 
 ## Deferred / changed

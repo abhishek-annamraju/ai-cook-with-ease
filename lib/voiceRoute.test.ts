@@ -82,3 +82,20 @@ describe("echo vs the cook repeating nex's suggestion", () => {
     expect(routePhrase("what do I need", { lastSpoken, now: 1_004_000 }).via).toBe("device");
   });
 });
+
+describe("phrases cut by a pause", () => {
+  it("knows when a phrase stops mid-thought", async () => {
+    const { isDangling } = await import("./voiceRoute");
+    for (const t of ["I don't have", "add the", "how much", "mere paas", "can I use", "we need some", "I want to use"]) expect(isDangling(t), t).toBe(true);
+    for (const t of ["next", "I don't have turmeric", "turmeric powder", "serves 4", "no", "done"]) expect(isDangling(t), t).toBe(false);
+  });
+});
+
+describe("corrections aren't held back", () => {
+  it("'no no' is complete", async () => {
+    const { isDangling } = await import("./voiceRoute");
+    expect(isDangling("no no")).toBe(false);
+    expect(isDangling("nahi nahi")).toBe(false);
+    expect(isDangling("what do I need")).toBe(false);
+  });
+});

@@ -7,21 +7,36 @@ import { useMics } from "./mic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /**
- * Text-to-speech in Indian English / Hindi using the device's own voices (free, offline on most phones).
- * Voices built into the device are preferred: Chrome's online voices stream from Google and can come in breaks.
+ * nex's voice from the device's own voices (free). nex should sound like a gentle, young Indian girl, so voices
+ * are scored: Indian English (or Hindi) first, known female voices up (Microsoft Neerja/Heera/Swara, Apple
+ * Veena/Lekha, Google हिन्दी…), known male voices down, "Natural" voices up. Google's online voices in Chrome
+ * can come in breaks, so built-in voices win a tie.
  */
+const FEMALE = /neerja|heera|swara|aashi|ananya|kavya|veena|lekha|kalpana|google हिन्दी|female|samantha|zira|susan|hazel|libby|sonia|aria|jenny|ava|karen|moira|tessa/i;
+const MALE = /rishi|ravi|hemant|prabhat|madhur|kunal|male|david|mark|daniel|fred|alex|george|guy|ryan|thomas|aaron/i;
 export function pickVoice(lang: "en" | "hi" | "hinglish"): SpeechSynthesisVoice | null {
   if (typeof speechSynthesis === "undefined") return null;
   const voices = speechSynthesis.getVoices();
-  const want = lang === "hi" ? ["hi-IN", "hi"] : ["en-IN", "en-GB", "en-US", "en", "hi-IN"];
-  for (const local of [true, false]) {
-    for (const w of want) {
-      const v = voices.find((x) => x.localService === local && x.lang.replace("_", "-").toLowerCase().startsWith(w.toLowerCase()));
-      if (v) return v;
-    }
-  }
-  return null;
+  const score = (v: SpeechSynthesisVoice) => {
+    const l = v.lang.replace("_", "-").toLowerCase();
+    let sc = lang === "hi" ? (l.startsWith("hi") ? 10 : l === "en-in" ? 4 : -20) : l === "en-in" ? 10 : l.startsWith("hi") ? 5 : l.startsWith("en") ? 3 : -20;
+    if (FEMALE.test(v.name)) sc += 6;
+    if (MALE.test(v.name) && !/female/i.test(v.name)) sc -= 8;
+    if (/natural|neural/i.test(v.name)) sc += 3;
+    if (v.localService) sc += 1;
+    return sc;
+  };
+  return voices.map((v) => [v, score(v)] as const).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
+
+/** Gentle feelings in the voice: a little brighter when happy, softer and slower when something's wrong. */
+const MOOD_VOICE: Record<string, { pitch: number; rate: number }> = {
+  happy: { pitch: 1.3, rate: 1.0 }, excited: { pitch: 1.38, rate: 1.04 }, celebrate: { pitch: 1.38, rate: 1.04 }, cheer: { pitch: 1.34, rate: 1.02 },
+  proud: { pitch: 1.32, rate: 1.0 }, ok: { pitch: 1.28, rate: 1.0 }, tip: { pitch: 1.26, rate: 0.97 }, explaining: { pitch: 1.24, rate: 0.96 },
+  thinking: { pitch: 1.2, rate: 0.94 }, concerned: { pitch: 1.16, rate: 0.9 }, worried: { pitch: 1.16, rate: 0.9 }, oops: { pitch: 1.18, rate: 0.92 },
+  unsure: { pitch: 1.2, rate: 0.94 }, alarm: { pitch: 1.22, rate: 1.02 }, sleepy: { pitch: 1.14, rate: 0.88 },
+};
+export const voiceFor = (mood?: string | null) => MOOD_VOICE[mood ?? ""] ?? { pitch: 1.26, rate: 0.98 };
 
 export function speechSupported() {
   return typeof window !== "undefined" && "speechSynthesis" in window;
@@ -32,6 +47,7 @@ let spoken: { text: string; at: number } | null = null;
 export const lastSpoken = () => spoken;
 
 let speakToken = 0;
+let currentAudio: HTMLAudioElement | null = null;
 let keepAlive: ReturnType<typeof setInterval> | null = null;
 /** The current speech's "finished" callback: a cancel still calls it, so the mic un-pauses. */
 let pendingEnd: (() => void) | null = null;
@@ -46,11 +62,13 @@ const endPending = () => {
  * after another (Chrome cuts off or stutters on long utterances), with a keep-alive so Chrome doesn't pause a
  * long answer half-way. A newer speak() or stopSpeaking() cancels the rest.
  */
-export function speak(text: string, lang: "en" | "hi" | "hinglish", opts: { rate?: number; onEnd?: () => void } = {}) {
+export function speak(text: string, lang: "en" | "hi" | "hinglish", opts: { rate?: number; onEnd?: () => void; mood?: string | null } = {}) {
   spoken = { text, at: Date.now() };
   if (!speechSupported()) return opts.onEnd?.();
   const token = ++speakToken;
   speechSynthesis.cancel();
+  currentAudio?.pause();
+  currentAudio = null;
   endPending();
   if (keepAlive) clearInterval(keepAlive);
   const parts = speechChunks(speakable(text, lang));
@@ -64,12 +82,51 @@ export function speak(text: string, lang: "en" | "hi" | "hinglish", opts: { rate
   };
   pendingEnd = () => opts.onEnd?.();
   if (!parts.length) return done();
-  const say = (i: number) => {
+  loadVoiceConfig();
+  if (speakingMode === "openai") {
+    // All sentences are requested at once and played in order, so nex starts after the first one is ready.
+    const clips = parts.map((t) =>
+      fetch("/api/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: t, mood: opts.mood ?? null, lang }) }).then((r) =>
+        r.ok ? r.blob() : Promise.reject(new Error("tts")),
+      ),
+    );
+    const play = async (i: number) => {
+      if (token !== speakToken) return;
+      if (i >= clips.length) return done();
+      try {
+        const url = URL.createObjectURL(await clips[i]);
+        if (token !== speakToken) return URL.revokeObjectURL(url);
+        const a = new Audio(url);
+        currentAudio = a;
+        a.onended = () => {
+          URL.revokeObjectURL(url);
+          void play(i + 1);
+        };
+        a.onerror = () => {
+          URL.revokeObjectURL(url);
+          void play(i + 1);
+        };
+        await a.play();
+      } catch {
+        // The voice service failed (or autoplay was blocked): say the rest with the browser voice.
+        if (token === speakToken) sayBrowser(i);
+      }
+    };
+    void play(0);
+    return;
+  }
+  sayBrowser(0);
+  function sayBrowser(i: number) {
+    say(i);
+  }
+  function say(i: number) {
     if (token !== speakToken) return;
     const u = new SpeechSynthesisUtterance(parts[i]);
     if (v) u.voice = v;
     u.lang = v?.lang ?? (lang === "hi" ? "hi-IN" : "en-IN");
-    u.rate = opts.rate ?? 0.95;
+    const tone = voiceFor(opts.mood);
+    u.rate = opts.rate ?? tone.rate;
+    u.pitch = tone.pitch; // a lighter, younger voice; brighter or softer with nex's mood
     u.onend = () => (i + 1 < parts.length ? say(i + 1) : done());
     u.onerror = (e) => {
       if ((e as SpeechSynthesisErrorEvent).error === "interrupted" || (e as SpeechSynthesisErrorEvent).error === "canceled") return;
@@ -77,8 +134,7 @@ export function speak(text: string, lang: "en" | "hi" | "hinglish", opts: { rate
       else done();
     };
     speechSynthesis.speak(u);
-  };
-  say(0);
+  }
   // Chrome stops speaking after ~15 s on some voices unless nudged.
   keepAlive = setInterval(() => {
     if (!speechSynthesis.speaking) return;
@@ -89,6 +145,8 @@ export function speak(text: string, lang: "en" | "hi" | "hinglish", opts: { rate
 
 export function stopSpeaking() {
   speakToken++;
+  currentAudio?.pause();
+  currentAudio = null;
   if (keepAlive) clearInterval(keepAlive);
   keepAlive = null;
   if (speechSupported()) speechSynthesis.cancel();
@@ -249,9 +307,19 @@ function useHearingMode(): HearingMode {
     () => "loading" as HearingMode,
   );
   useEffect(() => {
-    hearingFetch ??= fetch("/api/voice-config", { cache: "no-store" })
+    loadVoiceConfig();
+  }, []);
+  return mode;
+}
+
+/** nex's voice: "browser" (free) or "openai" (gpt-4o-mini-tts, a gentle young Indian voice), as the admin chose. */
+let speakingMode: "browser" | "openai" = "browser";
+function loadVoiceConfig() {
+  if (typeof window === "undefined") return;
+  hearingFetch ??= fetch("/api/voice-config", { cache: "no-store" })
       .then((r) => r.json())
-      .then((j: { hearing?: string }) => {
+      .then((j: { hearing?: string; speaking?: string }) => {
+        speakingMode = j.speaking === "openai" ? "openai" : "browser";
         const cloud = cloudHearingSupported();
         if (j.hearing === "auto") {
           // Auto: the browser listens and OpenAI re-hears its misses; no browser recognition (Firefox) → OpenAI does it all.
@@ -259,8 +327,6 @@ function useHearingMode(): HearingMode {
         } else setHearingMode(j.hearing?.startsWith("openai:") && cloud ? "openai" : "browser");
       })
       .catch(() => setHearingMode("browser"));
-  }, []);
-  return mode;
 }
 
 /* ---------- Auto hearing's listening language, learned from what OpenAI had to re-hear ---------- */

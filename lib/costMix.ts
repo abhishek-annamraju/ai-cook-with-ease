@@ -11,7 +11,7 @@ export const COST_CATEGORIES = [
   { key: "versions", label: "Personal versions" },
   { key: "translation", label: "Translation" },
   { key: "voiceIntent", label: "Voice understanding (AI)" },
-  { key: "speech", label: "Speech to text" },
+  { key: "speech", label: "Speech (hearing + nex's voice)" },
 ] as const;
 export type CostCategory = (typeof COST_CATEGORIES)[number]["key"] | "other";
 
@@ -38,6 +38,7 @@ export function categoryOf(r: CostLogRow): CostCategory {
     case "intent":
       return "voiceIntent";
     case "stt":
+    case "tts":
       return "speech";
     default:
       return "other";

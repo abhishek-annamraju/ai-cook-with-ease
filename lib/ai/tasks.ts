@@ -23,12 +23,18 @@ export const MODEL_CHOICES: ModelChoice[] = [
   { id: "openai:gpt-4o-mini-transcribe", provider: "openai", model: "gpt-4o-mini-transcribe", label: "OpenAI gpt-4o-mini-transcribe — half the price, sometimes writes Hindi in Devanagari · ≈$0.003/min" },
   { id: "browser", provider: "browser", model: "web-speech", label: "Browser speech recognition — free (Chrome sends audio to Google, Safari to Apple)" },
 ];
+// nex's voice (speaking).
+MODEL_CHOICES.push(
+  { id: "browser-voice", provider: "browser", model: "speech-synthesis", label: "Browser voice — free (depends on the device's voices)" },
+  { id: "openai:gpt-4o-mini-tts", provider: "openai", model: "gpt-4o-mini-tts", label: "OpenAI gpt-4o-mini-tts — gentle young Indian voice with feelings · ≈1.5¢ per minute spoken" },
+);
+export const SPEAKING_CHOICES = ["browser-voice", "openai:gpt-4o-mini-tts"];
 export const HEARING_CHOICES = ["auto-hearing", "openai:gpt-4o-transcribe", "openai:gpt-4o-mini-transcribe", "browser"];
 /** Understanding what a cook said or typed: only the two cheapest models, per the product decision. */
 const CHEAPEST = ["anthropic:claude-haiku-5-5", "openai:gpt-5.4-nano"];
-const ALL = MODEL_CHOICES.filter((c) => !HEARING_CHOICES.includes(c.id)).map((c) => c.id);
+const ALL = MODEL_CHOICES.filter((c) => !HEARING_CHOICES.includes(c.id) && !SPEAKING_CHOICES.includes(c.id)).map((c) => c.id);
 
-export type AITaskId = "hearing" | "voiceIntent" | "voiceFix" | "chat" | "gate" | "parsing" | "enrich" | "names" | "steps" | "versions" | "rescue";
+export type AITaskId = "hearing" | "speaking" | "voiceIntent" | "voiceFix" | "chat" | "gate" | "parsing" | "enrich" | "names" | "steps" | "versions" | "rescue";
 
 export interface AITask {
   id: AITaskId;
@@ -42,6 +48,7 @@ export interface AITask {
 }
 
 export const AI_TASKS: AITask[] = [
+  { id: "speaking", group: "Understanding the cook", label: "nex's voice (speaking)", what: "How nex sounds. The OpenAI voice is told to sound like a gentle young Indian girl, with feelings that fit the moment (paid, so off until you choose it)", defaultChoice: "browser-voice", tier: "cheap", options: SPEAKING_CHOICES },
   { id: "hearing", group: "Understanding the cook", label: "Speech to text (hearing)", what: "Turns what the cook says into text. With OpenAI, audio is sent only while someone is speaking (silence never is), never stored", defaultChoice: "auto-hearing", tier: "cheap", options: HEARING_CHOICES },
   { id: "voiceIntent", group: "Understanding the cook", label: "Voice understanding", what: "Spoken phrases the on-device rules can't place (\"lighter on the stomach\")", defaultChoice: "anthropic:claude-haiku-5-5", tier: "cheap", options: CHEAPEST },
   { id: "voiceFix", group: "Understanding the cook", label: "Voice corrections", what: "When the cook says nex got it wrong (\"no, I meant…\"): works out the right action. Rare, so a stronger model", defaultChoice: "anthropic:claude-sonnet-5-5", tier: "main", options: ALL },
@@ -60,7 +67,6 @@ export const choiceById = (id: string) => MODEL_CHOICES.find((c) => c.id === id)
 
 /** Fixed parts of the voice system, shown for completeness (not switchable yet: the alternatives are paid or store audio). */
 export const FIXED_SYSTEMS = [
-  { label: "nex's voice (speaking)", value: "Browser voice", note: "Free, built into the device." },
   { label: "Video understanding", value: "Gemini (only when captions aren't enough)", note: "Set with GEMINI_MODEL; off without a Gemini key." },
 ];
 
