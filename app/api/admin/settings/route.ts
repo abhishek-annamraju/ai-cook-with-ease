@@ -37,7 +37,7 @@ async function view() {
         usingNow: r
           ? {
               provider: r.provider,
-              model: t.id === "hearing" && (settings[t.id] ?? t.defaultChoice) === "auto" && r.provider === "openai" ? "browser, then gpt-4o-transcribe when it struggles" : (r.model ?? tierModel(r.provider, t.tier)),
+              model: t.id === "hearing" && (settings[t.id] ?? t.defaultChoice) === "auto-hearing" && r.provider === "openai" ? "browser, then gpt-4o-transcribe when it struggles" : (r.model ?? tierModel(r.provider, t.tier)),
               via: r.via,
             }
           : null,

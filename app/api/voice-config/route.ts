@@ -10,6 +10,6 @@ export async function GET() {
   const settings = await getAISettings();
   const chosen = settings.hearing ?? AI_TASKS.find((t) => t.id === "hearing")!.defaultChoice;
   const r = resolveTask("hearing", settings);
-  const hearing = r?.provider !== "openai" ? "browser" : chosen === "auto" ? "auto" : `openai:${r.model}`;
+  const hearing = r?.provider !== "openai" ? "browser" : chosen === "auto-hearing" ? "auto" : `openai:${r.model}`;
   return Response.json({ hearing }, { headers: { "cache-control": "no-store" } });
 }
