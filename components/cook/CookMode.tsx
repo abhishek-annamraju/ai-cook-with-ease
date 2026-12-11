@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LangToggle } from "@/components/ui/LangToggle";
+import { MicPicker } from "@/components/ui/MicPicker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { useHydrated } from "@/lib/client/useHydrated";
@@ -657,6 +658,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
               )}
             </p>
             {listener.state === "listening" && <span className="shrink-0 text-xs font-bold text-leaf">● listening</span>}
+            {prefs.handsFree && <MicPicker compact className="hidden shrink-0 md:flex" />}
             {listener.state === "idle" && (
               <button className="shrink-0 text-xs font-bold text-primary underline" onClick={listener.resume}>🎙️ paused — tap to listen</button>
             )}

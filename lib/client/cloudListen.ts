@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Vad, downsample, encodeWav, rmsOf } from "@/lib/vad";
+import { refreshMics } from "./mic";
 
 /**
  * Hands-free hearing with OpenAI speech to text (the admin's default). The microphone is analysed on this device:
@@ -32,8 +33,10 @@ export function useCloudListener(opts: {
   onUnavailable: () => void;
   /** Auto hearing: keep the spoken clips on the device and only send one when asked (takeClip), never on its own. */
   recordOnly?: boolean;
+  /** The microphone to use (a headset); null = the system default. */
+  micId?: string | null;
 }) {
-  const { enabled, visible, lang, idleMs } = opts;
+  const { enabled, visible, lang, idleMs, micId } = opts;
   const live = useRef(opts);
   useEffect(() => {
     live.current = opts;
@@ -104,8 +107,16 @@ export function useCloudListener(opts: {
     };
 
     (async () => {
+      const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: micId ? { ...audio, deviceId: { exact: micId } } : audio });
+        } catch (e) {
+          // The chosen mic was unplugged: use the default one.
+          if (!micId || !(e instanceof DOMException) || !/Overconstrained|NotFound/.test(e.name)) throw e;
+          stream = await navigator.mediaDevices.getUserMedia({ audio });
+        }
+        void refreshMics(); // mic names are readable now that the site may use the mic
       } catch (e) {
         setState(e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError") ? "denied" : "unsupported");
         return;
@@ -194,7 +205,7 @@ export function useCloudListener(opts: {
         setWork(null);
       }, 0);
     };
-  }, [enabled, idle, visible, lang, idleMs]);
+  }, [enabled, idle, visible, lang, idleMs, micId]);
 
   const resume = useCallback(() => setIdle(false), []);
 

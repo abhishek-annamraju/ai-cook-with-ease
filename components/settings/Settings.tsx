@@ -1,4 +1,5 @@
 "use client";
+import { MicPicker } from "@/components/ui/MicPicker";
 import Link from "next/link";
 import { useState } from "react";
 import { useHydrated } from "@/lib/client/useHydrated";
@@ -81,6 +82,10 @@ export function Settings() {
           <h2 id="cook-h" className="py-3 font-display text-xl font-bold">🍳 Cooking</h2>
           <Toggle k="voiceOn" label="Read steps aloud" hint={speechSupported() ? undefined : "Not in this browser"} disabled={!speechSupported()} />
           <Toggle k="handsFree" label="Voice commands" hint={recognitionSupported() ? "Audio is never stored" : "Not in this browser"} disabled={!recognitionSupported()} />
+          <div className="py-1">
+            <MicPicker />
+            <p className="mt-1 text-xs text-muted">Headphones with a mic are picked automatically when connected. You can choose any mic here.</p>
+          </div>
           <Toggle k="simpleSteps" label="Simple words" />
           <Choice legend="Measure in" value={p.measure} options={[["indian", "Bowls (katori)"], ["metric", "Grams"], ["us", "Cups"]] as const} onChange={(measure) => p.set({ measure })} />
         </section>

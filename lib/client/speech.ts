@@ -3,6 +3,7 @@ import { useCloudListener, cloudHearingSupported } from "./cloudListen";
 import { nextListenLang, type ListenLang } from "@/lib/listenLang";
 import { hindiShare } from "@/lib/recipe/english";
 import { speakable, speechChunks } from "@/lib/speakText";
+import { useMics } from "./mic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /**
@@ -325,7 +326,11 @@ export function useListener(opts: {
   hints?: string;
   recipeId?: string | null;
 }) {
-  const mode = useHearingMode();
+  const hearing = useHearingMode();
+  const mic = useMics();
+  // The browser's recognizer can only use the system default mic: with a headset (or any other mic) chosen,
+  // Auto hearing listens through the app's own recorder instead, so the headset is really used.
+  const mode: HearingMode = hearing === "auto" && mic.notDefault && cloudHearingSupported() ? "openai" : hearing;
   const learned = useListenLang();
   const visible = useTabVisible();
   const cloud = useCloudListener({
@@ -339,6 +344,7 @@ export function useListener(opts: {
     recipeId: opts.recipeId,
     onUnavailable: () => setHearingMode("browser"),
     recordOnly: mode === "auto",
+    micId: mic.chosen,
   });
   const browser = useBrowserListener({
     ...opts,

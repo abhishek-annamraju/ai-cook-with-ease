@@ -7,6 +7,7 @@ import { usePrefs } from "@/lib/client/prefs";
 import { recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
 import { matchIngredient, pickCommand, type VoiceCommand } from "@/lib/voice";
 import { askSwap } from "@/lib/client/swap";
+import { MicPicker } from "@/components/ui/MicPicker";
 import { escalate, handOver, hear, missingQuestion, takeHandOver, type HearResult, type ScreenContext } from "@/lib/client/intent";
 import { askNex } from "@/components/cook/NexChat";
 import type { Recipe } from "@/lib/types";
@@ -324,6 +325,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
             </button>
           )}
           {listener.state === "denied" && <p className="font-semibold text-chilli">Microphone is blocked — allow it in the browser to use hands-free.</p>}
+          <MicPicker />
           {thinking && <p className="text-muted">nex is working out what you meant…</p>}
           {!thinking && lastSaid && listener.state === "listening" && <p className="text-muted">nex: {lastSaid}</p>}
         </div>

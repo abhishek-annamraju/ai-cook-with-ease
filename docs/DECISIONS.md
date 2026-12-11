@@ -59,6 +59,10 @@ Living document. Each entry gives the decision, why, and what would change it.
     - **Swaps:** "I don't have X" (voice or the ⇄ button) asks `/api/swap` (the cheap Ask nex model) for replace / skip / keep, with an amount and a note. A replace or skip is saved per recipe on the device (`progress.swaps`) and applied everywhere: the ingredient row ("instead of …", or struck through as skipped), the cook chips, and a note in each step that uses it, which nex reads. Undo is one tap. The creator's recipe is never changed.
     - **Unstated amounts:** shown as a typical amount marked as an estimate (a small handful, a sprig, to taste, as needed), never "amount?".
     - **Echo window:** the filter that ignores nex's own voice now covers only 2.5 s after nex stops. At 15 s it was dropping the cook saying exactly what nex had just suggested ("what do I need?").
+18m. **Headset microphones.** The browser's speech recognition always listens through the computer's default mic, and a website can't change that. So the app picks the mic itself (`lib/client/mic.ts`):
+    - When headphones with a mic connect (AirPods, Buds, Bluetooth, "Headset"…), it switches to them and says "Listening with AirPods Pro". When they disconnect, it goes back to the default.
+    - A 🎙️ picker (in the listening bubble, cook mode's bar and Settings) lets the cook choose any mic. A manual choice is remembered and stops automatic switching.
+    - If the chosen mic isn't the system default, Auto hearing listens through the app's own recorder (which can use any mic) instead of the browser's recognizer, so the headset is really used.
 18c. **Cost rows are written with `after()`.** They used to be fire-and-forget; on a serverless host the function is frozen once the response is sent, so the Neon insert was often lost and the admin showed $0. The admin now also says where costs are kept (database, memory, or the database error).
 
 ## Deferred / changed
