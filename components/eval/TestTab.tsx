@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { Dialog } from "@/components/ui/Dialog";
 import type { GoldenCase } from "@/eval/golden/schema";
 import type { CaseRun } from "@/lib/eval/runCase";
-import type { MetricId } from "@/lib/eval/score";
+import { MISS_LABEL, missCounts, type MetricId, type MissReason } from "@/lib/eval/score";
 import { MARK, ingredientDiff } from "@/lib/eval/diff";
 import { buildMarkdown, summarise, type ResultsDoc, type SessionRun, type SpeechDoc } from "@/lib/eval/report";
 import type { GoldenOverride } from "@/lib/eval/golden";
@@ -36,6 +36,7 @@ const STATUS: Record<string, { icon: string; cls: string }> = {
   running: { icon: "…", cls: "bg-sky-soft" },
   pass: { icon: "✅", cls: "bg-leaf-soft text-leaf" },
   partial: { icon: "◐", cls: "bg-haldi-soft" },
+  "pending review": { icon: "?", cls: "bg-sky-soft" },
   fail: { icon: "✗", cls: "bg-chilli-soft text-chilli" },
   provider_error: { icon: "⚠", cls: "bg-chilli text-white" },
   "needs ground truth": { icon: "?", cls: "bg-surface-2" },
@@ -55,12 +56,15 @@ function Chip({ status }: { status: string }) {
 function MetricCell({ run, k }: { run?: CaseRun; k: MetricId }) {
   const m = run?.score.metrics[k];
   if (!m) return <td className="px-2 text-center text-muted">–</td>;
+  if (m.pending) return <td className="px-2 text-center text-xs text-muted" title={m.detail.join("\n")}>– pending</td>;
   const mark = m.status === "pass" ? "✅" : m.status === "fail" ? "✗" : "–";
   const word = m.status === "pass" ? "pass" : m.status === "fail" ? "fail" : "n/a";
   return (
     <td className={clsx("px-2 text-center", m.status === "fail" && "text-chilli")} title={m.detail.join("\n")}>
       <span aria-hidden>{mark}</span>
       <span className="sr-only">{word}</span> {m.value != null ? `${Math.round(m.value * 100)}%` : ""}
+      {m.status === "na" && m.value == null && !m.secondary ? <span className="sr-only">not applicable</span> : null}
+      {m.secondary ? <span className="block text-[10px] text-muted">{m.secondary}</span> : null}
       {m.critical && m.status === "fail" ? <span className="block text-[10px] font-bold">CRITICAL</span> : null}
     </td>
   );
@@ -281,6 +285,7 @@ export function TestTab() {
               <th className="px-2">Video</th>
               <th className="px-2">Status</th>
               <th className="px-2">Verdict</th>
+              <th className="px-2" title="Only “app wrong” counts against the app; the rest is for review">Misses</th>
               {COLS.map(([, l]) => <th key={l} className="px-2 text-center">{l}</th>)}
               <th className="px-2 text-right">Cost</th>
               <th className="px-2 text-right">Time</th>
@@ -304,7 +309,11 @@ export function TestTab() {
                       {running[c.id] && <span className="block text-xs font-semibold text-primary" aria-live="polite">{running[c.id]}</span>}
                     </td>
                     <td className="px-2"><Chip status={status} /></td>
-                    <td className="px-2 text-xs">{r?.score.verdict ?? "–"}</td>
+                    <td className="max-w-[16rem] px-2 text-xs">
+                      <b>{r?.score.verdict ?? "–"}</b>
+                      {r?.score.verdictReason ? <span className="block text-muted">{r.score.verdictReason.replace(/^[^:]+:\s*/, "")}</span> : null}
+                    </td>
+                    <td className="whitespace-nowrap px-2 text-xs"><MissCell run={r} /></td>
                     {COLS.map(([k]) => <MetricCell key={k} run={r} k={k} />)}
                     <td className="px-2 text-right font-mono">{money(r?.costUsd)}{r?.costUnknown ? "*" : ""}</td>
                     <td className="px-2 text-right font-mono">{secs(r?.timeMs)}</td>
@@ -316,7 +325,7 @@ export function TestTab() {
                   </tr>
                   {open === c.id && (
                     <tr>
-                      <td colSpan={15} className="bg-surface/60 px-3 py-3">
+                      <td colSpan={16} className="bg-surface/60 px-3 py-3">
                         <CaseDetail golden={c} first={r} cached={cached} session={data.results[c.id]?.session} raw={raw} setRaw={setRaw} onSession={() => void runSession(c.id)} />
                       </td>
                     </tr>
@@ -327,7 +336,19 @@ export function TestTab() {
             <tr className="border-t-2 border-foreground bg-surface-2 text-xs font-semibold">
               <td className="px-2 py-2" colSpan={3}>Summary</td>
               <td className="px-2" colSpan={2}>
-                {data.golden.filter((c) => data.results[c.id]?.first?.score.verdict === "usable").length}/{data.golden.length} usable
+                {data.golden.filter((c) => data.results[c.id]?.first?.score.verdict === "usable").length} usable ·{" "}
+                {data.golden.filter((c) => data.results[c.id]?.first?.score.verdict === "usable, needs review").length} need review ·{" "}
+                {data.golden.filter((c) => data.results[c.id]?.first?.score.verdict === "fix needed").length} fix needed
+              </td>
+              <td className="whitespace-nowrap px-2">
+                {(() => {
+                  const t = data.golden.reduce((acc, c) => {
+                    const n = missCounts(data.results[c.id]?.first?.score);
+                    for (const k of Object.keys(acc) as MissReason[]) acc[k] += n[k];
+                    return acc;
+                  }, missCounts(undefined));
+                  return `✗ ${t.app_wrong} app · ? ${t.wording_mismatch + t.gt_unverified + t.extra_in_video} review`;
+                })()}
               </td>
               {COLS.map(([k]) => {
                 const vals = data.golden.map((c) => data.results[c.id]?.first?.score.metrics[k]?.value).filter((v): v is number => v != null);
@@ -384,6 +405,47 @@ export function TestTab() {
   );
 }
 
+function MissCell({ run }: { run?: CaseRun }) {
+  if (!run?.score.misses) return <span className="text-muted">–</span>;
+  const n = missCounts(run.score);
+  const review = n.wording_mismatch + n.gt_unverified + n.extra_in_video;
+  return (
+    <span title={(Object.keys(n) as MissReason[]).map((k) => `${MISS_LABEL[k]}: ${n[k]}`).join("\n")}>
+      <span className={clsx(n.app_wrong && "font-bold text-chilli")}><span aria-hidden>✗</span> {n.app_wrong} app</span>
+      <span className="block text-muted"><span aria-hidden>?</span> {review} review</span>
+    </span>
+  );
+}
+
+/** Every miss, by reason: what the app got wrong first, then what a person should look at. */
+function MissList({ score }: { score: CaseRun["score"] }) {
+  const misses = score.misses ?? [];
+  if (!misses.length) return null;
+  const order: MissReason[] = ["app_wrong", "wording_mismatch", "gt_unverified", "extra_in_video"];
+  return (
+    <div className="space-y-2">
+      {order.map((reason) => {
+        const xs = misses.filter((x) => x.reason === reason);
+        if (!xs.length) return null;
+        return (
+          <div key={reason}>
+            <h3 className={clsx("text-sm font-semibold", reason === "app_wrong" && "text-chilli")}>
+              {reason === "app_wrong" ? "App wrong (counts)" : `Needs review: ${MISS_LABEL[reason].toLowerCase()} (not counted)`} · {xs.length}
+            </h3>
+            <ul className="list-disc space-y-0.5 pl-5 text-sm">
+              {xs.map((x, i) => (
+                <li key={i}>
+                  <span className="text-xs text-muted">{x.metric}</span> {x.text}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function CaseDetail({ golden, first, cached, session, raw, setRaw, onSession }: { golden: Golden; first?: CaseRun; cached?: CaseRun; session?: SessionRun; raw: boolean; setRaw: (v: boolean) => void; onSession: () => void }) {
   if (!first) return <p className="text-muted">Not run yet.{golden.openQuestions.length ? ` Still to verify: ${golden.openQuestions.join(", ")}.` : ""}</p>;
   const diff = first.recipe ? ingredientDiff(golden, first.recipe) : [];
@@ -392,6 +454,8 @@ function CaseDetail({ golden, first, cached, session, raw, setRaw, onSession }: 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <section aria-label="Findings" className="space-y-2">
+        {first.score.verdictReason ? <p className="text-sm font-semibold">{first.score.verdictReason}</p> : null}
+        <MissList score={first.score} />
         <h3 className="font-semibold">Findings</h3>
         <ul className="list-disc space-y-0.5 pl-5 text-sm">{first.score.findings.length ? first.score.findings.map((f, i) => <li key={i}>{f}</li>) : <li>No issues.</li>}</ul>
         <h3 className="pt-2 font-semibold">Traps</h3>
@@ -406,7 +470,7 @@ function CaseDetail({ golden, first, cached, session, raw, setRaw, onSession }: 
         <ul className="space-y-1 text-xs">
           {Object.entries(first.score.metrics).map(([k, m]) => (
             <li key={k}>
-              <b>{k}</b> {m.status}{m.value != null ? ` (${Math.round(m.value * 100)}%)` : ""}{m.critical && m.status === "fail" ? " · CRITICAL" : ""}
+              <b>{k}</b> {m.pending ? "pending ground truth" : m.status}{m.value != null ? ` (${Math.round(m.value * 100)}%)` : ""}{m.secondary ? ` · ${m.secondary}` : ""}{m.critical && m.status === "fail" ? " · CRITICAL" : ""}
               {m.detail.length ? <span className="block text-muted">{m.detail.join(" · ")}</span> : null}
             </li>
           ))}

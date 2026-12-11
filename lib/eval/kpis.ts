@@ -6,6 +6,7 @@ import type { GoldenCase } from "@/eval/golden/schema";
 import type { CaseRun } from "./runCase";
 import type { MetricId } from "./score";
 import { summarise, type ResultsDoc, type SpeechDoc } from "./report";
+import { missCounts } from "./score";
 import { ttsChecks } from "./ttsCheck";
 
 export type KpiState = "pass" | "fail" | "info" | "not run";
@@ -34,6 +35,14 @@ export function kpis(golden: GoldenCase[], results: ResultsDoc, speech: SpeechDo
   const meanOf = (k: MetricId) => avg(metric(k).map((m) => m.value).filter((v): v is number => v != null));
   const critical = scored.flatMap((r) => Object.values(r.score.metrics).filter((m) => m?.critical && m.status === "fail")).length;
   const usable = scored.filter((r) => r.score.verdict === "usable").length;
+  const review = scored.filter((r) => r.score.verdict === "usable, needs review").length;
+  const fixNeeded = scored.filter((r) => r.score.verdict === "fix needed").length;
+  const notUsable = scored.filter((r) => r.score.verdict === "not usable").length;
+  const counts = scored.map((r) => missCounts(r.score));
+  const appWrong = counts.reduce((a, n) => a + n.app_wrong, 0);
+  const toReview = counts.reduce((a, n) => a + n.wording_mismatch + n.gt_unverified + n.extra_in_video, 0);
+  const kwSteps = avg(metric("steps").map((m) => Number(m.secondary?.match(/(\d+)%/)?.[1])).filter((v) => Number.isFinite(v)).map((v) => v / 100));
+  const unjudged = scored.filter((r) => r.score.stepsJudged === false).length;
   const providerErrors = firsts.filter((r) => r.score.status === "provider_error").length;
   const refusalRuns = refusals.map((c) => results[c.id]?.first).filter((r): r is CaseRun => Boolean(r && r.outcome.kind !== "skipped"));
   const refusedRight = refusalRuns.filter((r) => r.outcome.kind === "refused").length;
@@ -48,11 +57,15 @@ export function kpis(golden: GoldenCase[], results: ResultsDoc, speech: SpeechDo
   const qty = meanOf("quantities");
   const steps = meanOf("steps");
   const out: Kpi[] = [
-    { id: "usable", group: "Recipes", label: "Usable recipes", value: firsts.length ? `${usable}/${recipes.length}` : "–", target: "all", state: firsts.length ? judge(usable === recipes.length) : "not run", hint: providerErrors ? `${providerErrors} hit a provider error (not scored)` : undefined },
+    {
+      id: "usable", group: "Recipes", label: "Usable recipes (incl. needs review)", value: firsts.length ? `${usable + review}/${recipes.length}` : "–", target: "all", state: firsts.length ? judge(usable + review === recipes.length) : "not run",
+      hint: firsts.length ? [`${usable} usable`, `${review} need review`, `${fixNeeded} fix needed`, `${notUsable} not usable`, providerErrors ? `${providerErrors} provider error` : ""].filter(Boolean).join(" · ") : undefined,
+    },
     { id: "refusal", group: "Recipes", label: "Non-cooking video refused", value: refusalRuns.length ? `${refusedRight}/${refusalRuns.length}` : "–", target: "100%", state: refusalRuns.length ? judge(refusedRight === refusalRuns.length) : "not run", hint: refusals.length && !refusalRuns.length ? "needs a URL in the ground-truth editor" : undefined },
     { id: "recall", group: "Recipes", label: "Ingredients found", value: recall == null ? "–" : pct(recall), target: "≥ 90 / 80 / 70% by difficulty", state: allPass("recall") },
     { id: "quantities", group: "Recipes", label: "Quantities right", value: qty == null ? "–" : pct(qty), target: "≥ 90%", state: judge(qty == null ? null : qty >= 0.9) },
-    { id: "steps", group: "Recipes", label: "Steps matched", value: steps == null ? "–" : pct(steps), target: "≥ 80%, in order", state: allPass("steps") },
+    { id: "steps", group: "Recipes", label: "Steps matched (by meaning)", value: steps == null ? "–" : pct(steps), target: "≥ 80%, in order", state: allPass("steps"), hint: [kwSteps != null ? `keywords ${pct(kwSteps)}` : "", unjudged ? `${unjudged} not judged yet` : ""].filter(Boolean).join(" · ") || undefined },
+    { id: "appwrong", group: "Recipes", label: "App errors (count against)", value: scored.length ? String(appWrong) : "–", target: "0", state: scored.length ? judge(appWrong === 0) : "not run", hint: scored.length ? `${toReview} more to review (not counted)` : undefined },
     { id: "critical", group: "Recipes", label: "Critical errors", value: scored.length ? String(critical) : "–", target: "0", state: scored.length ? judge(critical === 0) : "not run", hint: "made-up exact amounts, wrong veg / allergen" },
 
     { id: "cost", group: "Cost & speed", label: "Cost per new recipe", value: s.avgCostUsd == null ? "–" : `${money(s.avgCostUsd)}`, target: "≤ $0.02 (budget flag)", state: judge(s.avgCostUsd == null ? null : (s.maxCostUsd ?? 0) <= 0.02), hint: s.maxCostUsd != null ? `max ${money(s.maxCostUsd)}` : undefined },
@@ -89,4 +102,12 @@ export function kpis(golden: GoldenCase[], results: ResultsDoc, speech: SpeechDo
   const tts = ttsChecks(golden, results);
   out.push({ id: "tts", group: "Voice", label: "Read-aloud text clean", value: `${tts.ok}/${tts.steps}`, target: "all", state: judge(tts.ok === tts.steps), hint: tts.issues[0] ?? "steps and amounts, English and Hindi" });
   return out;
+}
+
+/** "What's working" and "What needs fixing", from the same tiles: nothing hidden, just sorted. */
+export function headlines(k: Kpi[]): { working: string[]; fixing: string[] } {
+  return {
+    working: k.filter((x) => x.state === "pass").map((x) => `${x.label} ${x.value}`),
+    fixing: k.filter((x) => x.state === "fail").map((x) => `${x.label} ${x.value} (target ${x.target})`),
+  };
 }

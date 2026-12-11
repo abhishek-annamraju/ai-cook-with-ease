@@ -61,6 +61,36 @@ const goldNames = (g: GoldenIngredient) => [g.name, g.hindi, ...(g.aliases ?? []
 const appNames = (i: Pick<Ingredient, "name" | "nameEn" | "canonical">) => [i.name, i.nameEn, i.canonical].filter(Boolean) as string[];
 export const ingredientMatches = (g: GoldenIngredient, i: Pick<Ingredient, "name" | "nameEn" | "canonical">) => goldNames(g).some((gn) => appNames(i).some((an) => sameName(gn, an)));
 
+/**
+ * A looser "maybe the same thing" for the review list (never counted as a match): spelling variants ("kadhi pata"),
+ * or one name inside the other without the same head noun ("coriander" vs "coriander leaves").
+ */
+export function looseName(g: GoldenIngredient, i: Pick<Ingredient, "name" | "nameEn" | "canonical">): boolean {
+  return goldNames(g).some((gn) =>
+    appNames(i).some((an) => {
+      const x = tokens(gn), y = tokens(an);
+      if (!x.length || !y.length) return false;
+      const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+      if (short.every((w) => long.includes(w))) return true;
+      const a = x.join(""), b = y.join("");
+      return a.length >= 4 && b.length >= 4 && dice(a, b) >= 0.75;
+    }),
+  );
+}
+const dice = (a: string, b: string) => {
+  const bg = (s: string) => Array.from({ length: s.length - 1 }, (_, k) => s.slice(k, k + 2));
+  const x = bg(a), pool = bg(b);
+  let hit = 0;
+  for (const g of x) {
+    const k = pool.indexOf(g);
+    if (k >= 0) {
+      hit++;
+      pool.splice(k, 1);
+    }
+  }
+  return (2 * hit) / (x.length + bg(b).length);
+};
+
 /** The app's section title for an ingredient ("Tadka", "Theeka pani"…), to respect components. */
 const sectionTitle = (r: Recipe, i: Ingredient) => r.sections.find((s) => s.id === i.section)?.title ?? null;
 export const componentFits = (component: string | undefined, title: string | null) => {

@@ -3,7 +3,9 @@ import { extractRecipe } from "@/lib/extract/pipeline";
 import { runTagged, type SinkRow } from "@/lib/telemetry/aiLog";
 import type { GoldenCase } from "@/eval/golden/schema";
 import type { Recipe, StreamEvent } from "@/lib/types";
-import { scoreCase, type CaseScore, type RunOutcome } from "./score";
+import type { CaseScore } from "./score";
+import { scoreRun } from "./outcome";
+import { judgeSteps } from "./judge";
 
 /** One AI call as the report shows it (counts, timings, model: never prompts or keys). */
 export interface CallRow {
@@ -42,6 +44,8 @@ export interface CaseRun {
   outcome: { kind: "recipe" | "refused" | "error" | "skipped" | "budget"; code?: string | null; message?: string | null };
   recipe: Recipe | null;
   score: CaseScore;
+  /** The step-meaning judge (an eval cost, never part of the recipe's cost): $0 when its answer was cached. */
+  judge?: { costUsd: number; model: string; cached: boolean } | null;
 }
 
 const toRow = (r: SinkRow): CallRow => ({
@@ -105,26 +109,9 @@ export async function runCase(c: GoldenCase, mode: "first" | "cached", budgetUsd
   const end = Date.now() - t0;
   const calls = sink.map(toRow);
   const stages: StageRow[] = marks.map((mk, i) => ({ ...mk, ms: (marks[i + 1]?.atMs ?? end) - mk.atMs }));
-  const provider = calls.find((x) => x.status === "provider_error");
-  const run: RunOutcome = {
-    recipe,
-    refused: outcome.kind === "refused",
-    errorCode: outcome.code ?? null,
-    // A provider refusal (billing, quota) that left no recipe is a result in itself, shown in red.
-    providerError:
-      !recipe && provider
-        ? { code: provider.errorCode ?? "provider", message: provider.errorMessage ?? `${provider.provider} refused the call` }
-        : // An outside block, not an app mistake: YouTube unreachable from the server, or no AI configured.
-          !recipe && ((outcome.code === "no_attribution" && /reach YouTube/i.test(outcome.message ?? "")) || outcome.code === "ai_down")
-          ? { code: outcome.code === "ai_down" ? "ai_down" : "youtube_unreachable", message: outcome.message ?? "" }
-          : null,
-  };
-  const score: CaseScore =
-    outcome.kind === "skipped"
-      ? { id: c.id, status: "needs ground truth", verdict: null, metrics: {}, traps: [], openQuestions: ["url"], findings: [outcome.message ?? ""] }
-      : scoreCase(c, run);
-  if (recipe && provider) score.findings.unshift(`${provider.provider} ${provider.errorCode}: ${provider.errorMessage ?? "refused"} — scored the fallback (captions / description).`);
-  if (outcome.kind === "budget") score.findings.unshift(outcome.message!);
+  // Steps by meaning: one cheap judge call per case (cached by content), tagged eval, kept out of the recipe's cost.
+  const judgement = recipe ? await judgeSteps(c, recipe) : null;
+  const score: CaseScore = scoreRun(c, { recipe, outcome, calls }, judgement);
 
   return {
     id: c.id,
@@ -141,5 +128,6 @@ export async function runCase(c: GoldenCase, mode: "first" | "cached", budgetUsd
     outcome,
     recipe,
     score,
+    judge: judgement ? { costUsd: judgement.costUsd, model: judgement.model ?? "", cached: Boolean(judgement.cached) } : null,
   };
 }

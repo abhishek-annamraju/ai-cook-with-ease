@@ -59,10 +59,10 @@ export async function POST(request: Request) {
       const send = (o: unknown) => ctrl.enqueue(enc.encode(JSON.stringify(o) + "\n"));
       try {
         const run = await runCase(golden, mode, max - spent, (p) => send({ type: "progress", ...p }));
-        await setDoc(runKey, spent + run.costUsd);
+        await setDoc(runKey, spent + run.costUsd + (run.judge?.costUsd ?? 0));
         const results = await getDoc<Results>(EVAL_RESULTS, {});
         await setDoc(EVAL_RESULTS, { ...results, [golden.id]: { ...results[golden.id], [mode]: run } });
-        send({ type: "result", run, runSpentUsd: spent + run.costUsd, maxUsd: max });
+        send({ type: "result", run, runSpentUsd: spent + run.costUsd + (run.judge?.costUsd ?? 0), maxUsd: max });
       } catch (e) {
         send({ type: "error", error: e instanceof Error ? e.message.slice(0, 200) : "failed" });
       }

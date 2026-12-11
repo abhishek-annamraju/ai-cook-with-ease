@@ -1,7 +1,7 @@
 "use client";
 import clsx from "clsx";
 import type { GoldenCase } from "@/eval/golden/schema";
-import type { Kpi, KpiState } from "@/lib/eval/kpis";
+import { headlines, type Kpi, type KpiState } from "@/lib/eval/kpis";
 
 const STATE: Record<KpiState, { icon: string; word: string; cls: string }> = {
   pass: { icon: "✅", word: "on target", cls: "border-leaf/40 bg-leaf-soft" },
@@ -18,6 +18,7 @@ export function KpiBoard({ golden, kpis, statusOf, speechPhrases, audioClips, la
   const groups = ["Recipes", "Cost & speed", "Voice"] as const;
   const passed = kpis.filter((k) => k.state === "pass").length;
   const judged = kpis.filter((k) => k.state === "pass" || k.state === "fail").length;
+  const headline = headlines(kpis);
   return (
     <section aria-labelledby="kpi-h" className="grid gap-3 lg:grid-cols-[minmax(16rem,22rem)_1fr]">
       <div className="card p-4">
@@ -53,6 +54,18 @@ export function KpiBoard({ golden, kpis, statusOf, speechPhrases, audioClips, la
             {lastRun ? ` · last run ${lastRun}` : ""}
           </p>
         </div>
+        {judged ? (
+          <div className="grid gap-2 text-sm md:grid-cols-2">
+            <p className="rounded-xl border border-leaf/40 bg-leaf-soft p-2">
+              <b><span aria-hidden>✅ </span>What&rsquo;s working: </b>
+              {headline.working.length ? headline.working.join(" · ") : "nothing on target yet"}
+            </p>
+            <p className={clsx("rounded-xl border p-2", headline.fixing.length ? "border-chilli/50 bg-chilli-soft" : "border-border bg-surface")}>
+              <b><span aria-hidden>✗ </span>What needs fixing: </b>
+              {headline.fixing.length ? headline.fixing.join(" · ") : "nothing below target"}
+            </p>
+          </div>
+        ) : null}
         {groups.map((g) => (
           <div key={g}>
             <h3 className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{g}</h3>

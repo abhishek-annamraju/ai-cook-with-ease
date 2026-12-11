@@ -7,7 +7,7 @@ import { openQuestions } from "./golden";
 import { USAGE } from "@/config/usage";
 import { MANUAL_CHECKS } from "./checklist";
 import type { CaseRun } from "./runCase";
-import type { MetricId } from "./score";
+import { MISS_LABEL, missCounts, type MetricId, type MissReason } from "./score";
 
 export type ResultsDoc = Record<string, { first?: CaseRun; cached?: CaseRun; session?: SessionRun }>;
 export interface SessionRun {
@@ -72,43 +72,49 @@ const pct = (x: number | null | undefined) => (x == null ? "–" : `${Math.round
 const metric = (r: CaseRun | undefined, k: MetricId) => {
   const m = r?.score.metrics[k];
   if (!m) return "–";
+  if (m.pending) return "– pending ground truth";
   const mark = m.status === "pass" ? "✅" : m.status === "fail" ? "✗" : "–";
-  return m.value != null && k !== "invented" ? `${mark} ${pct(m.value)}` : mark;
+  const main = m.value != null && k !== "invented" ? `${mark} ${pct(m.value)}` : mark;
+  return m.secondary ? `${main} (${m.secondary})` : main;
 };
 
 export function buildMarkdown(golden: GoldenCase[], results: ResultsDoc, speech: SpeechDoc | null, checklist: Record<string, boolean>, ranAt = new Date().toISOString()) {
   const s = summarise(results);
   const usable = golden.filter((c) => results[c.id]?.first?.score.verdict === "usable").length;
+  const needsReview = golden.filter((c) => results[c.id]?.first?.score.verdict === "usable, needs review").length;
+  const fixNeeded = golden.filter((c) => results[c.id]?.first?.score.verdict === "fix needed").length;
   const lines: string[] = [];
   lines.push(`# Evaluation results — ${ranAt.slice(0, 10)}`, "");
   lines.push(
-    `We ran the app's real production pipeline on a hand-checked golden set of ${golden.length - 1} YouTube recipe videos (easy → hard, English, Hindi and music-only) plus 1 refusal case, scored every extraction deterministically against the ground truth (ingredients, quantities, honesty, steps, Indian cues, 2× scaling, diet and allergens, known traps), and logged every AI call's time and cost. ` +
-      `${usable}/${golden.length} cases were usable as-is. Average AI cost per recipe: ${money(s.avgCostUsd)} (max ${money(s.maxCostUsd)}); median time to result ${secs(s.medianTimeMs)} (p90 ${secs(s.p90TimeMs)}); a cached re-run costs ${money(s.cachedAvgCostUsd)} in ${secs(s.cachedMedianTimeMs)}.`,
+    `We ran the app's real production pipeline on a hand-checked golden set of ${golden.length - 1} YouTube recipe videos (easy → hard, English, Hindi and music-only) plus 1 refusal case, scored every extraction against the ground truth (ingredients, quantities, honesty, steps, Indian cues, 2× scaling, diet and allergens, known traps; steps matched by meaning, every miss classified so only real app errors count), and logged every AI call's time and cost. ` +
+      `${usable}/${golden.length} cases were usable as-is, ${needsReview} usable but need a person to review some items, ${fixNeeded} need an app fix. Average AI cost per recipe: ${money(s.avgCostUsd)} (max ${money(s.maxCostUsd)}); median time to result ${secs(s.medianTimeMs)} (p90 ${secs(s.p90TimeMs)}); a cached re-run costs ${money(s.cachedAvgCostUsd)} in ${secs(s.cachedMedianTimeMs)}.`,
     "",
   );
   lines.push("## Overview", "");
-  lines.push("| # | Difficulty | Video | Status | Verdict | Recall | Quantities | Honesty | Steps | Timestamps | Cues | Scaling | Diet | Cost | Time | Cached |");
-  lines.push("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+  lines.push("| # | Difficulty | Video | Status | Verdict | App errors / to review | Recall | Quantities | Honesty | Steps | Timestamps | Cues | Scaling | Diet | Cost | Time | Cached |");
+  lines.push("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const c of golden) {
     const r = results[c.id]?.first;
     const cached = results[c.id]?.cached;
     lines.push(
-      `| ${c.slot} | ${c.difficulty} | [${c.title}](${c.url || c.channelUrl}) | ${r?.score.status ?? "not run"} | ${r?.score.verdict ?? "–"} | ${metric(r, "recall")} | ${metric(r, "quantities")} | ${metric(r, "honesty")} | ${metric(r, "steps")} | ${metric(r, "timestamps")} | ${metric(r, "cues")} | ${metric(r, "scaling")} | ${metric(r, "diet")} | ${money(r?.costUsd)} | ${secs(r?.timeMs)} | ${cached ? `${money(cached.costUsd)} / ${secs(cached.timeMs)}` : "–"} |`,
+      `| ${c.slot} | ${c.difficulty} | [${c.title}](${c.url || c.channelUrl}) | ${r?.score.status ?? "not run"} | ${r?.score.verdictReason ?? r?.score.verdict ?? "–"} | ${r?.score.misses ? `${missCounts(r.score).app_wrong} / ${missCounts(r.score).wording_mismatch + missCounts(r.score).gt_unverified + missCounts(r.score).extra_in_video}` : "–"} | ${metric(r, "recall")} | ${metric(r, "quantities")} | ${metric(r, "honesty")} | ${metric(r, "steps")} | ${metric(r, "timestamps")} | ${metric(r, "cues")} | ${metric(r, "scaling")} | ${metric(r, "diet")} | ${money(r?.costUsd)} | ${secs(r?.timeMs)} | ${cached ? `${money(cached.costUsd)} / ${secs(cached.timeMs)}` : "–"} |`,
     );
   }
-  lines.push("", "## Findings per video", "");
+  lines.push("", "## What the app got wrong (counts against it)", "");
+  lines.push("Every miss below is a real app error: wrong, missing or invented. Scorer and ground-truth issues are not here; they are under “Test-set limitations”.", "");
   for (const c of golden) {
     const r = results[c.id]?.first;
     lines.push(`### ${c.slot}. ${c.title} (${c.difficulty})`, "");
     if (!r) lines.push("- Not run yet.");
+    else if (r.score.status === "provider_error") lines.push(`- Not scored: ${r.score.findings[0] ?? "provider error"}`);
     else {
-      for (const f of r.score.findings.slice(0, 5)) lines.push(`- ${f}`);
+      if (r.score.verdictReason) lines.push(`**${r.score.verdictReason}**`, "");
+      const wrong = (r.score.misses ?? []).filter((x) => x.reason === "app_wrong");
+      for (const x of wrong) lines.push(`- [${x.metric}] ${x.text}`);
       const tripped = r.score.traps.filter((t) => t.result === "tripped");
-      if (tripped.length) lines.push(`- Traps tripped: ${tripped.map((t) => t.trap).join("; ")}`);
-      if (!r.score.findings.length && !tripped.length) lines.push("- No issues found.");
+      if (tripped.length && !wrong.some((x) => x.metric === "traps")) lines.push(`- Traps tripped: ${tripped.map((t) => t.trap).join("; ")}`);
+      if (!wrong.length && !tripped.length) lines.push("- No app errors found.");
     }
-    const open = openQuestions(c);
-    if (open.length) lines.push(`- Still to verify (ground truth): ${open.join(", ")}`);
     lines.push("");
   }
   lines.push("## Speech", "");
@@ -138,10 +144,30 @@ export function buildMarkdown(golden: GoldenCase[], results: ResultsDoc, speech:
   lines.push(`- Median / p90 time to result: ${secs(s.medianTimeMs)} / ${secs(s.p90TimeMs)}`);
   lines.push(`- Cached re-run: ${money(s.cachedAvgCostUsd)} in ${secs(s.cachedMedianTimeMs)}`);
   lines.push(`- Projected: ${s.recipesPer20 ?? "–"} new recipes per $${USAGE.budgetUsd}; ${money(s.costPer1000UsersUsd, 2)} per 1,000 users a month (${USAGE.newRecipesPerUserPerMonth} imports and ${USAGE.cookSessionsPerUserPerMonth} cook sessions each, ${Math.round(USAGE.cacheHitRate * 100)}% cache hits; config/usage.ts)`);
+  lines.push("", "## Test-set limitations (not counted against the app)", "");
+  lines.push("These are scorer artefacts and unverified ground truth, listed so nothing is hidden. A person should check each one against the video.", "");
+  const order: MissReason[] = ["wording_mismatch", "gt_unverified", "extra_in_video"];
+  let anyLimit = false;
+  for (const c of golden) {
+    const r = results[c.id]?.first;
+    const review = (r?.score.misses ?? []).filter((x) => x.reason !== "app_wrong");
+    const open = openQuestions(c);
+    const unjudged = r?.score.stepsJudged === false;
+    if (!review.length && !open.length && !unjudged) continue;
+    anyLimit = true;
+    lines.push(`**${c.slot}. ${c.title}**`, "");
+    for (const reason of order) for (const x of review.filter((y) => y.reason === reason)) lines.push(`- ${MISS_LABEL[reason]} [${x.metric}]: ${x.text}`);
+    if (unjudged) lines.push("- Steps not judged by meaning in this run (keyword score only).");
+    if (open.length) lines.push(`- Ground truth still to verify: ${open.join(", ")}`);
+    lines.push("");
+  }
+  if (!anyLimit) lines.push("- None for the recipes run.");
+  lines.push("- Most golden items come from the creator's written recipe, checked against the video when the set was made; items still in doubt are marked “verify” and are not counted.");
+  lines.push("- Steps are matched by meaning (a cheap AI judge, tagged eval, cost shown per case); the keyword score is shown beside it.");
+  lines.push("- Speech audio tests use synthetic voices and synthetic kitchen noise; real voices are on the manual checklist.");
   lines.push("", "## Known gaps and next steps", "");
   lines.push("- Step timestamps, some durations and upload dates are still to be filled in after watching (see “Still to verify”).");
   lines.push("- V4 is provisional: its steps are written after watching; R1's URL is picked by the PM.");
   lines.push("- Speech layer B uses generated TTS fixtures and synthetic kitchen noise; real recordings and on-phone checks are in the manual checklist.");
-  lines.push("- Scoring is deterministic (keyword step matching); an LLM judge for step meaning is not used.");
   return lines.join("\n") + "\n";
 }
