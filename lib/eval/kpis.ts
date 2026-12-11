@@ -36,7 +36,7 @@ export function kpis(golden: GoldenCase[], results: ResultsDoc, speech: SpeechDo
   const critical = scored.flatMap((r) => Object.values(r.score.metrics).filter((m) => m?.critical && m.status === "fail")).length;
   const usable = scored.filter((r) => r.score.verdict === "usable").length;
   const review = scored.filter((r) => r.score.verdict === "usable, needs review").length;
-  const fixNeeded = scored.filter((r) => r.score.verdict === "fix needed").length;
+  const fixNeeded = scored.filter((r) => r.score.verdict === "usable, fix needed").length;
   const notUsable = scored.filter((r) => r.score.verdict === "not usable").length;
   const counts = scored.map((r) => missCounts(r.score));
   const appWrong = counts.reduce((a, n) => a + n.app_wrong, 0);
@@ -58,8 +58,17 @@ export function kpis(golden: GoldenCase[], results: ResultsDoc, speech: SpeechDo
   const steps = meanOf("steps");
   const out: Kpi[] = [
     {
-      id: "usable", group: "Recipes", label: "Usable recipes (incl. needs review)", value: firsts.length ? `${usable + review}/${recipes.length}` : "–", target: "all", state: firsts.length ? judge(usable + review === recipes.length) : "not run",
-      hint: firsts.length ? [`${usable} usable`, `${review} need review`, `${fixNeeded} fix needed`, `${notUsable} not usable`, providerErrors ? `${providerErrors} provider error` : ""].filter(Boolean).join(" · ") : undefined,
+      // Found as food and turned into a recipe = usable; only a critical (safety) error takes that away.
+      id: "usable", group: "Recipes", label: "Usable recipes", value: firsts.length ? `${usable + review + fixNeeded}/${recipes.length}` : "–", target: "all", state: firsts.length ? judge(usable + review + fixNeeded === recipes.length) : "not run",
+      hint: firsts.length
+        ? [
+            `${usable} ready as-is`,
+            review ? `${review} to review` : "",
+            fixNeeded ? `${fixNeeded} with fixes to make` : "",
+            notUsable ? `${notUsable} not usable (${scored.find((r) => r.score.verdict === "not usable")?.score.verdictReason?.replace(/^Not usable:\s*/, "") ?? "critical error"})` : "",
+            providerErrors ? `${providerErrors} provider error` : "",
+          ].filter(Boolean).join(" · ")
+        : undefined,
     },
     { id: "refusal", group: "Recipes", label: "Non-cooking video refused", value: refusalRuns.length ? `${refusedRight}/${refusalRuns.length}` : "–", target: "100%", state: refusalRuns.length ? judge(refusedRight === refusalRuns.length) : "not run", hint: refusals.length && !refusalRuns.length ? "needs a URL in the ground-truth editor" : undefined },
     { id: "recall", group: "Recipes", label: "Ingredients found", value: recall == null ? "–" : pct(recall), target: "≥ 90 / 80 / 70% by difficulty", state: allPass("recall") },

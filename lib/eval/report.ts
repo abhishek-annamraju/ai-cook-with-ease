@@ -82,12 +82,12 @@ export function buildMarkdown(golden: GoldenCase[], results: ResultsDoc, speech:
   const s = summarise(results);
   const usable = golden.filter((c) => results[c.id]?.first?.score.verdict === "usable").length;
   const needsReview = golden.filter((c) => results[c.id]?.first?.score.verdict === "usable, needs review").length;
-  const fixNeeded = golden.filter((c) => results[c.id]?.first?.score.verdict === "fix needed").length;
+  const fixNeeded = golden.filter((c) => results[c.id]?.first?.score.verdict === "usable, fix needed").length;
   const lines: string[] = [];
   lines.push(`# Evaluation results — ${ranAt.slice(0, 10)}`, "");
   lines.push(
     `We ran the app's real production pipeline on a hand-checked golden set of ${golden.length - 1} YouTube recipe videos (easy → hard, English, Hindi and music-only) plus 1 refusal case, scored every extraction against the ground truth (ingredients, quantities, honesty, steps, Indian cues, 2× scaling, diet and allergens, known traps; steps matched by meaning, every miss classified so only real app errors count), and logged every AI call's time and cost. ` +
-      `${usable}/${golden.length} cases were usable as-is, ${needsReview} usable but need a person to review some items, ${fixNeeded} need an app fix. Average AI cost per recipe: ${money(s.avgCostUsd)} (max ${money(s.maxCostUsd)}); median time to result ${secs(s.medianTimeMs)} (p90 ${secs(s.p90TimeMs)}); a cached re-run costs ${money(s.cachedAvgCostUsd)} in ${secs(s.cachedMedianTimeMs)}.`,
+      `${usable}/${golden.length} cases were usable as-is, ${needsReview} usable but need a person to review some items, ${fixNeeded} are usable but need an app fix. Average AI cost per recipe: ${money(s.avgCostUsd)} (max ${money(s.maxCostUsd)}); median time to result ${secs(s.medianTimeMs)} (p90 ${secs(s.p90TimeMs)}); a cached re-run costs ${money(s.cachedAvgCostUsd)} in ${secs(s.cachedMedianTimeMs)}.`,
     "",
   );
   lines.push("## Overview", "");

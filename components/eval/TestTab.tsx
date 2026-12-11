@@ -338,7 +338,7 @@ export function TestTab() {
               <td className="px-2" colSpan={2}>
                 {data.golden.filter((c) => data.results[c.id]?.first?.score.verdict === "usable").length} usable ·{" "}
                 {data.golden.filter((c) => data.results[c.id]?.first?.score.verdict === "usable, needs review").length} need review ·{" "}
-                {data.golden.filter((c) => data.results[c.id]?.first?.score.verdict === "fix needed").length} fix needed
+                {data.golden.filter((c) => data.results[c.id]?.first?.score.verdict === "usable, fix needed").length} fix needed
               </td>
               <td className="whitespace-nowrap px-2">
                 {(() => {

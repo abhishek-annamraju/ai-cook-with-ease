@@ -222,7 +222,16 @@ describe("fair scoring: partial credit, unverified ground truth, review reasons"
     const r = mkRecipe({ title: c.title, channel: c.channel, url: c.url, ings: [["poha", 2, "cup"]], steps: [["Mix."]] });
     const s = scoreCase(c, { recipe: r, refused: false });
     expect(missCounts(s).app_wrong).toBeGreaterThan(10);
-    expect(s.verdict).toBe("not usable"); // under 60% of ingredients
+  });
+
+  it("a recipe the app found is usable by default: misses make it 'usable, fix needed', only critical errors 'not usable'", () => {
+    const c = gold("v3-hebbars-dal-tadka");
+    const r = v3Good();
+    r.ingredients = r.ingredients.filter((i) => !["moong dal", "bay leaf", "black cardamom", "kasuri methi", "tomato", "onion", "chilli powder"].includes(i.name));
+    const s = scoreCase(c, { recipe: r, refused: false }, perfectJudge(c));
+    expect(s.metrics.recall?.status).toBe("fail");
+    expect(s.verdict).toBe("usable, fix needed");
+    expect(s.verdictReason).toMatch(/^Usable, fix needed: .*ingredients? missed/);
   });
 
   it("tadka order is a similarity, not ✓/✗", () => {

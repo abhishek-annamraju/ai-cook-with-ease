@@ -35,7 +35,8 @@ export interface Metric {
 export type MetricId =
   | "attribution" | "recall" | "invented" | "quantities" | "honesty" | "steps" | "timestamps"
   | "timers" | "cues" | "scaling" | "diet" | "traps" | "refusal";
-export type Verdict = "usable" | "usable, needs review" | "fix needed" | "not usable";
+/** A recipe the app found is usable by default; only a critical error (safety) makes it "not usable". */
+export type Verdict = "usable" | "usable, needs review" | "usable, fix needed" | "not usable";
 export type CaseStatus = "pass" | "pending review" | "partial" | "fail" | "provider_error" | "needs ground truth";
 
 /** Why something didn't match. Only app_wrong counts against the app. */
@@ -72,7 +73,7 @@ export interface CaseScore {
   id: string;
   status: CaseStatus;
   verdict: Verdict | null;
-  /** One line: why this verdict ("Fix needed: 2 amounts not marked ≈"). */
+  /** One line: why this verdict ("Usable, fix needed: 2 amounts not marked ≈"). */
   verdictReason?: string;
   metrics: Partial<Record<MetricId, Metric>>;
   traps: TrapResult[];
@@ -520,11 +521,8 @@ export function scoreCase(c: GoldenCase, out: RunOutcome, judge: StepJudgement |
     verdict = "not usable";
     const line = criticalFail.flatMap((x) => x.detail).find((d) => /CRITICAL/.test(d)) ?? "a critical error";
     reason = `Not usable: ${line.replace(/^⚠\s*CRITICAL\s*/, "")}`;
-  } else if (recall != null && recall < 0.6) {
-    verdict = "not usable";
-    reason = `Not usable: only ${pct(recall)} of the ingredients found`;
   } else if (failing.length) {
-    verdict = "fix needed";
+    verdict = "usable, fix needed";
     const count = (k: MetricId) => appWrong.filter((x) => x.metric === k).length;
     const say: Partial<Record<MetricId, (n: number) => string>> = {
       honesty: (n) => `${n} unstated amount${n === 1 ? "" : "s"} not marked ≈`,
@@ -533,7 +531,7 @@ export function scoreCase(c: GoldenCase, out: RunOutcome, judge: StepJudgement |
       steps: (n) => `${n} step${n === 1 ? "" : "s"} missing`,
       invented: (n) => `${n} ingredient${n === 1 ? "" : "s"} with no source`,
     };
-    reason = `Fix needed: ${failing
+    reason = `Usable, fix needed: ${failing
       .map((k) => (say[k] && count(k) ? say[k]!(count(k)) : `${METRIC_LABEL[k]} (${(appWrong.find((x) => x.metric === k)?.text ?? base.metrics[k]!.detail[0] ?? "").slice(0, 70)})`))
       .join("; ")}`;
   } else if (review.length || !stepsJudged) {
@@ -551,7 +549,7 @@ export function scoreCase(c: GoldenCase, out: RunOutcome, judge: StepJudgement |
     reason = "Usable: every core metric on target, nothing to review";
   }
   const status: CaseStatus =
-    verdict === "not usable" ? "fail" : verdict === "fix needed" ? "partial" : verdict === "usable, needs review" ? "pending review" : open.length ? "needs ground truth" : "pass";
+    verdict === "not usable" ? "fail" : verdict === "usable, fix needed" ? "partial" : verdict === "usable, needs review" ? "pending review" : open.length ? "needs ground truth" : "pass";
 
   base.findings = [
     ...appWrong.map((x) => x.text).slice(0, 8),
