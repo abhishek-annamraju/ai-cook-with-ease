@@ -143,7 +143,8 @@ async function fetchDataApi(videoId: string): Promise<{ description: string; tit
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) return null;
   try {
-    const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${key}`, { signal: AbortSignal.timeout(8000) });
+    // The key goes in a header, not the URL (URLs end up in logs).
+    const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}`, { headers: { "x-goog-api-key": key }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) return null;
     const j = (await res.json()) as { items?: Array<{ snippet: { description: string; title: string; channelTitle: string; channelId: string } }> };
     return j.items?.[0]?.snippet ?? null;
