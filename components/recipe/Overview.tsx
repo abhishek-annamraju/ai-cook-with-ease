@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { useHydrated } from "@/lib/client/useHydrated";
 import { resumeHref, useLibrary } from "@/lib/client/library";
@@ -19,6 +19,7 @@ import { NotesList, RenameDialog, TimeToTable } from "./parts";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
 import { useRecipeFlow, type RecipeFlow } from "./useRecipeFlow";
 import { servingsCommand } from "./voiceActions";
+import { speak } from "@/lib/client/speech";
 import type { Recipe } from "@/lib/types";
 
 const MOD_ORDER: ModifierId[] = ["less_oil", "healthier", "less_spicy", "vrat", "ghar_ka", "restaurant", "no_onion_garlic", "jain", "abroad"];
@@ -43,6 +44,8 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
   const [moreMods, setMoreMods] = useState(false); // only 5 chips until asked
   const [customDraft, setCustomDraft] = useState("");
   const [modError, setModError] = useState<string | null>(null);
+  const [modLog, setModLog] = useState<string[]>([]); // what's happening right now, line by line
+  const modRun = useRef(0); // so an old run's "clear the lines" never wipes a newer run's
   const [retrying, setRetrying] = useState<string | null>(null);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
@@ -86,16 +89,49 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
     if (next.length === selected.length && next.every((x) => selected.includes(x)) && wish === custom) return;
     setModBusy(busy as ModifierId);
     setModError(null);
+    setModLog([]);
+    const run = ++modRun.current;
+    let changed = false;
+    // Say it out loud too: this takes a few seconds and the cook may not be looking.
+    const label = [...next.map((m) => MODIFIERS[m].label.toLowerCase()), ...(wish ? [wish] : [])].join(" and ");
+    const talk = (t: string) => f.prefs.voiceOn && speak(t, f.prefs.language === "en" ? "en" : "hinglish");
+    talk(`Give me a few seconds. I'm making it ${label}.`);
     try {
-      const r = await fetch("/api/modify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recipeId: id, recipe: original, modifiers: next, custom: wish }) });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error ?? "error");
-      if (!j.possible) setModError(j.summary || "This dish can't honestly be changed that way.");
-      else f.setActive({ recipe: j.recipe as Recipe, mod: [...next, ...(wish ? ["custom"] : [])].join("+"), summary: j.summary as string, notes: (j.notes ?? []) as string[], custom: wish });
+      const r = await fetch("/api/modify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recipeId: id, recipe: original, modifiers: next, custom: wish, stream: true }) });
+      if (!r.body) throw new Error("error");
+      // Live lines from the server ({type:"progress"}…, then "done" or "error"), shown as they arrive.
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      let j: Record<string, unknown> | null = null;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() ?? "";
+        for (const line of lines.filter(Boolean)) {
+          const ev = JSON.parse(line) as Record<string, unknown>;
+          if (ev.type === "progress") setModLog((l) => [...l.filter((x) => !x.startsWith("Still working")), String(ev.message)]);
+          else j = ev;
+        }
+      }
+      if (!j || j.type === "error") throw new Error(typeof j?.error === "string" ? j.error : "error");
+      if (!j.possible) {
+        setModError((j.summary as string) || "This dish can't honestly be changed that way.");
+        talk("Sorry, I can't honestly change this dish that way.");
+      } else {
+        f.setActive({ recipe: j.recipe as Recipe, mod: [...next, ...(wish ? ["custom"] : [])].join("+"), summary: j.summary as string, notes: (j.notes ?? []) as string[], custom: wish });
+        talk(`Done. ${String(j.summary ?? "").split(/(?<=[.!?])\s/)[0]}`);
+        changed = true;
+      }
     } catch (e) {
       setModError(e instanceof Error && e.message !== "error" ? e.message : "Couldn't change it right now. Try again in a moment.");
     } finally {
       setModBusy(null);
+      // Leave "what changed" on screen for a few seconds after it's done.
+      if (changed) setTimeout(() => run === modRun.current && setModLog([]), 5000);
+      else setModLog([]);
     }
   }
 
@@ -337,7 +373,26 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
                 </button>
               )}
             </div>
-            {modBusy && <p className="mt-1 text-sm" aria-live="polite">Adjusting…</p>}
+            {(modBusy || modLog.length > 0) && (
+              <div className="mt-2 rounded-xl border border-border bg-surface/80 px-3 py-2 text-sm" role="status" aria-live="polite">
+                <ul className="space-y-0.5">
+                  {(modLog.length ? modLog : ["Starting…"]).map((line, i, all) => (
+                    <li key={i} className={clsx("flex items-start gap-2", (i < all.length - 1 || !modBusy) && "text-muted")}>
+                      {i < all.length - 1 || !modBusy ? (
+                        <span aria-hidden className="text-leaf">✓</span>
+                      ) : (
+                        <span className="thinking-dots mt-1.5" aria-hidden>
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                      )}
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {modError && <p role="alert" className="mt-1 text-sm font-semibold text-chilli">{modError}</p>}
             {active && (
               <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-leaf bg-leaf-soft px-3 py-2 text-sm" aria-live="polite">
