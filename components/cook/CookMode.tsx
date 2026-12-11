@@ -25,7 +25,8 @@ import { Nex, NexSays, type NexMood } from "@/components/ui/Nex";
 import { moodForStep } from "@/lib/nex";
 import { Dialog } from "@/components/ui/Dialog";
 import { Qty, qtyText } from "@/components/recipe/Qty";
-import { VideoAt } from "@/components/recipe/VideoEmbed";
+import { StepClip } from "@/components/recipe/VideoEmbed";
+import { stepClipRange } from "@/lib/youtube";
 import { StageNav } from "@/components/recipe/Stage";
 import { VisualCue } from "./VisualCue";
 import { PhotoCueImg } from "./PhotoCue";
@@ -89,7 +90,9 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   const [caption, setCaption] = useState<{ text: string; mood: NexMood; step?: boolean } | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [creatorWords, setCreatorWords] = useState(!prefs.simpleSteps);
-  const [panel, setPanel] = useState<null | "nex" | "rescue" | "ingredients" | "video">(null);
+  const [panel, setPanel] = useState<null | "nex" | "rescue" | "ingredients">(null);
+  // The step's video clip: which step is playing, and muted when started by voice (no tap = no sound allowed).
+  const [clip, setClip] = useState<{ step: number; muted: boolean } | null>(null);
   const [chat, setChat] = useState<ChatMsg[]>([]);
   const [chatBusy, setChatBusy] = useState(false);
   const [whistles, setWhistles] = useState(0);
@@ -100,6 +103,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   const wake = useWakeLock(started);
 
   const step = steps[stepIdx] ?? null;
+  const clipRange = stepClipRange(steps, stepIdx); // this step's part of the creator's video
   // nex's pose for this step's technique (chopping, stirring, tossing, simmering…).
   const stepMood: NexMood = step ? moodForStep(step, steps.length) : "celebrate";
   const done = stepIdx >= steps.length;
@@ -294,8 +298,13 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
           return say("Change the version on the overview before you start cooking.", "explaining");
         case "whistle":
           return countWhistle();
+        case "videoStop":
+          return setClip(null);
         case "video":
-          if (recipe.videoId && step?.timestampSec != null) return setPanel("video");
+          if (recipe.videoId && step?.timestampSec != null) {
+            setClip({ step: stepIdx, muted: true });
+            return say("Here's this step in the video.", "explaining");
+          }
           return say("There's no video for this step.", "unsure");
         case "goto":
           if (c.step) return c.step >= 1 && c.step <= steps.length ? goTo(c.step - 1) : say(`This recipe has ${steps.length} steps.`, "unsure");
@@ -559,10 +568,22 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
               </button>
             ) : null}
             {recipe.videoId && step?.timestampSec != null && (
-              <button className="btn btn-ghost btn-sm" onClick={() => setPanel("video")}>▶ Watch</button>
+              <button className="btn btn-ghost btn-sm" aria-pressed={clip?.step === stepIdx} onClick={() => setClip(clip?.step === stepIdx ? null : { step: stepIdx, muted: false })} title="This step in the creator's video (or say “show me”)">
+                ▶ Watch{clipRange ? ` ${Math.floor(clipRange.start / 60)}:${String(Math.floor(clipRange.start % 60)).padStart(2, "0")}` : ""}
+              </button>
             )}
             <button className="btn btn-ghost btn-sm" onClick={() => say(stepSpeech(stepIdx), stepMood)}>↻ Repeat</button>
           </div>
+          {recipe.videoId && clipRange && clip?.step === stepIdx && (
+            <StepClip
+              videoId={recipe.videoId}
+              title={recipe.title}
+              range={clipRange}
+              label={`Step ${stepIdx + 1}`}
+              muted={clip.muted}
+              onClose={() => setClip(null)}
+            />
+          )}
 
           </div>
           <div className="space-y-4">
@@ -714,10 +735,6 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
             </li>
           ))}
         </ul>
-      </Dialog>
-      <Dialog open={panel === "video"} onClose={() => setPanel((p) => (p === "video" ? null : p))} title={`Step ${stepIdx + 1} in the video`} wide>
-        {recipe.videoId && <VideoAt videoId={recipe.videoId} title={recipe.title} start={step?.timestampSec ?? 0} />}
-        <p className="mt-2 text-sm text-muted">Video by {recipe.creator.name}, played from YouTube.</p>
       </Dialog>
     </div>
   );

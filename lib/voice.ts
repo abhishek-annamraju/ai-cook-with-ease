@@ -16,6 +16,7 @@ export type VoiceCommand =
   | { type: "rescue" }
   | { type: "whistle" } // the pressure cooker whistled: count it
   | { type: "video" } // show the creator's video at this step
+  | { type: "videoStop" } // close the step's clip
   | { type: "goto"; step?: number; stage?: "overview" | "ingredients" | "prep" | "cook" }
   | { type: "ask"; question: string }
   | { type: "stopListening" }
@@ -86,7 +87,8 @@ export function parseCommand(raw: string): VoiceCommand {
     };
   }
   if (/\b(whistle|whistles|seeti|siti|सीटी)\b/.test(s) && !isQuestion(s) && (wc <= 3 || /\b(one|ek|1|another|aur|heard|came|aayi|ayi|hui|count|gayi|blew|went)\b/.test(s))) return { type: "whistle" };
-  if (wc <= 6 && /\b(video|watch|dikhao|show me how)\b/.test(s) && !/\b(stop|close|band)\b/.test(s)) return { type: "video" };
+  if (wc <= 6 && /\b(video|clip)\b/.test(s) && /\b(stop|close|band|pause|hide|enough)\b/.test(s)) return { type: "videoStop" };
+  if (wc <= 6 && /\b(video|clip|watch|dikhao|show me|show me how|play it|play that)\b/.test(s) && !/\b(stop|close|band)\b/.test(s)) return { type: "video" };
 
   // timers first: "add 2 more minutes", "do minute aur", "2 minute aur badhao", "timer shuru"
   if (/(add|more|aur|और|extra|badhao|plus)/i.test(s)) {

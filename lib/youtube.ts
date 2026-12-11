@@ -60,8 +60,19 @@ export function classifyLink(input: string): LinkKind {
 export const youtubeThumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
 /** Privacy-friendly embed that only loads when tapped (see components/recipe/VideoEmbed.tsx). */
-export const youtubeEmbed = (id: string, startSec?: number | null) =>
-  `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1${startSec ? `&start=${Math.max(0, Math.floor(startSec))}` : ""}`;
+export const youtubeEmbed = (id: string, startSec?: number | null, opts: { endSec?: number | null; muted?: boolean } = {}) =>
+  `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1${startSec ? `&start=${Math.max(0, Math.floor(startSec))}` : ""}${
+    opts.endSec ? `&end=${Math.max(1, Math.ceil(opts.endSec))}` : ""
+  }${opts.muted ? "&mute=1" : ""}`;
+
+/** The part of the video for one step: from its timestamp to the next step's (5 s to 3 min). */
+export function stepClipRange(steps: Array<{ timestampSec?: number | null }>, i: number): { start: number; end: number } | null {
+  const start = steps[i]?.timestampSec;
+  if (start == null) return null;
+  const next = steps.slice(i + 1).find((s) => s.timestampSec != null && s.timestampSec > start)?.timestampSec;
+  const end = Math.min(start + 180, Math.max(start + 5, next ?? start + 60));
+  return { start, end };
+}
 
 export const youtubeAt = (id: string, startSec?: number | null) =>
   `https://www.youtube.com/watch?v=${id}${startSec ? `&t=${Math.max(0, Math.floor(startSec))}s` : ""}`;

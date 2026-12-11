@@ -63,3 +63,16 @@ describe("chapters", () => {
     expect(formatTimestamp(3723)).toBe("1:02:03");
   });
 });
+
+describe("step clips", () => {
+  it("runs from a step's time to the next step's, within 5 s – 3 min", async () => {
+    const { stepClipRange, youtubeEmbed } = await import("./youtube");
+    const steps = [{ timestampSec: 10 }, { timestampSec: null }, { timestampSec: 42 }, { timestampSec: 43 }, { timestampSec: 600 }];
+    expect(stepClipRange(steps, 0)).toEqual({ start: 10, end: 42 });
+    expect(stepClipRange(steps, 1)).toBeNull();
+    expect(stepClipRange(steps, 2)).toEqual({ start: 42, end: 47 });
+    expect(stepClipRange(steps, 3)).toEqual({ start: 43, end: 223 });
+    expect(stepClipRange(steps, 4)).toEqual({ start: 600, end: 660 });
+    expect(youtubeEmbed("abc", 10, { endSec: 42, muted: true })).toContain("start=10&end=42&mute=1");
+  });
+});

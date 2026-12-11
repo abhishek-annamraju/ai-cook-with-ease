@@ -283,3 +283,14 @@ describe("scroll by voice", () => {
     expect(parseCommand("go back").type).toBe("back");
   });
 });
+
+describe("step video by voice", () => {
+  it("plays and stops this step's clip", () => {
+    for (const p of ["show me", "play the video", "show me the video", "video dikhao", "watch it"]) expect(parseCommand(p).type).toBe("video");
+    for (const p of ["stop the video", "close the clip", "video band karo"]) expect(parseCommand(p).type).toBe("videoStop");
+  });
+  it("leaves other 'show me' phrases alone", () => {
+    expect(parseCommand("show me step 3")).toEqual({ type: "goto", step: 3 });
+    expect(parseCommand("show me more").type).toBe("scroll");
+  });
+});
