@@ -1,4 +1,5 @@
 "use client";
+import { inr } from "@/lib/money";
 import { useState } from "react";
 import { useDemo } from "@/lib/client/demo";
 import { costMix, type CostMix, type RecipeCost } from "@/lib/costMix";
@@ -63,7 +64,7 @@ const DEMO_DATA: Data = {
   ],
 };
 
-const usd = (n: number) => `$${n < 0.01 ? n.toFixed(4) : n.toFixed(3)}`;
+const usd = inr; // tracked in dollars, shown in rupees
 
 /** Admin view of AI spend per recipe and per feature. The passkey lives in memory only for this tab. */
 export function CostDashboard() {
@@ -167,7 +168,7 @@ export function CostDashboard() {
           <section className="card overflow-x-auto p-4 lg:min-h-0 lg:relative lg:overflow-y-auto">
             <h2 className="mb-2 font-bold">Latest calls</h2>
             <table className="w-full text-xs">
-              <thead><tr className="text-left text-muted"><th className="py-1">When</th><th>Feature</th><th>Prompt</th><th>Recipe</th><th>ms</th><th className="text-right">$</th></tr></thead>
+              <thead><tr className="text-left text-muted"><th className="py-1">When</th><th>Feature</th><th>Prompt</th><th>Recipe</th><th>ms</th><th className="text-right">₹</th></tr></thead>
               <tbody>
                 {data.recent.map((r, i) => (
                   <tr key={i} className="border-t border-border"><td className="py-1">{r.at?.slice(5, 16).replace("T", " ")}</td><td>{r.scope}{r.ok ? "" : " ✗"}</td><td>{r.label}</td><td className="max-w-[10ch] truncate">{r.recipeKey}</td><td>{r.ms}</td><td className="text-right font-mono">{usd(r.costUsd)}</td></tr>

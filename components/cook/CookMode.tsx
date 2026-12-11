@@ -1,4 +1,5 @@
 "use client";
+import { IngIcon } from "@/components/ui/IngIcon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LangToggle } from "@/components/ui/LangToggle";
@@ -515,7 +516,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
               {/* Compact chips sized to their words, with big readable text (glanceable from the stove). */}
               {stepIngredients.map((g) => (
                 <li key={g.id} className={clsx("inline-flex max-w-full items-baseline gap-2 rounded-2xl border border-border bg-surface px-3 py-1 text-xl shadow-sm lg:text-2xl", g.swap?.skipped && "opacity-60")}>
-                  <span aria-hidden className="self-center text-lg lg:text-xl">{g.icon ?? "•"}</span>
+                  <IngIcon ing={g} size={32} className="self-center" />
                   <Qty ing={g} factor={factor} system={prefs.measure} />
                   <span className={clsx("min-w-0 font-semibold", g.swap?.skipped && "line-through")}>
                     {g.name}
@@ -697,8 +698,8 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
       <Dialog open={panel === "ingredients"} onClose={() => setPanel((p) => (p === "ingredients" ? null : p))} title="Everything you need">
         <ul className="divide-y divide-border">
           {ingredients.map((g) => (
-            <li key={g.id} className="flex items-baseline gap-2 py-2">
-              <span aria-hidden>{g.icon ?? "•"}</span>
+            <li key={g.id} className="flex items-center gap-2 py-2">
+              <IngIcon ing={g} size={28} />
               <span className="flex-1 font-semibold">{g.name}</span>
               <Qty ing={g} factor={factor} system={prefs.measure} />
             </li>

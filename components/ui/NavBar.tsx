@@ -23,17 +23,17 @@ export function NavBar() {
       <nav aria-label="Main" className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 px-4 py-1.5 lg:px-8">
         <Link href="/" className="flex items-center gap-2 font-display text-lg font-extrabold tracking-tight" aria-label="Cook with nex — home">
           <Nex mood="idle" size={34} round />
-          <span>
+          <span className="hidden whitespace-nowrap sm:inline">
             Cook with <span className="text-primary">nex</span>
           </span>
         </Link>
-        <ul className="flex items-center gap-1">
+        <ul className="flex min-w-0 items-center gap-0.5 sm:gap-1">
           <li>
             <LangToggle />
           </li>
           {LINKS.map((l) => (
             <li key={l.href}>
-              <Link href={l.href} className={clsx("btn btn-sm", path === l.href ? "bg-surface-2" : "hover:bg-surface-2")} aria-current={path === l.href ? "page" : undefined}>
+              <Link href={l.href} className={clsx("btn btn-sm !px-2 sm:!px-3", path === l.href ? "bg-surface-2" : "hover:bg-surface-2")} aria-current={path === l.href ? "page" : undefined}>
                 <span aria-hidden>{l.icon}</span>
                 <span className="hidden sm:inline">{l.label}</span>
                 <span className="sr-only sm:hidden">{l.label}</span>
@@ -41,7 +41,7 @@ export function NavBar() {
             </li>
           ))}
           <li>
-            <button type="button" className="btn btn-sm hover:bg-surface-2" onClick={openTutorial}>
+            <button type="button" className="btn btn-sm !px-2 hover:bg-surface-2 sm:!px-3" onClick={openTutorial}>
               <span aria-hidden>❓</span>
               <span className="hidden sm:inline">How it works</span>
               <span className="sr-only sm:hidden">How it works</span>

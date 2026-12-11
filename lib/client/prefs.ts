@@ -13,6 +13,7 @@ export interface Prefs {
   voiceOn: boolean; // read steps aloud in cook mode
   handsFree: boolean; // listen for voice commands
   measure: MeasureSystem;
+  ingredientView: "type" | "step"; // ingredients list grouped by kind (shopping) or by cooking stage
   tempUnit: "C" | "F";
   elder: boolean; // large-text mode
   reducedMotion: boolean;
@@ -32,6 +33,7 @@ export const usePrefs = create<Prefs>()(
       voiceOn: true,
       handsFree: false,
       measure: "us", // cups and spoons: the app is in English by default (katori / grams are a tap away)
+      ingredientView: "type",
       tempUnit: "C",
       elder: false,
       reducedMotion: false,

@@ -1,4 +1,5 @@
 /** Core recipe data model. Every value carries a source, a confidence score and evidence. */
+import type { IngredientType } from "@/lib/ingredientTypes";
 
 export type QtySource =
   | "creator_said" // spoken in the video / written by the creator in the description
@@ -28,7 +29,8 @@ export interface Ingredient {
   nameHi?: string | null; // Devanagari
   nameSaid?: string | null; // the creator's own word when the English view shows nameEn ("pyaaz")
   canonical: string; // single noun for search ("cumin")
-  icon?: string | null; // emoji for the helper view
+  icon?: string | null; // emoji (older recipes); photo icons come from lib/ingredientIcon
+  group?: IngredientType | null; // what kind of ingredient (for "By type"), set by the AI from a fixed list
   prep?: string | null; // "finely chopped"
   section?: string | null;
   qtyRaw?: string | null; // exactly as said/shown — set by AI

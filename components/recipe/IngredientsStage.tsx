@@ -1,4 +1,6 @@
 "use client";
+import { groupByStep, groupByType } from "@/lib/recipe/groupIngredients";
+import { IngIcon } from "@/components/ui/IngIcon";
 import { useState } from "react";
 import clsx from "clsx";
 import { formatQty, type MeasureSystem } from "@/lib/units";
@@ -25,15 +27,8 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
   const [swapping, setSwapping] = useState<string | null>(null); // asking nex for a swap for this ingredient
   const [swapNote, setSwapNote] = useState<string | null>(null); // nex's last swap advice, shown on screen
   const ings = recipe.ingredients.filter((i) => !i.removed);
-  const sectionsById = new Map(recipe.sections.map((s) => [s.id, s]));
-  // Group by section (Dal / Tadka / Masala…), keeping the creator's order.
-  const groups: Array<{ key: string; title: string | null; items: Ingredient[] }> = [];
-  for (const ing of ings) {
-    const key = ing.section ?? "_";
-    let g = groups.find((x) => x.key === key);
-    if (!g) groups.push((g = { key, title: ing.section ? sectionsById.get(ing.section)?.title ?? null : null, items: [] }));
-    g.items.push(ing);
-  }
+  // By kind (for gathering and spotting what's missing) or by cooking stage (Dal / Tadka / Masala…).
+  const groups = prefs.ingredientView === "step" ? groupByStep(ings, recipe.sections) : groupByType(ings);
   const done = ings.filter((i) => checked.has(i.id) || i.swap?.skipped).length; // a skipped ingredient isn't needed
   const all = done === ings.length;
   const firstEstimateId = (ings.find((i) => i.source === "ai_estimated") ?? ings.find((i) => i.source === "estimated_vague") ?? ings[0])?.id;
@@ -107,7 +102,8 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
             const groupHits = queries.flatMap((q) => {
               const ql = q.toLowerCase();
               if (!/\b(all|every|everything|ingredients|items|things|stuff|saare?|saari|sab)\b/.test(ql)) return [];
-              const g = groups.find((x) => x.title && ql.split(/\s+/).some((w) => w.length > 2 && x.title!.toLowerCase().split(/\s+/).includes(w)));
+              const titleWords = (t: string) => t.toLowerCase().split(/[^a-z]+/).map((w) => w.replace(/s$/, ""));
+              const g = [...groupByStep(ings, recipe.sections), ...groupByType(ings)].find((x) => x.title && ql.split(/[^a-z]+/).some((w) => w.length > 2 && titleWords(x.title!).includes(w.replace(/s$/, ""))));
               return g ? g.items : [];
             });
             const hits = groupHits.length ? groupHits : queries.map((q) => matchIngredient(q, ings)).filter((x): x is NonNullable<typeof x> => Boolean(x));
@@ -166,6 +162,13 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
             ) : (
               f.mult !== 1 && <span className="chip">×{formatQty(f.mult)}</span>
             )}
+            <div role="group" aria-label="Group ingredients" className="flex gap-1">
+              {(["type", "step"] as const).map((v) => (
+                <button key={v} className="chip !min-h-[36px] !px-3 text-sm" aria-pressed={prefs.ingredientView === v} onClick={() => prefs.set({ ingredientView: v })}>
+                  {v === "type" ? "By type" : "By step"}
+                </button>
+              ))}
+            </div>
             <div role="group" aria-label="Units" className="flex gap-1">
               {(["indian", "metric", "us"] as MeasureSystem[]).map((m) => (
                 <button key={m} className="chip !min-h-[36px] !px-3 text-sm" aria-pressed={prefs.measure === m} onClick={() => prefs.set({ measure: m })}>
@@ -200,7 +203,7 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
                     <li key={ing.id} className="flex items-center gap-2 border-b border-border/70 py-1">
                       <label className="flex min-h-[48px] flex-1 cursor-pointer items-center gap-3">
                         <input type="checkbox" className="!min-h-0 !w-6 h-6 shrink-0 accent-[var(--leaf)]" checked={on} onChange={() => f.toggleCheck(ing.id)} />
-                        <span aria-hidden className="w-7 text-center text-xl">{ing.icon ?? "•"}</span>
+                        <IngIcon ing={ing} size={40} />
                         <span className={clsx("min-w-0 leading-tight", (on || ing.swap?.skipped) && "text-muted line-through")}>
                           <span className="font-semibold">{ing.name.toLowerCase() !== ing.nameEn.toLowerCase() ? ing.name : ing.nameEn}</span>
                           {ing.swap && (

@@ -2,6 +2,7 @@
  * Turns the AI's raw extraction into our Recipe. All numbers are computed here (lib/units), never by AI.
  * Pure and testable: no network.
  */
+import { isIngredientType } from "@/lib/ingredientTypes";
 import type { ExtractOutput } from "@/lib/ai/prompts/extract_recipe";
 import type { EnrichOutput } from "@/lib/ai/prompts/eli5_and_cues";
 import { findGlossary } from "@/lib/glossary";
@@ -70,6 +71,7 @@ export function buildRecipe(x: ExtractOutput, meta: BuildMeta): Recipe {
       nameHi: g?.hi ?? null,
       canonical: g?.canonical ?? key(raw.nameEn || name),
       icon: g?.icon ?? null,
+      group: isIngredientType(raw.group) ? raw.group : null,
       prep: raw.prep ?? null,
       section: raw.sectionId && sectionIds.has(raw.sectionId) ? raw.sectionId : null,
       qtyRaw: raw.qtyRaw ?? null,

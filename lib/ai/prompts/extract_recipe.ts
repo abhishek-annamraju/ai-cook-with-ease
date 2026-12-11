@@ -1,6 +1,7 @@
 import { UNTRUSTED_RULE } from "@/lib/safety";
+import { INGREDIENT_TYPE_IDS, type IngredientType } from "@/lib/ingredientTypes";
 
-export const EXTRACT_VERSION = "extract_recipe.v1";
+export const EXTRACT_VERSION = "extract_recipe.v2";
 
 const SRC = ["creator_said", "on_screen", "ai_estimated", "unknown"];
 const nstr = { type: ["string", "null"] };
@@ -59,10 +60,11 @@ export const EXTRACT_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "nameEn", "sectionId", "prep", "qtyRaw", "unitRaw", "source", "estimateLow", "estimateHigh", "estimateUnit", "confidence", "evidence", "timestampSec", "optional"],
+        required: ["name", "nameEn", "group", "sectionId", "prep", "qtyRaw", "unitRaw", "source", "estimateLow", "estimateHigh", "estimateUnit", "confidence", "evidence", "timestampSec", "optional"],
         properties: {
           name: { type: "string", description: "as the creator called it, e.g. 'jeera', 'kasuri methi'" },
           nameEn: { type: "string" },
+          group: { type: "string", enum: INGREDIENT_TYPE_IDS, description: "what kind of ingredient, for grouping the shopping list" },
           sectionId: nstr,
           prep: { ...nstr, description: "finely chopped, soaked overnight, ..." },
           qtyRaw: { ...nstr, description: "the quantity EXACTLY as said/shown: '1', 'dedh', 'half', '2-3', 'andaaz se'. null if not stated" },
@@ -114,6 +116,7 @@ export interface ExtractOutput {
   ingredients: Array<{
     name: string;
     nameEn: string;
+    group?: IngredientType | null;
     sectionId: string | null;
     prep: string | null;
     qtyRaw: string | null;
@@ -160,6 +163,7 @@ INDIAN COOKING AWARENESS
 
 STEPS FIRST, THEN INGREDIENTS
 Write the steps first (one action each, in order, faithful wording, plain language). Then list EVERY ingredient used in any step. Each step's ingredientNames must match names in the ingredients list exactly.
+For each ingredient set "group": grain (rice, grains, flours, poha, noodles, bread), dal (dals, beans, lentils), veg, fruit, meat (meat, fish, eggs), dairy (milk, curd, paneer, cream, cheese, tofu), herb (fresh coriander, mint, curry leaves), tadka (seeds and dals that go into the hot-oil tempering), whole (whole spices and seeds not in the tadka), masala (spice powders and masala mixes), nut (nuts, seeds, dry fruits, coconut), sauce (sauces, pastes, pickles, chutneys, vinegar), oil (oil, ghee, butter for cooking), sweet (salt, sugar, jaggery, honey), liquid (water, stock, coconut milk, juices), other.
 
 ${UNTRUSTED_RULE}`;
 }

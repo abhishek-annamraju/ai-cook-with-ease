@@ -1,4 +1,5 @@
 "use client";
+import { inr } from "@/lib/money";
 import { useState } from "react";
 import { COST_CATEGORIES, type CostMix, type RecipeCost } from "@/lib/costMix";
 
@@ -18,7 +19,7 @@ const COLOR: Record<(typeof COST_CATEGORIES)[number]["key"], string> = {
   speech: "#ec4647", // slot 8; 8-slot palette re-validated on #fffcf5
 };
 
-const usd = (n: number) => (n === 0 ? "$0" : n < 0.01 ? `$${n.toFixed(4)}` : `$${n.toFixed(3)}`);
+const usd = inr; // tracked in dollars, shown in rupees
 const pct = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)}%` : "0%");
 
 /** One horizontal stacked bar: share of spend by activity, with a hover readout. */
@@ -87,7 +88,7 @@ export function CostMixPanel({ mix, total, perQuestion }: { mix: CostMix["mix"];
               Reading aloud (browser voice)
             </td>
             <td>—</td>
-            <td className="text-right font-mono">$0</td>
+            <td className="text-right font-mono">₹0</td>
             <td className="text-right font-mono">0%</td>
           </tr>
         </tbody>
@@ -102,7 +103,7 @@ export function CostMixPanel({ mix, total, perQuestion }: { mix: CostMix["mix"];
           <p className="font-mono text-lg font-bold">{usd(perQuestion.text)}</p>
         </div>
       </div>
-      <p className="text-xs text-muted">Reading aloud is free (browser voice). &ldquo;Speech to text&rdquo; is OpenAI hearing, paid only for the seconds someone is speaking (silence is never sent). Known commands are understood on the device ($0); only unrecognised phrases use the AI (&ldquo;Voice understanding&rdquo;), and questions to nex cost the same spoken or typed.</p>
+      <p className="text-xs text-muted">Reading aloud is free (browser voice). &ldquo;Speech to text&rdquo; is OpenAI hearing, paid only for the seconds someone is speaking (silence is never sent). Known commands are understood on the device (₹0); only unrecognised phrases use the AI (&ldquo;Voice understanding&rdquo;), and questions to nex cost the same spoken or typed.</p>
     </section>
   );
 }

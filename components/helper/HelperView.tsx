@@ -1,4 +1,5 @@
 "use client";
+import { IngIcon } from "@/components/ui/IngIcon";
 import Link from "next/link";
 import { useState } from "react";
 import { useHydrated } from "@/lib/client/useHydrated";
@@ -142,7 +143,7 @@ function Helper({ recipe }: { recipe: Recipe }) {
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {ingredients.map((g) => (
             <li key={g.id} className="card flex flex-col items-center gap-1 p-3 text-center">
-              <span aria-hidden className="text-4xl">{g.icon ?? "🥣"}</span>
+              <IngIcon ing={g} size={56} />
               <span className="text-lg font-bold leading-tight">{lang === "hi" ? g.nameHi ?? g.name : g.nameEn}</span>
               {lang === "hi" && g.nameHi && <span className="text-xs text-muted">{g.name}</span>}
               <Qty ing={g} className="text-lg" />
@@ -167,7 +168,7 @@ function Helper({ recipe }: { recipe: Recipe }) {
                   <p className="flex flex-wrap gap-2 pl-[3.25rem]" aria-label={L.need}>
                     {ings.map((g) => (
                       <span key={g!.id} className="chip">
-                        <span aria-hidden>{g!.icon ?? "•"}</span> {lang === "hi" ? g!.nameHi ?? g!.name : g!.name} <Qty ing={g!} />
+                        <IngIcon ing={g!} size={20} className="inline-block align-middle" /> {lang === "hi" ? g!.nameHi ?? g!.name : g!.name} <Qty ing={g!} />
                       </span>
                     ))}
                   </p>

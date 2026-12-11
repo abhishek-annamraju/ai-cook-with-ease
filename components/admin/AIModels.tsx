@@ -1,4 +1,5 @@
 "use client";
+import { USD_TO_INR } from "@/lib/money";
 import { useEffect, useState } from "react";
 import { AI_TASKS, FIXED_SYSTEMS, MODEL_CHOICES, choiceById } from "@/lib/ai/tasks";
 
@@ -43,7 +44,8 @@ const DEMO_VIEW: View = {
   })),
 };
 
-const price = (c: Choice) => (c.perMillion[0] ? ` · $${c.perMillion[0]} / $${c.perMillion[1]} per M tokens` : "");
+const rupees = (usd: number) => `₹${Math.round(usd * USD_TO_INR).toLocaleString("en-IN")}`;
+const price = (c: Choice) => (c.perMillion[0] ? ` · ${rupees(c.perMillion[0])} in / ${rupees(c.perMillion[1])} out per M tokens` : "");
 
 /** Admin: which model each AI task uses. Defaults shown; change takes effect within ~15 s on every server. */
 export function AIModels({ passkey, demo }: { passkey: string; demo: boolean }) {
