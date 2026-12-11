@@ -3,6 +3,7 @@
  * provider is reachable, so the user still gets the creator's own ingredient list (never invented).
  */
 import { parseQuantity, resolveUnit } from "@/lib/units";
+import type { ExtractOutput } from "@/lib/ai/prompts/extract_recipe";
 
 export interface HeuristicLine {
   qtyRaw: string;
@@ -34,4 +35,9 @@ export function looksLikeFullRecipe(text: string | null | undefined): boolean {
   const ingredients = heuristicIngredients(text).length;
   const hasMethod = /\b(method|instructions|directions|steps|how to make|vidhi|banane ki vidhi)\b/i.test(text) || (text.match(/^\s*\d+[.)]\s+\w+/gm)?.length ?? 0) >= 3;
   return ingredients >= 4 && hasMethod;
+}
+
+/** A "recipe" with no ingredients and no steps: the model looked but wrote nothing down. A refusal (isRecipe false) is not empty. */
+export function isEmptyRecipe(x: ExtractOutput | null | undefined): boolean {
+  return Boolean(x && x.isRecipe && !x.steps?.length && !x.ingredients?.length);
 }

@@ -54,3 +54,14 @@ describe("YouTube says 'login required'", () => {
     expect(p("OK", "")).toBe("ok");
   });
 });
+
+describe("isEmptyRecipe", () => {
+  it("flags a 'recipe' with nothing written down, but not a refusal or a real recipe", async () => {
+    const { isEmptyRecipe } = await import("./heuristic");
+    const base = { isRecipe: true, ingredients: [], steps: [] } as unknown as Parameters<typeof isEmptyRecipe>[0];
+    expect(isEmptyRecipe(base)).toBe(true);
+    expect(isEmptyRecipe({ ...base!, isRecipe: false })).toBe(false);
+    expect(isEmptyRecipe({ ...base!, steps: [{ text: "Boil" }] } as never)).toBe(false);
+    expect(isEmptyRecipe(null)).toBe(false);
+  });
+});

@@ -4,7 +4,7 @@ import { classifyLink } from "@/lib/youtube";
 import { fetchTranscript, fetchVideoInfo, pickTrack, type VideoInfo } from "@/lib/server/youtube-fetch";
 import { safeFetch, FetchBlockedError } from "@/lib/server/fetch-guard";
 import { parsePage } from "./jsonld";
-import { heuristicIngredients, looksLikeFullRecipe } from "./heuristic";
+import { isEmptyRecipe, heuristicIngredients, looksLikeFullRecipe } from "./heuristic";
 import { AIRefusalError, AIUnavailableError, geminiProvider, withTask, type Part } from "@/lib/ai/provider";
 import { CostTracker } from "@/lib/ai/cost";
 import { confidenceThreshold, hasGemini, textProviderName } from "@/lib/ai/config";
@@ -164,19 +164,33 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
     yield progress("video", input.retry ? "Watching it again, more carefully this time…" : "Watching the video closely (this takes ~30 seconds)…");
     pipeline.push(input.retry ? "gemini-escalated" : "gemini");
     try {
-      extracted = await geminiProvider.generateStructured<ExtractOutput>({
-        label: EXTRACT_VERSION,
-        system: extractSystemPrompt("video"),
-        parts: [
-          { type: "youtube", url: link.canonicalUrl },
-          { type: "text", text: `Video metadata and creator's description (data, for context):\n${textMaterial.slice(0, 20_000)}` },
-        ],
-        schema: EXTRACT_SCHEMA as unknown as Record<string, unknown>,
-        schemaName: "recipe",
-        tracker,
-        escalate: input.retry,
-      });
-      meta = { ...meta, inputKind: "video" };
+      const watch = (escalate: boolean) =>
+        geminiProvider.generateStructured<ExtractOutput>({
+          label: EXTRACT_VERSION,
+          system: extractSystemPrompt("video"),
+          parts: [
+            { type: "youtube", url: link.canonicalUrl },
+            { type: "text", text: `Video metadata and creator's description (data, for context):\n${textMaterial.slice(0, 20_000)}` },
+          ],
+          schema: EXTRACT_SCHEMA as unknown as Record<string, unknown>,
+          schemaName: "recipe",
+          tracker,
+          escalate,
+        });
+      extracted = await watch(Boolean(input.retry));
+      // The light model sometimes says "it's a recipe" but writes nothing down: look again with the stronger one, once.
+      if (isEmptyRecipe(extracted) && !input.retry) {
+        console.error("extract: gemini returned an empty recipe, watching again with the escalation model");
+        pipeline.push("gemini-empty", "gemini-escalated");
+        yield progress("video", "That was too quick a look — watching it again, more carefully…");
+        extracted = await watch(true);
+      }
+      if (isEmptyRecipe(extracted)) {
+        console.error("extract: gemini returned an empty recipe twice, falling back to text");
+        pipeline.push("gemini-empty");
+        geminiError = "the video model saw no ingredients or steps";
+        extracted = null;
+      } else meta = { ...meta, inputKind: "video" };
     } catch (e) {
       // Watching failed (Gemini error, quota, video access…): read the captions/description instead, if there are any.
       console.error(`extract: gemini failed, falling back to text (${e instanceof Error ? e.message.slice(0, 240) : "unknown"})`);
