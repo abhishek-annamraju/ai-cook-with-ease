@@ -1,4 +1,5 @@
 import "server-only";
+import { playabilityOf, type Playability } from "@/lib/youtubePlayability";
 import { parseChapters, youtubeThumb } from "@/lib/youtube";
 
 /**
@@ -16,7 +17,7 @@ export interface VideoInfo {
   description: string | null;
   lengthSec: number | null;
   chapters: Array<{ title: string; startSec: number }>;
-  playability: "ok" | "private" | "removed" | "age_restricted" | "unknown";
+  playability: Playability; // "blocked" = YouTube's bot check on our server, not the video
   captions: CaptionTrack[];
   isLive: boolean;
 }
@@ -36,7 +37,8 @@ export async function fetchOEmbed(videoId: string): Promise<{ title: string; aut
       signal: AbortSignal.timeout(8000),
       headers: { "User-Agent": UA },
     });
-    if (res.status === 401 || res.status === 403 || res.status === 404) return "unavailable";
+    if (res.status === 404) return "unavailable";
+    if (res.status === 401 || res.status === 403) return null; // embedding turned off (or blocked): not proof of anything
     if (!res.ok) return null;
     return await res.json();
   } catch {
@@ -82,11 +84,9 @@ type PR = {
   captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: Array<{ baseUrl: string; languageCode: string; kind?: string; name?: { simpleText?: string; runs?: Array<{ text: string }> } }> } };
 };
 
-function fromPlayerResponse(videoId: string, pr: PR): Partial<VideoInfo> {
+export function fromPlayerResponse(videoId: string, pr: PR): Partial<VideoInfo> {
   const status = pr.playabilityStatus?.status;
-  const reason = (pr.playabilityStatus?.reason ?? "").toLowerCase();
-  const playability: VideoInfo["playability"] =
-    status === "OK" ? "ok" : status === "LOGIN_REQUIRED" && reason.includes("age") ? "age_restricted" : status === "LOGIN_REQUIRED" ? "private" : status === "ERROR" || status === "UNPLAYABLE" ? "removed" : "unknown";
+  const playability: VideoInfo["playability"] = playabilityOf(status, pr.playabilityStatus?.reason);
   const vd = pr.videoDetails ?? {};
   const description = vd.shortDescription ?? null;
   const tracks = pr.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
@@ -164,7 +164,8 @@ export async function fetchVideoInfo(videoId: string): Promise<VideoInfo | "unav
     }
   }
   if (pr.playability === "private" || pr.playability === "removed") return "unavailable";
-  if (oembed === "unavailable" && !pr.title) return "unavailable";
+  // oEmbed 404 = no such video. (401/403 can just mean embedding is off, so that alone isn't "unavailable".)
+  if (oembed === "unavailable" && !pr.title && pr.playability !== "blocked") return "unavailable";
   if (!pr.description) {
     const api = await fetchDataApi(videoId);
     if (api) pr = { ...pr, description: api.description, title: pr.title ?? api.title, authorName: pr.authorName ?? api.channelTitle, authorUrl: pr.authorUrl ?? `https://www.youtube.com/channel/${api.channelId}`, chapters: parseChapters(api.description) };

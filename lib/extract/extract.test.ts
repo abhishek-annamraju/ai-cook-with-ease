@@ -41,3 +41,16 @@ describe("heuristic fallback", () => {
     expect(looksLikeFullRecipe("Subscribe for more! Music by X")).toBe(false);
   });
 });
+
+describe("YouTube says 'login required'", () => {
+  it("is only 'private' when YouTube says private; a bot check is 'blocked'", async () => {
+    const { playabilityOf } = await import("@/lib/youtubePlayability");
+    const p = (status: string, reason: string) => playabilityOf(status, reason);
+    expect(p("LOGIN_REQUIRED", "Sign in to confirm you're not a bot")).toBe("blocked");
+    expect(p("LOGIN_REQUIRED", "")).toBe("blocked");
+    expect(p("LOGIN_REQUIRED", "This video is private")).toBe("private");
+    expect(p("LOGIN_REQUIRED", "Sign in to confirm your age")).toBe("age_restricted");
+    expect(p("ERROR", "Video unavailable")).toBe("removed");
+    expect(p("OK", "")).toBe("ok");
+  });
+});

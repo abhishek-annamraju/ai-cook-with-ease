@@ -186,6 +186,14 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
   } else {
     // Last resort: the creator's own ingredient lines, no AI.
     const lines = heuristicIngredients(description);
+    if (info.playability === "blocked") {
+      // Honest: the video is fine, YouTube just wouldn't let our server read it this time.
+      throw stop(
+        "no_content",
+        "YouTube didn't let me read this video from my server just now (it sometimes blocks cloud servers). The video itself looks fine.",
+        "Try again in a minute, or paste the recipe text or the video description with the creator's name.",
+      );
+    }
     throw stop(
       "no_content",
       "I couldn't read enough from this video — it has no captions and a short description.",
