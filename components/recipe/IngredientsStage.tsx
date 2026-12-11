@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { formatQty } from "@/lib/units";
 import { matchIngredient } from "@/lib/voice";
 import { Qty, SOURCE_LABEL, qtyText } from "./Qty";
+import { spokenAmount, spokenHowMuch } from "@/lib/voiceAnswer";
 import { EvidenceDialog } from "./parts";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
 import { useRecipeFlow, type RecipeFlow } from "./useRecipeFlow";
@@ -87,12 +88,12 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
         onCommand: (c, say) => {
           if (c.type === "ingredients") {
             const left = ings.filter((i) => !checked.has(i.id));
-            say(left.length ? `Still to gather: ${left.map((i) => `${qtyText(i, factor, prefs.measure)} ${i.name}`).join(", ")}.` : "You have everything. Say next when you're ready.");
+            say(left.length ? `Still to gather: ${left.map((i) => `${spokenAmount(i, factor, prefs.measure)} ${i.name}`).join(", ")}.` : "You have everything. Say next when you're ready.");
             return true;
           }
           if (c.type === "howMuch") {
             const hit = matchIngredient(c.query, ings);
-            say(hit ? `${hit.name}: ${qtyText(hit, factor, prefs.measure)}.` : "Which one? Say how much and the name.");
+            say(hit ? spokenHowMuch(hit, factor, prefs.measure) : "Which one? Say how much and the name.");
             return true;
           }
           if (c.type === "missing") {

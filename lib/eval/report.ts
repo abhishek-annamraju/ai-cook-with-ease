@@ -17,6 +17,8 @@ export interface SessionRun {
 }
 export interface SpeechDoc {
   ranAt: string;
+  /** false = rules only: the phrases handed to the AI were not asked, and count as not correct. */
+  aiAsked?: boolean;
   layerA: { total: number; correct: number; falseTriggers: number; negatives: number; ruleShare: number; medianRuleMs: number | null; medianAiMs: number | null; aiCostUsd: number; rows: Array<{ text: string; lang: string; group: string; expected: string; actual: string; route: string; ok: boolean; ms: number }> };
   layerB?: { note: string; rows: Array<{ fixture: string; noise: string; detected: boolean; intentOk: boolean; ms: number | null; costUsd: number }> } | null;
   tts?: { steps: number; ok: number; issues: string[] } | null;
@@ -107,10 +109,12 @@ export function buildMarkdown(golden: GoldenCase[], results: ResultsDoc, speech:
   else {
     const a = speech.layerA;
     lines.push("| Metric | Result | Target |", "|---|---|---|");
-    lines.push(`| Intent accuracy (clean transcripts, ${a.total - a.negatives} commands) | ${pct((a.correct - (a.negatives - a.falseTriggers)) / Math.max(1, a.total - a.negatives))} | ≥95% |`);
+    const cmds = a.rows.filter((r) => r.expected !== "none");
+    lines.push(`| Intent accuracy (clean transcripts, ${cmds.length} commands${speech.aiAsked ? "" : ", rules only — AI not asked"}) | ${pct(cmds.filter((r) => r.ok).length / Math.max(1, cmds.length))} | ≥95% |`);
     lines.push(`| False triggers on ${a.negatives} non-commands (TV, chatter, nex's own words) | ${a.falseTriggers} | 0–1 |`);
     lines.push(`| Handled by free rules vs paid AI | ${pct(a.ruleShare)} rules | report |`);
     lines.push(`| Median latency, rule path / AI path | ${a.medianRuleMs ?? "–"} ms / ${a.medianAiMs ?? "–"} ms | <300 ms / <1.5 s |`);
+    lines.push(`| AI cost for the phrases the rules handed over | ${money(a.aiCostUsd)} | report |`);
     if (speech.layerB) {
       const b = speech.layerB.rows;
       const by = (n: string) => b.filter((x) => x.noise === n);

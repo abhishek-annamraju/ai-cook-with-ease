@@ -24,7 +24,8 @@ import { annotateTemperatures, scaleFactor } from "@/lib/units";
 import { Nex, NexSays, type NexMood } from "@/components/ui/Nex";
 import { moodForStep } from "@/lib/nex";
 import { Dialog } from "@/components/ui/Dialog";
-import { Qty, qtyText } from "@/components/recipe/Qty";
+import { Qty } from "@/components/recipe/Qty";
+import { spokenAmount, spokenHowMuch } from "@/lib/voiceAnswer";
 import { StepClip } from "@/components/recipe/VideoEmbed";
 import { stepClipRange } from "@/lib/youtube";
 import { StageNav } from "@/components/recipe/Stage";
@@ -145,7 +146,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
       const text = annotateTemperatures(p.simpleSteps && s.eli5Text ? s.eli5Text : s.text);
       if (p.talkLess) return `Step ${i + 1}. ${text}${s.doneness ? ` Ready when ${s.doneness.replace(/[.!\s]+$/, "")}.` : ""}`;
       const ings = s.ingredientIds.map((x) => byId.get(x)).filter(Boolean) as Ingredient[];
-      const need = ings.length ? ` You need: ${ings.map((g) => `${qtyText(g, factor, p.measure)} ${g.name}`).join(", ")}.` : "";
+      const need = ings.length ? ` You need: ${ings.map((g) => `${spokenAmount(g, factor, p.measure)} ${g.name}`).join(", ")}.` : "";
       const mins = Math.round((s.timerSec ?? 0) / 60) || 1;
       const t = s.timerSec ? ` About ${mins} minute${mins === 1 ? "" : "s"}.` : s.whistles ? ` ${s.whistles} whistle${s.whistles === 1 ? "" : "s"}.` : "";
       const cue = s.doneness?.replace(/[.!\s]+$/, "") ?? "";
@@ -241,8 +242,8 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
           return say(stepSpeech(stepIdx), stepMood);
         case "howMuch": {
           const hit = matchIngredient(c.query, stepIngredients) ?? matchIngredient(c.query, ingredients);
-          if (hit) return say(`${hit.name}: ${qtyText(hit, factor, prefs.measure)}.`);
-          if (stepIngredients.length) return say(stepIngredients.map((g) => `${qtyText(g, factor, prefs.measure)} ${g.name}`).join(", "));
+          if (hit) return say(spokenHowMuch(hit, factor, prefs.measure));
+          if (stepIngredients.length) return say(stepIngredients.map((g) => `${spokenAmount(g, factor, prefs.measure)} ${g.name}`).join(", "));
           return say("This step doesn't add anything new.", "thinking");
         }
         case "ingredients":

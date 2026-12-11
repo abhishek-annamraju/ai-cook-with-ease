@@ -66,6 +66,7 @@ export function parseCommand(raw: string): VoiceCommand {
   const wake = s.match(/^(?:hey |ok |hi )?(nex|necks|nix|next)[\s,]+(.+)$/i);
   const isQuestion = (q: string) => /^(how|what|why|when|where|which|can|could|should|is|are|do|does|will|tell|explain|kya|kitna|kitni|kaise|kab|batao|bata)\b/i.test(q) || q.endsWith("?");
   const nex = wake && (wake[1].toLowerCase() !== "next" || isQuestion(wake[2])) ? wake : null;
+  if (nex && /\b(too much salt|too salty|namak zyada|zyada namak|burn(t|ing)?|jal gaya|jal gayi|galti|mistake)\b/i.test(nex[2])) return { type: "rescue" };
   if (nex && nex[2].split(" ").length > 2) return { type: "ask", question: nex[2] };
   const action = parseAction(s);
   if (action) return action;
@@ -91,7 +92,7 @@ export function parseCommand(raw: string): VoiceCommand {
   if (wc <= 6 && /\b(video|clip|watch|dikhao|show me|show me how|play it|play that)\b/.test(s) && !/\b(stop|close|band)\b/.test(s)) return { type: "video" };
 
   // timers first: "add 2 more minutes", "do minute aur", "2 minute aur badhao", "timer shuru"
-  if (/(add|more|aur|और|extra|badhao|plus)/i.test(s)) {
+  if (/(add|more|aur|और|extra|badhao|plus|\bset\b)/i.test(s)) {
     const toks = s.replace(/[?.!,]/g, "").split(" ");
     const mi = toks.findIndex((t) => /^(min|mins|minute|minutes|मिनट)$/.test(t));
     if (mi > 0) {
@@ -103,7 +104,7 @@ export function parseCommand(raw: string): VoiceCommand {
   }
   if (/(timer|टाइमर)/i.test(s) && has(s, ["start", "shuru", "chalu", "chalao", "laga", "lagao", "शुरू", "on"])) return { type: "timerStart" };
   // "wait" alone pauses; "wait for 3 whistles" is cooking talk, not a command.
-  if (has(s, ["ruko", "pause", "रुको", "thehro", "stop timer", "timer band"]) || /^(?:wait|ruko|hold on)(?: a (?:sec|second|minute))?$/.test(s)) return { type: "timerPause" };
+  if (has(s, ["ruko", "pause", "रुको", "thehro", "stop timer", "stop the timer", "timer band"]) || /^(?:wait|ruko|hold on)(?: a (?:sec|second|minute))?$/.test(s)) return { type: "timerPause" };
   if (has(s, ["stop listening", "chup", "mic off", "बंद करो"])) return { type: "stopListening" };
 
   if (has(s, ["help", "bachao", "mistake", "galti", "गलती", "burnt", "jal gaya", "jal gayi", "too salty", "namak zyada"])) return { type: "rescue" };

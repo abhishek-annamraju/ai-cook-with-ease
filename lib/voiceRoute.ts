@@ -77,6 +77,14 @@ export function routePhrase(heard: string, ctx: RouteContext = {}): Route {
   if (local.type !== "none") {
     // A command word buried in a long sentence: let the AI confirm it was meant for nex.
     if (w.length > 14 && local.type !== "ask") return { via: "ai", reason: "long phrase, confirm" };
+    // TV and family chatter: "coming up NEXT after the break", "homework HO GAYA kya?". A navigation word in the
+    // middle of a 5+ word phrase, or asked as a question, isn't the cook talking to nex: let the AI confirm.
+    if (local.type === "next" || local.type === "back" || local.type === "repeat") {
+      const edge = [w.slice(0, 2).join(" "), w.slice(0, 1).join(" "), w.slice(-2).join(" "), w.slice(-1).join(" ")].some((x) => parseCommand(x).type === local.type);
+      if (w.length >= 5 && !edge) return { via: "ai", reason: "command word mid-sentence, confirm" };
+      if (/\b(next on|up next|coming up|next week|next time|next year)\b/i.test(text)) return { via: "ai", reason: "sounds like TV or chatter, confirm" };
+      if (local.type === "next" && w.length >= 3 && /\b(kya|na)$|\?$/.test(text.toLowerCase().trim())) return { via: "ai", reason: "a question, confirm" };
+    }
     // "Got the cumin" when the screen says "jeera": the device can't link them, the AI can.
     if ((local.type === "check" || local.type === "uncheck") && ctx.items?.length && ![local.query, ...(local.more ?? [])].some((q) => namesSomething(q, ctx.items!))) {
       return { via: "ai", reason: "item not on screen" };

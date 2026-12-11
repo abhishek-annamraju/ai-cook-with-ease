@@ -12,8 +12,8 @@ import { PERSONAS, USES, cleanName, nameKey, type PersonaId, type UseId } from "
 
 type Step = "who" | "name" | "persona" | "uses";
 
-// Pages that never ask: the cook's helper, cooking in progress, admin and the legal pages.
-const QUIET = /^\/(helper|admin|privacy|terms|takedown|share)(\/|$)|\/cook(\/|$)/;
+// Pages that never ask: the cook's helper, cooking in progress, admin, /test and the legal pages.
+const QUIET = /^\/(helper|admin|test|privacy|terms|takedown|share)(\/|$)|\/cook(\/|$)/;
 
 /**
  * First open: name → who they cook for → what for (+ age). Next time: "Who's cooking?" — tap or type the name.
