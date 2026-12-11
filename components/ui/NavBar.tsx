@@ -28,6 +28,8 @@ export function NavBar() {
           </span>
         </Link>
         <ul className="flex min-w-0 items-center gap-0.5 sm:gap-1">
+          {/* Recipe pages put Listen / Hands-free here. */}
+          <li id="nav-voice-slot" className="flex items-center gap-1 empty:hidden" />
           <li>
             <LangToggle />
           </li>

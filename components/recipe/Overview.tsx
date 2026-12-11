@@ -112,6 +112,27 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
     });
   }
 
+  const confidence = (
+    <div className={clsx("rounded-xl px-3 py-2", unsure ? "border border-chilli bg-chilli-soft" : "text-sm")}>
+      <button className="flex w-full items-center gap-2 text-left" onClick={() => setShowNotes(!showNotes)} aria-expanded={showNotes}>
+        <span className={clsx("font-semibold", level === "high" ? "text-leaf" : level === "low" ? "text-chilli" : "")}>
+          {level === "high" ? "✓" : level === "medium" ? "≈" : "!"} {Math.round(conf * 100)}% sure
+        </span>
+        <span className="flex-1 text-muted">{notes.length ? `· ${notes.length} thing${notes.length > 1 ? "s" : ""} I'm unsure about` : "· nothing unclear"}</span>
+        {notes.length > 0 && <span aria-hidden>{showNotes ? "▴" : "▾"}</span>}
+      </button>
+      {showNotes && notes.length > 0 && (
+        <div className="mt-2">
+          <NotesList notes={notes} />
+          {estimates > 0 && <p className="mt-1 text-sm text-muted">{estimates} amount{estimates > 1 ? "s are" : " is"} my guess — marked with a dotted line.</p>}
+          {recipe.platform === "youtube" && (unsure || estimates > 2) && (
+            <button className="btn btn-ghost btn-sm mt-2" onClick={lookAgain} disabled={Boolean(retrying)}>{retrying ? "Working…" : "🔍 Look again"}</button>
+          )}
+          {retrying && <p className="mt-1 text-sm" aria-live="polite">{retrying}</p>}
+        </div>
+      )}
+    </div>
+  );
   return (
     <StageFrame
       id={id}
@@ -256,25 +277,7 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
             </p>
           )}
 
-          <div className={clsx("rounded-xl px-3 py-2", unsure ? "border border-chilli bg-chilli-soft" : "bg-surface/70")}>
-            <button className="flex w-full items-center gap-2 text-left" onClick={() => setShowNotes(!showNotes)} aria-expanded={showNotes}>
-              <span className={clsx("font-semibold", level === "high" ? "text-leaf" : level === "low" ? "text-chilli" : "")}>
-                {level === "high" ? "✓" : level === "medium" ? "≈" : "!"} {Math.round(conf * 100)}% sure
-              </span>
-              <span className="flex-1 text-muted">{notes.length ? `· ${notes.length} thing${notes.length > 1 ? "s" : ""} I'm unsure about` : "· nothing unclear"}</span>
-              {notes.length > 0 && <span aria-hidden>{showNotes ? "▴" : "▾"}</span>}
-            </button>
-            {showNotes && notes.length > 0 && (
-              <div className="mt-2">
-                <NotesList notes={notes} />
-                {estimates > 0 && <p className="mt-1 text-sm text-muted">{estimates} amount{estimates > 1 ? "s are" : " is"} my guess — marked with a dotted line.</p>}
-                {recipe.platform === "youtube" && (unsure || estimates > 2) && (
-                  <button className="btn btn-ghost btn-sm mt-2" onClick={lookAgain} disabled={Boolean(retrying)}>{retrying ? "Working…" : "🔍 Look again"}</button>
-                )}
-                {retrying && <p className="mt-1 text-sm" aria-live="polite">{retrying}</p>}
-              </div>
-            )}
-          </div>
+          {unsure && confidence}
 
           <section aria-labelledby="mod-title" data-tour="modifiers">
             <h2 id="mod-title" className="mb-1.5 font-display text-base font-bold">✨ Make it my way</h2>
@@ -343,6 +346,7 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
               </div>
             )}
           </section>
+          {!unsure && confidence}
 
           {f.prefs.handsFree && (
             <p className="text-sm text-muted">🎙️ Try saying: &ldquo;serves 6&rdquo;, &ldquo;less oil and less spicy&rdquo;, &ldquo;make it without tomatoes&rdquo;, &ldquo;next&rdquo;.</p>

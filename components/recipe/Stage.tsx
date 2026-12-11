@@ -1,6 +1,7 @@
 "use client";
 import { scrollPage } from "@/lib/client/scrollPage";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
@@ -27,23 +28,25 @@ export const STAGES: Array<{ key: RecipeStage; label: string; href: (id: string)
 /** 1 Overview · 2 Ingredients · 3 Prepare · 4 Cook — where you are, and a way back to any stage. */
 export function StageNav({ id, current, onGo }: { id: string; current: RecipeStage; onGo?: (s: RecipeStage) => void }) {
   const at = STAGES.findIndex((s) => s.key === current);
+  // Just where you are: small numbered dots, and the name of the current step only.
   return (
     <nav aria-label="Recipe stages" className="print:hidden">
-      <ol className="flex items-center gap-1 sm:gap-2">
+      <ol className="flex items-center gap-1.5">
         {STAGES.map((s, i) => {
           const state = i < at ? "done" : i === at ? "current" : "next";
           return (
-            <li key={s.key} className="flex flex-1 items-center gap-1 sm:gap-2">
+            <li key={s.key}>
               <Link
                 href={s.href(id)}
                 onClick={() => onGo?.(s.key)}
                 aria-current={state === "current" ? "step" : undefined}
-                className={clsx("flex min-h-[44px] items-center gap-2 rounded-full px-1.5 py-1 sm:px-2", state === "current" ? "font-bold" : "text-muted hover:text-foreground")}
+                title={`${i + 1}. ${s.label}`}
+                className={clsx("flex min-h-[44px] items-center gap-2 rounded-full", state === "current" ? "pr-2 font-bold" : "text-muted hover:text-foreground")}
               >
                 <span
                   aria-hidden
                   className={clsx(
-                    "grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold",
+                    "grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold",
                     state === "current" && "bg-primary text-white",
                     state === "done" && "bg-leaf-soft text-leaf",
                     state === "next" && "border-2 border-border",
@@ -51,13 +54,12 @@ export function StageNav({ id, current, onGo }: { id: string; current: RecipeSta
                 >
                   {state === "done" ? "✓" : i + 1}
                 </span>
-                <span className={clsx("text-sm", state !== "current" && "hidden sm:inline")}>
-                  <span className="sr-only">Stage {i + 1}: </span>
+                <span className={clsx(state !== "current" && "sr-only")}>
+                  <span className="sr-only">Step {i + 1} of {STAGES.length}: </span>
                   {s.label}
                   {state === "done" && <span className="sr-only"> (done)</span>}
                 </span>
               </Link>
-              {i < STAGES.length - 1 && <span aria-hidden className={clsx("h-0.5 flex-1 rounded", i < at ? "bg-leaf" : "bg-border")} />}
             </li>
           );
         })}
@@ -140,6 +142,7 @@ export interface StageVoiceProps {
  * speaks) or the browser's speech service, as the admin chose.
  */
 export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s: RecipeStage) => void }) {
+  const [navSlot] = useState<HTMLElement | null>(() => (typeof document === "undefined" ? null : document.getElementById("nav-voice-slot")));
   const router = useRouter();
   const prefs = usePrefs();
   const [speaking, setSpeaking] = useState(false);
@@ -279,7 +282,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
+  const ui = (
     <div className="relative flex shrink-0 items-center gap-1.5 print:hidden">
       {speechSupported() && (
         <button
@@ -354,6 +357,8 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
       )}
     </div>
   );
+  // Listen / Hands-free live in the top bar (the slot NavBar leaves for them); inline if there is none.
+  return navSlot ? createPortal(ui, navSlot) : ui;
 }
 
 /** Page frame for a stage: generous whitespace, stage bar (+ voice) on top, Back/Next at the bottom. */
