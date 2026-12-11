@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useHydrated } from "@/lib/client/useHydrated";
 import { useLibrary, streak } from "@/lib/client/library";
 import { usePrefs } from "@/lib/client/prefs";
-import { mealFor, pickForMeal, upcomingFestival, weatherNudge } from "@/lib/nudges";
+import { dayPart, mealFor, pickForMeal, upcomingFestival, weatherNudge, type DayPart } from "@/lib/nudges";
 import { Nex, NexSays } from "@/components/ui/Nex";
 import { moodForHour, type NexMood } from "@/lib/nex";
 
@@ -13,14 +13,14 @@ const GREET: Record<string, { en: string; hinglish: string }> = {
   lunch: { en: "Lunch time! Let's make something nice.", hinglish: "Khaana ka time ho gaya! Kya banayein aaj?" },
   snack: { en: "Snack time! Something warm and crispy?", hinglish: "Chai ka time! Kuch garam-garam ho jaaye?" },
   dinner: { en: "What shall we cook for dinner?", hinglish: "Raat ke khaane mein kya banayein?" },
+  lateNight: { en: "Up late? Let's make a quick snack.", hinglish: "Der raat? Kuch jhatpat bana lein?" },
 };
 
 export function HomeGreeting() {
   const hydrated = useHydrated();
   const hour = hydrated ? new Date().getHours() : null;
   const language = usePrefs((s) => s.language);
-  const meal = mealFor(hour ?? 12);
-  const g = GREET[meal];
+  const g = GREET[dayPart(hour ?? 12)];
   return (
     <NexSays mood={hour == null ? "hello" : moodForHour(hour)} seed={hydrated ? new Date().getDate() : 0} size={72}>
       <p className="font-display text-lg font-bold leading-tight">{language === "en" ? g.en : g.hinglish}</p>
@@ -46,11 +46,11 @@ function IdeaChips({ ideas }: { ideas: string[] }) {
   );
 }
 
-type Wx = { tempC: number; line: string; ideas: string[]; place?: string | null };
+type Wx = { tempC: number; rain?: boolean; place?: string | null };
 type WxFail = "denied" | "unavailable" | "timeout" | "failed";
 const WX_KEY = "gk-weather";
 const CITY_KEY = "gk-weather-city"; // set when the cook types a city (so we never need location again)
-const weatherMood = (t: number, line: string): NexMood => (/rain/i.test(line) || t <= 15 ? "cozy" : t >= 32 ? "spicy" : "happy");
+const weatherMood = (t: number, rain: boolean, part: DayPart): NexMood => (part === "lateNight" ? "sleepy" : rain || t <= 15 ? "cozy" : t >= 32 ? "spicy" : "happy");
 
 /** Open-Meteo (free, no key). Coordinates are rounded to ~10 km and never stored. */
 async function fetchWeather(lat: number, lon: number, place: string | null): Promise<Wx> {
@@ -58,7 +58,7 @@ async function fetchWeather(lat: number, lon: number, place: string | null): Pro
   if (!r.ok) throw new Error("weather");
   const j = await r.json();
   const t = Math.round(j.current.temperature_2m);
-  const wx = { tempC: t, place, ...weatherNudge(t, j.current.precipitation > 0) };
+  const wx: Wx = { tempC: t, place, rain: j.current.precipitation > 0 };
   sessionStorage.setItem(WX_KEY, JSON.stringify({ at: Date.now(), wx }));
   return wx;
 }
@@ -133,7 +133,7 @@ export function HomeNudges() {
       return null;
     }
   });
-  const [wxState, setWxState] = useState<"idle" | "loading" | WxFail | "done">("idle");
+  const [wxState, setWxState] = useState<"idle" | "loading" | WxFail | "done">("loading");
   // Today's weather, without popping a location prompt on arrival: a city the cook typed before, or a location
   // already allowed. Otherwise a small "weather ideas" link asks only when tapped.
   useEffect(() => {
@@ -145,7 +145,8 @@ export function HomeNudges() {
     };
     const t = setTimeout(() => {
       if (city) weatherForCity(city).then(done, () => setWxState("failed"));
-      else void navigator.permissions?.query({ name: "geolocation" }).then((st) => st.state === "granted" && requestWeather(done, (f) => setWxState(f)), () => {});
+      else if (navigator.geolocation) requestWeather(done, (f) => setWxState(f));
+      else setWxState("unavailable");
     }, 600);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -164,6 +165,7 @@ export function HomeNudges() {
     setWxState("done");
   };
 
+  const wn = weather ? weatherNudge(weather.tempC, Boolean(weather.rain), now.getHours()) : null;
   return (
     <div className="space-y-3">
       {s > 0 && (
@@ -193,10 +195,10 @@ export function HomeNudges() {
         {weather ? (
           <>
             <p className="flex items-center gap-2 font-semibold">
-              <Nex mood={weatherMood(weather.tempC, weather.line)} size={36} round />
-              <span>{weather.place ? `${weather.place} · ` : ""}{weather.tempC}°C · {weather.line}</span>
+              <Nex mood={weatherMood(weather.tempC, Boolean(weather.rain), wn!.part)} size={44} />
+              <span>{weather.place ? `${weather.place} · ` : ""}{weather.tempC}°C · {wn!.line}</span>
             </p>
-            <IdeaChips ideas={weather.ideas} />
+            <IdeaChips ideas={wn!.ideas} />
             {weather.place && (
               <button
                 className="mt-1 text-xs text-muted underline"

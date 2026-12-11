@@ -43,9 +43,60 @@ export function pickForMeal<T extends { title: string; tags: string[] }>(recipes
   return recipes.filter((r) => MEAL_WORDS[meal].test(`${r.title} ${r.tags.join(" ")}`)).slice(0, 3);
 }
 
-export function weatherNudge(tempC: number, rain: boolean): { line: string; ideas: string[] } {
-  if (rain) return { line: "It's raining — perfect for something hot and crispy.", ideas: ["pakode", "masala chai", "bhutta", "khichdi"] };
-  if (tempC >= 32) return { line: "It's hot outside — let's keep the kitchen cool.", ideas: ["chaas", "curd rice", "kachumber", "aam panna"] };
-  if (tempC <= 15) return { line: "Chilly out — something warm for the soul.", ideas: ["gajar ka halwa", "sarson ka saag", "soup", "adrak chai"] };
-  return { line: "Lovely weather to cook something new.", ideas: ["rajma chawal", "paneer bhurji", "veg pulao"] };
+/** Part of the day for food ideas (late night is its own thing: quick, light, no big cooking). */
+export type DayPart = "breakfast" | "lunch" | "snack" | "dinner" | "lateNight";
+export function dayPart(hour: number): DayPart {
+  if (hour >= 23 || hour < 5) return "lateNight";
+  if (hour < 11) return "breakfast";
+  if (hour < 15) return "lunch";
+  if (hour < 19) return "snack";
+  return "dinner";
+}
+
+type Sky = "rain" | "hot" | "cold" | "mild";
+const IDEAS: Record<DayPart, Record<Sky, string[]>> = {
+  breakfast: {
+    rain: ["masala chai", "aloo paratha", "besan chilla"],
+    hot: ["poha", "curd rice", "fruit chaat"],
+    cold: ["aloo paratha", "upma", "adrak chai"],
+    mild: ["poha", "upma", "besan chilla"],
+  },
+  lunch: {
+    rain: ["khichdi", "rajma chawal", "kadhi chawal"],
+    hot: ["curd rice", "lemon rice", "kachumber salad"],
+    cold: ["sarson ka saag", "dal makhani", "veg pulao"],
+    mild: ["rajma chawal", "veg pulao", "chole"],
+  },
+  snack: {
+    rain: ["pakode", "bhutta", "masala chai"],
+    hot: ["aam panna", "bhel puri", "chaas"],
+    cold: ["samosa", "tomato soup", "adrak chai"],
+    mild: ["veg sandwich", "aloo tikki", "masala chai"],
+  },
+  dinner: {
+    rain: ["khichdi", "dal tadka", "tomato soup"],
+    hot: ["curd rice", "moong dal", "lauki sabzi"],
+    cold: ["dal makhani", "gajar ka halwa", "palak paneer"],
+    mild: ["paneer bhurji", "dal tadka", "veg pulao"],
+  },
+  lateNight: {
+    rain: ["masala maggi", "bread pakoda", "masala chai"],
+    hot: ["mango milkshake", "fruit chaat", "cold coffee"],
+    cold: ["masala maggi", "haldi doodh", "cheese toast"],
+    mild: ["masala maggi", "cheese toast", "egg bhurji"],
+  },
+};
+const LINES: Record<DayPart, Record<Sky, string>> = {
+  breakfast: { rain: "Rainy morning — something warm to start the day?", hot: "A warm morning — keep breakfast light.", cold: "Chilly morning — a hot breakfast?", mild: "Good morning! Breakfast ideas:" },
+  lunch: { rain: "Rainy afternoon — comfort food for lunch?", hot: "It's hot — a cool, easy lunch?", cold: "Cold out — a hearty lunch?", mild: "Lunch ideas for today:" },
+  snack: { rain: "It's raining — perfect for something hot and crispy.", hot: "Hot afternoon — something cooling?", cold: "Chilly evening — a hot snack and chai?", mild: "Snack time ideas:" },
+  dinner: { rain: "Rainy night — something warm and simple for dinner?", hot: "Warm evening — a light dinner?", cold: "Cold night — something warm for the soul.", mild: "Dinner ideas for tonight:" },
+  lateNight: { rain: "Late and rainy — a quick midnight snack?", hot: "Late night and warm — something cool and quick?", cold: "Late and chilly — a quick warm snack?", mild: "Up late? Quick midnight snacks:" },
+};
+
+/** Food ideas for the weather *and* the time of day (late at night: quick snacks, not a full meal). */
+export function weatherNudge(tempC: number, rain: boolean, hour = new Date().getHours()): { line: string; ideas: string[]; part: DayPart } {
+  const sky: Sky = rain ? "rain" : tempC >= 32 ? "hot" : tempC <= 15 ? "cold" : "mild";
+  const part = dayPart(hour);
+  return { line: LINES[part][sky], ideas: IDEAS[part][sky], part };
 }
