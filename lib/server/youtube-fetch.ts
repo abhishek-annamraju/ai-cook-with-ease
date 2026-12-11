@@ -153,11 +153,14 @@ async function fetchDataApi(videoId: string): Promise<{ description: string; tit
   }
 }
 
-export async function fetchVideoInfo(videoId: string): Promise<VideoInfo | "unavailable" | null> {
+export async function fetchVideoInfo(videoId: string, note: (s: string) => void = () => {}): Promise<VideoInfo | "unavailable" | null> {
   const [oembed, page] = await Promise.all([fetchOEmbed(videoId), fetchWatchPage(videoId)]);
   let pr = page ? fromPlayerResponse(videoId, page) : {};
+  note(`oEmbed: ${oembed === "unavailable" ? "404 (no such video)" : oembed ? "ok" : "no answer"}`);
+  note(`watch page: ${page ? `ok, playability=${pr.playability ?? "?"}, captions=${pr.captions?.length ?? 0}, description=${pr.description?.length ?? 0} chars` : "no answer"}`);
   if (!pr.captions?.length || !pr.description) {
     const it = await fetchInnertube(videoId);
+    note(`player API: ${it ? "ok" : "no answer"}`);
     if (it) {
       const alt = fromPlayerResponse(videoId, it);
       pr = { ...alt, ...Object.fromEntries(Object.entries(pr).filter(([, v]) => v != null && !(Array.isArray(v) && !v.length))) };
@@ -169,6 +172,7 @@ export async function fetchVideoInfo(videoId: string): Promise<VideoInfo | "unav
   if (oembed === "unavailable" && !pr.title && pr.playability !== "blocked") return "unavailable";
   if (!pr.description) {
     const api = await fetchDataApi(videoId);
+    note(`Data API: ${api ? `ok, description=${api.description?.length ?? 0} chars` : process.env.YOUTUBE_API_KEY ? "no answer" : "no key set"}`);
     if (api) pr = { ...pr, description: api.description, title: pr.title ?? api.title, authorName: pr.authorName ?? api.channelTitle, authorUrl: pr.authorUrl ?? `https://www.youtube.com/channel/${api.channelId}`, chapters: parseChapters(api.description) };
   }
   const oe = oembed && oembed !== "unavailable" ? oembed : null;

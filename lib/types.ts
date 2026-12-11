@@ -157,6 +157,8 @@ export interface ErrorEvent {
   code: ExtractErrorCode;
   message: string; // friendly
   hint?: string;
+  /** Step-by-step server notes (no secrets), shown under "Details" so a failure can be reported. */
+  debug?: string[];
 }
 
 export type ExtractErrorCode =

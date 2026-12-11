@@ -216,6 +216,19 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
             <div>
               <p className="font-bold">{error.message}</p>
               {error.hint && <p className="mt-1 text-muted">{error.hint}</p>}
+              {error.debug?.length ? (
+                <details className="mt-2 text-sm">
+                  <summary className="cursor-pointer text-muted underline">Details (for support)</summary>
+                  <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface p-2 text-xs">{[`${error.code}: ${error.message}`, ...error.debug].join("\n")}</pre>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm mt-2"
+                    onClick={() => void navigator.clipboard?.writeText([`${error.code}: ${error.message}`, ...(error.debug ?? [])].join("\n"))}
+                  >
+                    Copy details
+                  </button>
+                </details>
+              ) : null}
               {retryable && (
                 <button type="button" className="btn btn-ghost btn-sm mt-3" onClick={submit as unknown as () => void}>
                   Try again

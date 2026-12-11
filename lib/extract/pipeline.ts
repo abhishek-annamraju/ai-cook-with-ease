@@ -7,7 +7,7 @@ import { parsePage } from "./jsonld";
 import { isEmptyRecipe, heuristicIngredients, looksLikeFullRecipe } from "./heuristic";
 import { AIRefusalError, AIUnavailableError, geminiProvider, withTask, type Part } from "@/lib/ai/provider";
 import { CostTracker } from "@/lib/ai/cost";
-import { confidenceThreshold, hasGemini, textProviderName } from "@/lib/ai/config";
+import { MODELS, confidenceThreshold, hasGemini, textProviderName } from "@/lib/ai/config";
 import { EXTRACT_SCHEMA, EXTRACT_VERSION, extractSystemPrompt, type ExtractOutput } from "@/lib/ai/prompts/extract_recipe";
 import { GATE_SCHEMA, GATE_SYSTEM, GATE_VERSION, type GateOutput } from "@/lib/ai/prompts/is_cooking_video";
 import { ENRICH_SCHEMA, ENRICH_SYSTEM, ENRICH_VERSION, type EnrichOutput } from "@/lib/ai/prompts/eli5_and_cues";
@@ -35,6 +35,8 @@ let quotaGuard: () => boolean = () => true;
 function spend() {
   if (!quotaGuard()) throw stop("quota", "You've cooked up a storm today! New recipes are limited per day to keep this free.", "Recipes already in my book still open instantly. Try a new one tomorrow.");
 }
+/** Keeps keys and tokens out of on-screen notes. */
+const clean = (s: string) => s.replace(/(AIza|sk-)[\w-]+/g, "[hidden]").replace(/(key|token|secret)=\S+/gi, "$1=[hidden]").slice(0, 300);
 const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 
 /** The cache key a link maps to (used by takedowns too). Null for links we don't handle. */
@@ -49,13 +51,15 @@ export function recipeKeyForUrl(raw: string): string | null {
 export async function* extractRecipe(input: ExtractInput, opts: { allowCostlyWork?: () => boolean } = {}): AsyncGenerator<StreamEvent> {
   const started = Date.now();
   quotaGuard = opts.allowCostlyWork ?? (() => true);
+  const trace: string[] = [];
+  const withTrace = (ev: Extract<StreamEvent, { type: "error" }>) => (trace.length ? { ...ev, debug: [...trace, `after ${((Date.now() - started) / 1000).toFixed(1)}s`].map(clean) } : ev);
   try {
-    if (input.kind === "url") yield* fromUrl(input, started);
+    if (input.kind === "url") yield* fromUrl(input, started, trace);
     else if (input.kind === "text") yield* fromText(input, started);
     else yield* fromImage(input, started);
   } catch (e) {
     if (e instanceof Stop) {
-      yield e.event;
+      yield withTrace(e.event);
       return;
     }
     if (e instanceof AIUnavailableError) {
@@ -69,13 +73,15 @@ export async function* extractRecipe(input: ExtractInput, opts: { allowCostlyWor
     console.error(`extract: unexpected failure (${e instanceof Error ? e.name + ": " + e.message.slice(0, 120) : "unknown"})`);
     // A short reason (no secrets) so a screenshot of this message tells us what broke.
     const ref = e instanceof Error ? e.message.replace(/(key|token|secret)[=:]?\S*/gi, "").replace(/\s+/g, " ").slice(0, 90) : "unknown";
-    yield { type: "error", code: "internal", message: "Arre, something went wrong in my kitchen.", hint: `Tap retry — if it keeps happening, paste the recipe text instead. (Reason: ${ref})` };
+    trace.push(`unexpected: ${e instanceof Error ? `${e.name}: ${e.message.slice(0, 200)}` : "unknown"}`);
+    yield withTrace({ type: "error", code: "internal", message: "Arre, something went wrong in my kitchen.", hint: `Tap retry — if it keeps happening, paste the recipe text instead. (Reason: ${ref})` });
   }
 }
 
 // ------------------------------------------------------------------ URL inputs
-async function* fromUrl(input: { url: string; retry?: boolean }, started: number): AsyncGenerator<StreamEvent> {
+async function* fromUrl(input: { url: string; retry?: boolean }, started: number, trace: string[] = []): AsyncGenerator<StreamEvent> {
   const link = classifyLink(input.url);
+  trace.push(`link: ${link.kind}${link.kind === "youtube" ? ` ${link.videoId}` : ""}${input.retry ? " (retry)" : ""}`);
   if (link.kind === "invalid") throw stop("bad_url", link.reason);
   if (link.kind === "instagram")
     throw stop("instagram_soon", "Instagram is coming soon!", "For now, open the reel, copy its caption and paste it below with the creator's handle — I'll do the rest.");
@@ -97,7 +103,8 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
 
   spend();
   yield progress("metadata", "Looking at the video…");
-  const info = await fetchVideoInfo(link.videoId);
+  const info = await fetchVideoInfo(link.videoId, (s) => trace.push(s));
+  if (info && info !== "unavailable") trace.push(`video: "${info.title.slice(0, 60)}" by ${info.authorName || "?"}, ${info.lengthSec ?? "?"}s, playability=${info.playability}, captions=${info.captions.length}, chapters=${info.chapters.length}`);
   if (info === "unavailable") throw stop("unavailable", "This video is private, removed or age-restricted, so I can't see it.", "Try another link, or paste the recipe text.");
   if (!info) {
     // Can't confirm who made it → no attribution, no recipe.
@@ -115,12 +122,14 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
   if (track) {
     yield progress("captions", track.lang.startsWith("hi") ? "Listening to the Hindi narration…" : "Listening to what they say…");
     transcript = await fetchTranscript(track);
+    trace.push(`captions ${track.lang}${track.auto ? " (auto)" : ""}: ${transcript ? `${transcript.text.length} chars` : "YouTube refused"}`);
   }
   const description = info.description?.trim() || "";
 
   // Cheap gate: is this a cooking video?
   yield progress("gate", "Is this really a recipe? Let me see…");
   const gate = await runGate(info, description, transcript?.text ?? "", tracker);
+  trace.push(`gate: ${gate ? gate.verdict : "skipped/failed"}`);
   if (gate?.unsafe) throw stop("unsafe", "This video isn't something I can help with.", "Try a cooking video instead.");
   if (gate && (gate.verdict === "not_food" || gate.verdict === "food_not_recipe")) {
     throw stop(
@@ -159,8 +168,12 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
     yield progress("caption-first", "The creator wrote the recipe in the description — reading that first (cheapest!)…");
     pipeline.push("description");
     extracted = await runExtract("text", [{ type: "text", text: textMaterial }], tracker);
+    trace.push(`description-first read: ${extracted.ingredients?.length ?? 0} ingredients, ${extracted.steps?.length ?? 0} steps`);
     meta = { ...meta, inputKind: transcript ? "transcript" : "description" };
-  } else if (hasGemini()) {
+  } else if (!hasGemini()) {
+    trace.push("gemini: no GEMINI_API_KEY on this server");
+  }
+  if (!extracted && (!fullInDescription || input.retry) && hasGemini()) {
     yield progress("video", input.retry ? "Watching it again, more carefully this time…" : "Watching the video closely (this takes ~30 seconds)…");
     pipeline.push(input.retry ? "gemini-escalated" : "gemini");
     try {
@@ -177,13 +190,17 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
           tracker,
           escalate,
         });
+      trace.push(`gemini watch: ${input.retry ? MODELS.geminiEscalation() : MODELS.gemini()}`);
       extracted = await watch(Boolean(input.retry));
+      trace.push(`gemini: ${extracted.isRecipe ? "recipe" : "not a recipe"}, ${extracted.ingredients?.length ?? 0} ingredients, ${extracted.steps?.length ?? 0} steps`);
       // The light model sometimes says "it's a recipe" but writes nothing down: look again with the stronger one, once.
       if (isEmptyRecipe(extracted) && !input.retry) {
         console.error("extract: gemini returned an empty recipe, watching again with the escalation model");
         pipeline.push("gemini-empty", "gemini-escalated");
         yield progress("video", "That was too quick a look — watching it again, more carefully…");
+        trace.push(`gemini watch again: ${MODELS.geminiEscalation()}`);
         extracted = await watch(true);
+        trace.push(`gemini: ${extracted.isRecipe ? "recipe" : "not a recipe"}, ${extracted.ingredients?.length ?? 0} ingredients, ${extracted.steps?.length ?? 0} steps`);
       }
       if (isEmptyRecipe(extracted)) {
         console.error("extract: gemini returned an empty recipe twice, falling back to text");
@@ -196,12 +213,14 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
       console.error(`extract: gemini failed, falling back to text (${e instanceof Error ? e.message.slice(0, 240) : "unknown"})`);
       pipeline.push("gemini-failed");
       geminiError = e instanceof Error ? e.message.slice(0, 120) : "unknown";
+      trace.push(`gemini failed: ${e instanceof Error ? e.message.slice(0, 240) : "unknown"}`);
     }
   }
   if (!extracted && (transcript || description.length > 200 || info.chapters.length >= 3)) {
     yield progress("transcript", transcript ? "Writing down every step they mention…" : "Reading the description carefully…");
     pipeline.push(transcript ? "transcript" : "description");
     extracted = await runExtract("text", [{ type: "text", text: textMaterial }], tracker);
+    trace.push(`text read (${transcript ? "captions" : "description"}): ${extracted.ingredients?.length ?? 0} ingredients, ${extracted.steps?.length ?? 0} steps`);
     meta = {
       ...meta,
       inputKind: transcript ? "transcript" : "description",
