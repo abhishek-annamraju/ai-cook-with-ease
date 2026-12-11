@@ -35,6 +35,14 @@ let quotaGuard: () => boolean = () => true;
 function spend() {
   if (!quotaGuard()) throw stop("quota", "You've cooked up a storm today! New recipes are limited per day to keep this free.", "Recipes already in my book still open instantly. Try a new one tomorrow.");
 }
+/** The video model failed and the captions/description had no recipe. Out of credits/quota is the server's problem, not the video's. */
+function cantWatch(why: string) {
+  const outOfCredits = /\b(402|429)\b|RESOURCE_EXHAUSTED|quota|credits/i.test(why);
+  return outOfCredits
+    ? stop("ai_down", "My video-watching is out of credits on this server right now, and this video's description doesn't have the recipe written in it.", "Paste the recipe text or a screenshot of the ingredients, with the creator's name — that still works.")
+    : stop("no_content", "I couldn't watch this video just now, and its description doesn't have the recipe written in it.", "Try again in a minute, or paste the recipe text with the creator's name.");
+}
+
 /** Keeps keys and tokens out of on-screen notes. */
 const clean = (s: string) => s.replace(/(AIza|sk-)[\w-]+/g, "[hidden]").replace(/(key|token|secret)=\S+/gi, "$1=[hidden]").slice(0, 300);
 const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
@@ -221,6 +229,8 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
     pipeline.push(transcript ? "transcript" : "description");
     extracted = await runExtract("text", [{ type: "text", text: textMaterial }], tracker);
     trace.push(`text read (${transcript ? "captions" : "description"}): ${extracted.ingredients?.length ?? 0} ingredients, ${extracted.steps?.length ?? 0} steps`);
+    // Nothing in the words either: say what really happened instead of "couldn't find the ingredients".
+    if (geminiError && (isEmptyRecipe(extracted) || !extracted.isRecipe)) throw cantWatch(geminiError);
     meta = {
       ...meta,
       inputKind: transcript ? "transcript" : "description",
@@ -229,13 +239,12 @@ async function* fromUrl(input: { url: string; retry?: boolean }, started: number
     };
   } else if (!extracted) {
     const lines = heuristicIngredients(description);
-    if (info.playability === "blocked" || geminiError) {
+    if (geminiError) throw cantWatch(geminiError);
+    if (info.playability === "blocked") {
       throw stop(
         "no_content",
-        info.playability === "blocked"
-          ? "YouTube didn't let me read this video from my server just now (it sometimes blocks cloud servers). The video itself looks fine."
-          : "I couldn't watch this video just now, and it has no captions or written recipe to read instead.",
-        `Try again in a minute, or paste the recipe text or the video description with the creator's name.${geminiError ? ` (${geminiError.replace(/key[^ ]*/gi, "").slice(0, 80)})` : ""}`,
+        "YouTube didn't let me read this video from my server just now (it sometimes blocks cloud servers). The video itself looks fine.",
+        "Try again in a minute, or paste the recipe text or the video description with the creator's name.",
       );
     }
     throw stop(
