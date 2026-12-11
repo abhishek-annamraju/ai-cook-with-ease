@@ -14,6 +14,8 @@ import { Nex, type NexMood } from "@/components/ui/Nex";
 import { Qty } from "./Qty";
 import { VideoEmbed } from "./VideoEmbed";
 import { ShareMenu } from "./ShareMenu";
+import { ApplianceTag, HealthPartnerCard } from "@/components/plans/Placements";
+import { HEALTH_MODES } from "@/lib/sponsors";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { NotesList, RenameDialog, TimeToTable } from "./parts";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
@@ -39,6 +41,7 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
   const [showNotes, setShowNotes] = useState(false);
   const [modBusy, setModBusy] = useState<ModifierId | null>(null);
   const selected = (active?.mod ? active.mod.split("+").filter((m) => m in MODIFIERS) : []) as ModifierId[];
+  const healthMode = selected.some((m) => (HEALTH_MODES as readonly string[]).includes(m));
   const custom = active?.custom ?? null; // the cook's own wish ("no tomatoes", "kid-friendly")
   const [customOpen, setCustomOpen] = useState(false);
   const [moreMods, setMoreMods] = useState(false); // only 5 chips until asked
@@ -274,6 +277,8 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
               </div>
             </details>
           </div>
+          {/* One sponsored element per screen: the dietitian card wins in a health version. */}
+          {!healthMode && <ApplianceTag equipment={recipe.equipment} />}
         </div>
 
         {/* Right: the details, in one calm column. */}
@@ -398,6 +403,11 @@ function OverviewBody({ f }: { f: ReadyFlow }) {
               <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-leaf bg-leaf-soft px-3 py-2 text-sm" aria-live="polite">
                 <p className="flex-1"><b>{[...selected.map((m) => MODIFIERS[m]?.label), ...(custom ? [`“${custom}”`] : [])].filter(Boolean).join(" + ")}:</b> {active.summary}{active.notes[0] ? ` ${active.notes[0]}` : ""}</p>
                 <button className="btn btn-ghost btn-sm !min-h-[32px]" onClick={() => f.setActive(null)}>↩ Original</button>
+              </div>
+            )}
+            {healthMode && !modBusy && (
+              <div className="mt-2">
+                <HealthPartnerCard />
               </div>
             )}
           </section>

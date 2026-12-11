@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 
 /** Native modal <dialog>: the browser handles focus, Esc, inert page and focus return. */
-export function Dialog({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; wide?: boolean }) {
+export function Dialog({ open, onClose, title, children, wide, sheet }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; wide?: boolean; sheet?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -35,7 +35,13 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
   }, [onClose]);
   const id = `dlg-${title.replace(/\W+/g, "-").toLowerCase()}`;
   return (
-    <dialog ref={ref} aria-labelledby={id} {...{ closedby: "any" }} style={wide ? { width: "min(48rem, calc(100vw - 1.5rem))" } : undefined}>
+    <dialog ref={ref} aria-labelledby={id} {...{ closedby: "any" }} style={
+        sheet
+          ? { margin: "auto auto 0", width: "min(40rem, 100vw)", maxWidth: "100vw", borderRadius: "1.5rem 1.5rem 0 0" } // a bottom sheet
+          : wide
+            ? { width: "min(48rem, calc(100vw - 1.5rem))" }
+            : undefined
+      }>
       {open && (
         <div className="p-5 sm:p-6">
           <div className="mb-3 flex items-start justify-between gap-3">

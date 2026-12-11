@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useHydrated } from "@/lib/client/useHydrated";
 import { useLibrary, streak } from "@/lib/client/library";
 import { usePrefs } from "@/lib/client/prefs";
+import { useRouter } from "next/navigation";
+import { openDemoPay, openUpsell, usePlan } from "@/lib/client/plan";
 import { dayPart, mealFor, pickForMeal, upcomingFestival, weatherNudge, type DayPart } from "@/lib/nudges";
 import { Nex, NexSays } from "@/components/ui/Nex";
 import { moodForHour, type NexMood } from "@/lib/nex";
@@ -179,6 +181,7 @@ export function HomeNudges() {
           </p>
           <p className="text-sm text-muted">Tap a dish to find a video:</p>
           <IdeaChips ideas={fest.dishes} />
+          <FestivalPlannerLink festival={fest.name} />
         </div>
       )}
       {picks.length > 0 && (
@@ -256,3 +259,21 @@ export function HomeNudges() {
     </div>
   );
 }
+
+/** Pro feature entry: the festival planner. Free → the Pro sheet (once a session), else straight to Plans. */
+function FestivalPlannerLink({ festival }: { festival: string }) {
+  const plan = usePlan((s) => s.plan);
+  const router = useRouter();
+  return (
+    <button
+      className="mt-2 text-sm font-semibold text-primary underline"
+      onClick={() => {
+        if (plan !== "free") return void openDemoPay(`the ${festival} planner (coming soon in this demo)`);
+        if (!openUpsell(`Plan the whole ${festival} menu — what to make, in what order, and a shopping list — with Pro.`)) router.push("/pricing");
+      }}
+    >
+      Plan the {festival} menu <span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-xs">Pro</span>
+    </button>
+  );
+}
+

@@ -89,8 +89,8 @@ async function run(body: Record<string, unknown>, request: Request, say: Progres
     } finally {
       clearInterval(beat);
     }
-    if (diff.possible) for (const line of describeDiff(recipe, diff)) say(line);
   }
+  if (diff.possible) for (const line of describeDiff(recipe, diff)) say(line); // new or cached: say what changed
   const out = applyModifier(recipe as Recipe, mod, diff);
   if (out.possible) say("Checking diet and allergens again… done.");
   return { status: 200, body: { ...out, mod } };

@@ -1,6 +1,7 @@
 "use client";
 import { groupByStep, groupByType } from "@/lib/recipe/groupIngredients";
 import { IngIcon } from "@/components/ui/IngIcon";
+import { GetItButton, SponsoredSwapCard } from "@/components/plans/Placements";
 import { useLayoutEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { formatQty } from "@/lib/units";
@@ -25,6 +26,7 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
   const [evidence, setEvidence] = useState<Ingredient | null>(null);
   const [swapping, setSwapping] = useState<string | null>(null); // asking nex for a swap for this ingredient
   const [swapNote, setSwapNote] = useState<string | null>(null); // nex's last swap advice, shown on screen
+  const [swapFor, setSwapFor] = useState<Ingredient | null>(null); // which ingredient that advice is about
   const ings = recipe.ingredients.filter((i) => !i.removed);
   // Long lists switch to a compact layout by themselves, so the whole list still fits one screen (no scrolling
   // with messy hands). Checked whenever the list or the window size changes; it only ever gets more compact.
@@ -105,6 +107,7 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
             void askSwap(f.original, hit, c.said).then(({ reply }) => {
               setSwapping(null);
               setSwapNote(reply);
+              setSwapFor(hit);
               say(reply);
             });
             return true;
@@ -164,6 +167,8 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
                 💬 {swapNote}
               </p>
             )}
+            {/* Below nex's own advice, never first; one per recipe; off on Pro unless chosen. */}
+            {swapNote && swapFor && <SponsoredSwapCard recipeId={id} ingredientId={swapFor.id} ingredientName={swapFor.nameEn} />}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {original.servings ? (
@@ -230,6 +235,13 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
                             )}
                           </span>
                         </label>
+                        {!on && !ing.swap?.skipped && (
+                          // Unticked: find it in a store (search links). Shown on hover with a mouse, always on touch.
+                          <GetItButton
+                            name={ing.nameEn}
+                            className={clsx("shrink-0 rounded-xl px-1.5 text-sm hover:bg-surface-2 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0", dense ? "min-h-[32px]" : "min-h-[40px]")}
+                          />
+                        )}
                         {ing.swap ? (
                           <button className={clsx("shrink-0 rounded-xl px-2 text-sm font-semibold text-primary hover:bg-surface-2", dense ? "min-h-[32px]" : "min-h-[40px]")} onClick={() => saveSwap(id, ing.id, null)} aria-label={`Undo the swap for ${ing.swap.from}`} title="Undo the swap">
                             ↩
@@ -244,6 +256,7 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
                               void askSwap(f.original, ing).then(({ reply }) => {
                                 setSwapping(null);
                                 setSwapNote(reply);
+                                setSwapFor(ing);
                               });
                             }}
                             aria-label={`Don't have ${ing.name}? Get a swap`}

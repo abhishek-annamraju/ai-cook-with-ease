@@ -6,6 +6,9 @@ import clsx from "clsx";
 import { classifyLink } from "@/lib/youtube";
 import { fileToBase64, streamExtract, type ExtractBody } from "@/lib/client/extract";
 import { useLibrary } from "@/lib/client/library";
+import { useHydrated } from "@/lib/client/useHydrated";
+import { countImport, usePlan } from "@/lib/client/plan";
+import { FREE_IMPORTS_PER_MONTH } from "@/lib/plans";
 import { DEMO_LINKS, isDemoMode, simulateExtract, useDemo } from "@/lib/client/demo";
 import { Nex } from "@/components/ui/Nex";
 import { ERROR_MOOD, STAGE_MOOD } from "@/lib/nex";
@@ -18,6 +21,9 @@ type Tab = "link" | "text" | "photo";
 export function ImportBox({ initialUrl }: { initialUrl?: string }) {
   const router = useRouter();
   const remember = useLibrary((s) => s.remember);
+  const hydrated = useHydrated();
+  const planName = usePlan((s) => s.plan);
+  const monthImports = usePlan((s) => s.imports[`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`] ?? 0);
   const [tab, setTab] = useState<Tab>("link");
   const [url, setUrl] = useState(initialUrl ?? "");
   const [text, setText] = useState("");
@@ -59,6 +65,7 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
         } else if (e.type === "done") {
           finished = true;
           remember(e.recipe);
+          if (!e.cached) countImport();
           sessionStorage.setItem(`gk-last-${e.recipe.id}`, JSON.stringify({ lowConfidence: e.lowConfidence, cached: e.cached }));
           router.push(`/r/${e.recipe.id}`);
         }
@@ -187,6 +194,13 @@ export function ImportBox({ initialUrl }: { initialUrl?: string }) {
           {busy ? "nex is on it…" : "Help me cook hands-free"}
         </button>
       </form>
+      {/* The one soft prompt for the free limit: a quiet line here, never a pop-up. This demo blocks nothing. */}
+      {hydrated && planName === "free" && monthImports >= FREE_IMPORTS_PER_MONTH && !busy && (
+        <p className="mt-3 text-center text-sm text-muted">
+          You&rsquo;ve used {monthImports} of {FREE_IMPORTS_PER_MONTH} free imports this month — this demo lets you carry on.{" "}
+          <Link href="/pricing" className="font-semibold text-primary underline">See plans</Link>
+        </p>
+      )}
       {!busy && !demo && (
         <p className="mt-3 text-center text-sm">
           <Link href="/r/demo" className="font-semibold text-primary underline">No link? Open a sample</Link>
