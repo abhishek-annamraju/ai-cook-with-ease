@@ -196,7 +196,9 @@ export function normaliseQuantity(input: {
     if (aiSource === "ai_estimated" && input.aiRange) {
       return { ...base, qty: (input.aiRange[0] + input.aiRange[1]) / 2, qtyRange: input.aiRange, unit, source: "ai_estimated" };
     }
-    return { ...base, unit, source: aiSource === "creator_said" || aiSource === "on_screen" ? aiSource : "unknown", gap: `Quantity of ${name} wasn't stated.` };
+    // No amount at all: never "the creator said" — the screen would show a typical amount under a ✓ creator label.
+    // Only words the creator really used ("thoda sa", "as much as fits") keep their creator tag.
+    return { ...base, unit, source: (aiSource === "creator_said" || aiSource === "on_screen") && combined ? aiSource : "unknown", gap: `Quantity of ${name} wasn't stated.` };
   }
 
   const unit = resolveUnit(unitRaw) ?? (unitRaw ? null : "piece");

@@ -7,6 +7,7 @@ import type { ExtractOutput } from "@/lib/ai/prompts/extract_recipe";
 import type { EnrichOutput } from "@/lib/ai/prompts/eli5_and_cues";
 import { findGlossary } from "@/lib/glossary";
 import { normaliseQuantity } from "@/lib/units";
+import { amountBacked } from "./evidence";
 import { computeDiet } from "./diet";
 import { clamp, overallConfidence } from "./confidence";
 import type { Creator, Extraction, Ingredient, Platform, QtySource, Recipe, Section, Step, VisualCueId } from "@/lib/types";
@@ -23,6 +24,11 @@ export interface BuildMeta {
   inputKind: Extraction["inputKind"];
   inputPenalty?: number; // e.g. read captions only (didn't watch)
   extraWarnings?: string[];
+  /**
+   * The creator's own words we read (description + captions, the page, or the pasted text). When given, an amount
+   * tagged "creator said" / "on screen" must be backed by it or by the model's quote, else it's shown as ≈.
+   */
+  sourceText?: string | null;
 }
 
 const ALLOWED_SOURCES: QtySource[] = ["creator_said", "on_screen", "ai_estimated", "unknown"];
@@ -62,6 +68,19 @@ export function buildRecipe(x: ExtractOutput, meta: BuildMeta): Recipe {
       aiSource,
       aiRange,
     });
+    // "The creator said 1 tsp" must be backed by their words or the model's own quote; else it's an estimate (≈).
+    if ((n.source === "creator_said" || n.source === "on_screen") && n.qty != null && meta.sourceText !== undefined) {
+      const backed = amountBacked({
+        value: n.qtyRange?.[0] ?? n.qty,
+        names: [name, raw.nameEn, g?.en, g?.hi, ...(g?.names ?? [])],
+        quote: raw.evidence,
+        text: meta.sourceText,
+      });
+      if (!backed) {
+        n.source = "ai_estimated";
+        n.note = [n.note, "Not found in the creator's words: treat as an estimate."].filter(Boolean).join(" ");
+      }
+    }
     const mentioned = (x.unknowns ?? []).some((u) => [name, raw.nameEn].some((nm) => nm && u.toLowerCase().includes(nm.toLowerCase())));
     if (n.gap && !raw.optional && !mentioned) gaps.push(n.gap);
     const ing: Ingredient = {

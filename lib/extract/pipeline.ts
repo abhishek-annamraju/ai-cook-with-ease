@@ -254,7 +254,7 @@ async function* fromUrl(input: { url: string; retry?: boolean; noCache?: boolean
     );
   }
 
-  yield* finish(extracted, meta, tracker, pipeline, started);
+  yield* finish(extracted, { ...meta, sourceText: [description, transcript?.text ?? ""].join("\n") }, tracker, pipeline, started);
 }
 
 async function* fromWeb(url: string, started: number, retry?: boolean): AsyncGenerator<StreamEvent> {
@@ -294,6 +294,7 @@ async function* fromWeb(url: string, started: number, retry?: boolean): AsyncGen
       thumbnailUrl: parsed.image,
       creator: { name: creatorName, handle: null, channelUrl: `https://${host}` },
       inputKind: "page",
+      sourceText: parsed.text,
     },
     tracker,
     [retry ? "retry" : "cache-miss", parsed.hasJsonLd ? "jsonld" : "page-text"],
@@ -335,6 +336,7 @@ async function* fromText(input: Extract<ExtractInput, { kind: "text" }>, started
       videoId: link?.kind === "youtube" ? link.videoId : null,
       creator,
       inputKind: "text",
+      sourceText: text,
     },
     tracker,
     ["pasted-text"],
