@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { LangToggle } from "@/components/ui/LangToggle";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { useHydrated } from "@/lib/client/useHydrated";
@@ -11,6 +12,8 @@ import { useWakeLock } from "@/lib/client/wakelock";
 import { chime, recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
 import { matchIngredient, pickCommand, type VoiceCommand } from "@/lib/voice";
 import { hear, missingQuestion } from "@/lib/client/intent";
+import { askSwap } from "@/lib/client/swap";
+import { applySwaps } from "@/lib/recipe/swaps";
 import { screenFor } from "@/lib/client/screenContext";
 import type { PhraseMeta } from "@/lib/client/speech";
 import { annotateTemperatures, scaleFactor } from "@/lib/units";
@@ -66,7 +69,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
 
   const [active] = useState(() => loadActive(id));
   const activeView = useEnglishView(active?.recipe ?? null, prefs.language === "en");
-  const recipe = activeView ?? original;
+  const recipe = useMemo(() => applySwaps(activeView ?? original, progress?.swaps), [activeView, original, progress?.swaps]);
   const steps = recipe.steps;
   const ingredients = useMemo(() => recipe.ingredients.filter((i) => !i.removed), [recipe.ingredients]);
   const byId = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
@@ -247,8 +250,17 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
           return setPanel("rescue");
         case "ask":
           return void sendToNex(c.question, "voice");
-        case "missing":
-          return void sendToNex(missingQuestion(c), "voice");
+        case "missing": {
+          // A swap the recipe follows (chips, step text, what nex reads), or nex's advice if it isn't in the recipe.
+          const ing = matchIngredient(c.query, ingredients);
+          if (!ing) return void sendToNex(missingQuestion(c), "voice");
+          setThinking(true);
+          void askSwap(original, ing, c.said).then(({ reply }) => {
+            setThinking(false);
+            say(reply, "tip");
+          });
+          return;
+        }
         case "stopListening":
           return prefs.set({ handsFree: false });
         case "check":
@@ -284,7 +296,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
           return;
       }
     },
-    [countWhistle, recipe.videoId, step, router, goTo, stepIdx, stepMood, say, stepSpeech, stepIngredients, ingredients, factor, prefs, timers, startStepTimer, sendToNex, steps.length, original.servings, setProgress, id],
+    [countWhistle, recipe.videoId, step, router, goTo, stepIdx, stepMood, say, stepSpeech, stepIngredients, ingredients, factor, prefs, timers, startStepTimer, sendToNex, steps.length, original, setProgress, id],
   );
   /** Cook mode as the voice AI sees it: the step, the next one, the buttons here, timers and whistles. */
   const cookScreen = useCallback(() => {
@@ -434,6 +446,7 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
               {wake.active ? " · screen stays on" : ""}
             </p>
           </div>
+          <LangToggle className="hidden sm:flex" />
           {/* Ask nex: a tap away; in hands-free just say "nex, …" (the hint is in the bottom bar). */}
           {!prefs.handsFree && (
             <button className="chip" data-tour="cook-help" onClick={() => setPanel("nex")}>
@@ -495,12 +508,18 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
             <ul className="flex flex-wrap gap-2" aria-label="Add in this step">
               {/* Compact chips sized to their words, with big readable text (glanceable from the stove). */}
               {stepIngredients.map((g) => (
-                <li key={g.id} className="inline-flex max-w-full items-baseline gap-2 rounded-2xl border border-border bg-surface px-3 py-1 text-xl shadow-sm lg:text-2xl">
+                <li key={g.id} className={clsx("inline-flex max-w-full items-baseline gap-2 rounded-2xl border border-border bg-surface px-3 py-1 text-xl shadow-sm lg:text-2xl", g.swap?.skipped && "opacity-60")}>
                   <span aria-hidden className="self-center text-lg lg:text-xl">{g.icon ?? "•"}</span>
                   <Qty ing={g} factor={factor} system={prefs.measure} />
-                  <span className="min-w-0 font-semibold">
+                  <span className={clsx("min-w-0 font-semibold", g.swap?.skipped && "line-through")}>
                     {g.name}
-                    {g.prep && <span className="text-base font-normal text-muted lg:text-lg"> · {g.prep}</span>}
+                    {g.swap?.skipped ? (
+                      <span className="text-base font-normal text-muted no-underline lg:text-lg"> · skip</span>
+                    ) : g.swap ? (
+                      <span className="text-base font-normal text-leaf lg:text-lg"> · instead of {g.swap.from}</span>
+                    ) : (
+                      g.prep && <span className="text-base font-normal text-muted lg:text-lg"> · {g.prep}</span>
+                    )}
                   </span>
                 </li>
               ))}

@@ -43,6 +43,7 @@ export interface Ingredient {
   optional?: boolean;
   note?: string | null; // e.g. "a katori is 100–200 ml; we used 150 ml"
   modifiedBy?: string | null; // modifier id when a personal modifier changed this (original is kept)
+  swap?: { from: string; to?: string | null; note?: string | null; skipped?: boolean } | null; // the cook didn't have it
   removed?: boolean;
 }
 

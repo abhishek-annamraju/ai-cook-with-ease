@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { openTutorial } from "./Tutorial";
 import { Nex } from "./Nex";
+import { LangToggle } from "./LangToggle";
 
 const LINKS = [
   { href: "/library", label: "My recipes", icon: "📒" },
@@ -26,7 +27,10 @@ export function NavBar() {
             Cook with <span className="text-primary">nex</span>
           </span>
         </Link>
-        <ul className="flex gap-1">
+        <ul className="flex items-center gap-1">
+          <li>
+            <LangToggle />
+          </li>
           {LINKS.map((l) => (
             <li key={l.href}>
               <Link href={l.href} className={clsx("btn btn-sm", path === l.href ? "bg-surface-2" : "hover:bg-surface-2")} aria-current={path === l.href ? "page" : undefined}>

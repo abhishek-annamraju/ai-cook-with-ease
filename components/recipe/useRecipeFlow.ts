@@ -5,6 +5,7 @@ import { useLibrary, type RecipeStage } from "@/lib/client/library";
 import { usePrefs } from "@/lib/client/prefs";
 import { loadActive, saveActive, useRecipe, useEnglishView } from "@/lib/client/useRecipe";
 import { scaleFactor } from "@/lib/units";
+import { applySwaps } from "@/lib/recipe/swaps";
 import type { Recipe } from "@/lib/types";
 
 export type ActiveVersion = NonNullable<ReturnType<typeof loadActive>>;
@@ -25,7 +26,11 @@ export function useRecipeFlow(id: string, initial: Recipe | null) {
   const storedActive = useMemo(() => (hydrated ? loadActive(id) : null), [hydrated, id]);
   const active = activeState === undefined ? storedActive : activeState;
   const activeView = useEnglishView(active?.recipe ?? null, prefs.language === "en");
-  const recipe = activeView ?? original;
+  // "I don't have hing" → the swap nex suggested shows everywhere (undoable; the creator's recipe is untouched).
+  const recipe = useMemo(() => {
+    const r = activeView ?? original;
+    return r ? applySwaps(r, progress?.swaps) : r;
+  }, [activeView, original, progress?.swaps]);
 
   const servings = progress?.servings ?? original?.servings ?? null;
   const mult = progress?.mult ?? 1;

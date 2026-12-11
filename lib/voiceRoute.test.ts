@@ -74,3 +74,11 @@ describe("voice orchestrator: corrections", () => {
     expect(routePhrase("not that", { now }).via).not.toBe("fix");
   });
 });
+
+describe("echo vs the cook repeating nex's suggestion", () => {
+  it("only counts as echo right after nex stops", () => {
+    const lastSpoken = { text: 'Tick them as you go, or ask me "what do I need?"', at: 1_000_000 };
+    expect(routePhrase("what do I need", { lastSpoken, now: 1_001_000 }).via).toBe("skip");
+    expect(routePhrase("what do I need", { lastSpoken, now: 1_004_000 }).via).toBe("device");
+  });
+});

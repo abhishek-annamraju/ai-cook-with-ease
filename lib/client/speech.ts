@@ -2,16 +2,22 @@
 import { useCloudListener, cloudHearingSupported } from "./cloudListen";
 import { nextListenLang, type ListenLang } from "@/lib/listenLang";
 import { hindiShare } from "@/lib/recipe/english";
+import { speakable, speechChunks } from "@/lib/speakText";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-/** Text-to-speech in Indian English / Hindi using the device's own voices (free, offline on most phones). */
+/**
+ * Text-to-speech in Indian English / Hindi using the device's own voices (free, offline on most phones).
+ * Voices built into the device are preferred: Chrome's online voices stream from Google and can come in breaks.
+ */
 export function pickVoice(lang: "en" | "hi" | "hinglish"): SpeechSynthesisVoice | null {
   if (typeof speechSynthesis === "undefined") return null;
   const voices = speechSynthesis.getVoices();
-  const want = lang === "hi" ? ["hi-IN", "hi"] : ["en-IN", "hi-IN", "en-GB", "en"];
-  for (const w of want) {
-    const v = voices.find((x) => x.lang.replace("_", "-").toLowerCase().startsWith(w.toLowerCase()));
-    if (v) return v;
+  const want = lang === "hi" ? ["hi-IN", "hi"] : ["en-IN", "en-GB", "en-US", "en", "hi-IN"];
+  for (const local of [true, false]) {
+    for (const w of want) {
+      const v = voices.find((x) => x.localService === local && x.lang.replace("_", "-").toLowerCase().startsWith(w.toLowerCase()));
+      if (v) return v;
+    }
   }
   return null;
 }
@@ -24,25 +30,68 @@ let spoken: { text: string; at: number } | null = null;
 /** What nex said last and when it finished: the voice orchestrator ignores the mic hearing it back. */
 export const lastSpoken = () => spoken;
 
+let speakToken = 0;
+let keepAlive: ReturnType<typeof setInterval> | null = null;
+/** The current speech's "finished" callback: a cancel still calls it, so the mic un-pauses. */
+let pendingEnd: (() => void) | null = null;
+const endPending = () => {
+  const f = pendingEnd;
+  pendingEnd = null;
+  f?.();
+};
+
+/**
+ * Says `text` smoothly: amounts read as words ("half a teaspoon"), split into sentence-sized pieces played one
+ * after another (Chrome cuts off or stutters on long utterances), with a keep-alive so Chrome doesn't pause a
+ * long answer half-way. A newer speak() or stopSpeaking() cancels the rest.
+ */
 export function speak(text: string, lang: "en" | "hi" | "hinglish", opts: { rate?: number; onEnd?: () => void } = {}) {
   spoken = { text, at: Date.now() };
   if (!speechSupported()) return opts.onEnd?.();
+  const token = ++speakToken;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/[⟦⟧*_#]/g, ""));
+  endPending();
+  if (keepAlive) clearInterval(keepAlive);
+  const parts = speechChunks(speakable(text, lang));
   const v = pickVoice(lang);
-  if (v) u.voice = v;
-  u.lang = v?.lang ?? (lang === "hi" ? "hi-IN" : "en-IN");
-  u.rate = opts.rate ?? 0.95;
-  u.onend = () => {
+  const done = () => {
+    if (token !== speakToken) return;
+    if (keepAlive) clearInterval(keepAlive);
+    keepAlive = null;
     spoken = { text, at: Date.now() };
-    opts.onEnd?.();
+    endPending();
   };
-  u.onerror = () => opts.onEnd?.();
-  speechSynthesis.speak(u);
+  pendingEnd = () => opts.onEnd?.();
+  if (!parts.length) return done();
+  const say = (i: number) => {
+    if (token !== speakToken) return;
+    const u = new SpeechSynthesisUtterance(parts[i]);
+    if (v) u.voice = v;
+    u.lang = v?.lang ?? (lang === "hi" ? "hi-IN" : "en-IN");
+    u.rate = opts.rate ?? 0.95;
+    u.onend = () => (i + 1 < parts.length ? say(i + 1) : done());
+    u.onerror = (e) => {
+      if ((e as SpeechSynthesisErrorEvent).error === "interrupted" || (e as SpeechSynthesisErrorEvent).error === "canceled") return;
+      if (i + 1 < parts.length) say(i + 1);
+      else done();
+    };
+    speechSynthesis.speak(u);
+  };
+  say(0);
+  // Chrome stops speaking after ~15 s on some voices unless nudged.
+  keepAlive = setInterval(() => {
+    if (!speechSynthesis.speaking) return;
+    speechSynthesis.pause();
+    speechSynthesis.resume();
+  }, 10_000);
 }
 
 export function stopSpeaking() {
+  speakToken++;
+  if (keepAlive) clearInterval(keepAlive);
+  keepAlive = null;
   if (speechSupported()) speechSynthesis.cancel();
+  endPending();
 }
 
 /* ---------- speech recognition (Chrome/Edge/Safari; not Firefox) ---------- */

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { usePrefs } from "@/lib/client/prefs";
 import { recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
-import { pickCommand, type VoiceCommand } from "@/lib/voice";
+import { matchIngredient, pickCommand, type VoiceCommand } from "@/lib/voice";
+import { askSwap } from "@/lib/client/swap";
 import { escalate, handOver, hear, missingQuestion, takeHandOver, type HearResult, type ScreenContext } from "@/lib/client/intent";
 import { askNex } from "@/components/cook/NexChat";
 import type { Recipe } from "@/lib/types";
@@ -201,8 +202,19 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
       const handled = voice.onCommand?.(c, say);
       if (handled === "unresolved") return "unresolved";
       if (handled) return false;
-      // "I don't have hing": nex (the cheap Ask nex model) suggests a swap or says it can be skipped.
-      if (c.type === "missing") c = { type: "ask", question: missingQuestion(c) };
+      // "I don't have hing": nex suggests a swap (or skip) and the recipe follows; not in the recipe → just advice.
+      if (c.type === "missing") {
+        const ing = voice.recipe ? matchIngredient(c.query, voice.recipe.ingredients) : null;
+        if (ing && voice.recipe) {
+          setThinking(true);
+          void askSwap(voice.recipe, ing, c.said).then(({ reply }) => {
+            setThinking(false);
+            say(reply);
+          });
+          return false;
+        }
+        c = { type: "ask", question: missingQuestion(c) };
+      }
       if (c.type === "ask") {
         if (!voice.recipe) {
           say("Ask me that in cook mode.");

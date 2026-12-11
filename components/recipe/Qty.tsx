@@ -1,6 +1,7 @@
 "use client";
 import clsx from "clsx";
 import { displayQuantity, type MeasureSystem } from "@/lib/units";
+import { typicalAmount } from "@/lib/recipe/typical";
 import type { Ingredient, QtySource } from "@/lib/types";
 
 export const SOURCE_LABEL: Record<QtySource, { label: string; short: string; cls: string; icon: string }> = {
@@ -9,7 +10,7 @@ export const SOURCE_LABEL: Record<QtySource, { label: string; short: string; cls
   converted: { label: "Converted from what the creator said", short: "Converted", cls: "q-creator", icon: "↔" },
   estimated_vague: { label: "A 'by eye' measure — this is a typical amount", short: "By eye", cls: "q-estimate", icon: "≈" },
   ai_estimated: { label: "Not stated — this is nex's estimate", short: "Estimate", cls: "q-estimate", icon: "≈" },
-  unknown: { label: "Not stated in the video", short: "Not stated", cls: "q-unknown", icon: "?" },
+  unknown: { label: "Not stated in the video — this is a typical amount", short: "Not stated, typical amount", cls: "q-estimate", icon: "≈" },
 };
 
 /** Quantity text styled by where it came from (shape + colour + icon, never colour alone). */
@@ -18,7 +19,7 @@ export function qtyText(ing: Ingredient, factor: number, system: MeasureSystem):
   if (q) return q;
   if (ing.qtyRaw) return ing.qtyRaw;
   if (ing.source === "estimated_vague" && ing.unitRaw) return ing.unitRaw;
-  return "amount?";
+  return typicalAmount(ing); // never "amount?": a typical amount, styled as an estimate
 }
 
 export function Qty({ ing, factor = 1, system = "indian", className }: { ing: Ingredient; factor?: number; system?: MeasureSystem; className?: string }) {

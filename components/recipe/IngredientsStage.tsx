@@ -9,6 +9,7 @@ import { EvidenceDialog, SourceLegend } from "./parts";
 import { RecipeGate, StageFooter, StageFrame } from "./Stage";
 import { useRecipeFlow, type RecipeFlow } from "./useRecipeFlow";
 import { servingsCommand } from "./voiceActions";
+import { askSwap, saveSwap } from "@/lib/client/swap";
 import { COMMON_ACTIONS, screenFor } from "@/lib/client/screenContext";
 import type { Ingredient, Recipe } from "@/lib/types";
 
@@ -21,6 +22,8 @@ export function IngredientsStage({ id, initial }: { id: string; initial: Recipe 
 function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Recipe } }) {
   const { id, recipe, original, prefs, checked, factor } = f;
   const [evidence, setEvidence] = useState<Ingredient | null>(null);
+  const [swapping, setSwapping] = useState<string | null>(null); // asking nex for a swap for this ingredient
+  const [swapNote, setSwapNote] = useState<string | null>(null); // nex's last swap advice, shown on screen
   const ings = recipe.ingredients.filter((i) => !i.removed);
   const sectionsById = new Map(recipe.sections.map((s) => [s.id, s]));
   // Group by section (Dal / Tadka / Masala…), keeping the creator's order.
@@ -31,7 +34,7 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
     if (!g) groups.push((g = { key, title: ing.section ? sectionsById.get(ing.section)?.title ?? null : null, items: [] }));
     g.items.push(ing);
   }
-  const done = ings.filter((i) => checked.has(i.id)).length;
+  const done = ings.filter((i) => checked.has(i.id) || i.swap?.skipped).length; // a skipped ingredient isn't needed
   const all = done === ings.length;
   const firstEstimateId = (ings.find((i) => i.source === "ai_estimated") ?? ings.find((i) => i.source === "estimated_vague") ?? ings[0])?.id;
 
@@ -88,7 +91,14 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
               return true;
             }
             if (checked.has(hit.id)) f.setAllChecked([...checked].filter((x) => x !== hit.id));
-            return false; // Stage asks nex for a swap (or whether it can be skipped)
+            // nex suggests a swap (or skip) and the list below changes to match.
+            setSwapping(hit.id);
+            void askSwap(f.original, hit, c.said).then(({ reply }) => {
+              setSwapping(null);
+              setSwapNote(reply);
+              say(reply);
+            });
+            return true;
           }
           if (c.type === "check" || c.type === "uncheck") {
             const want = c.type === "check";
@@ -139,7 +149,7 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
             <Nex mood={all ? "celebrate" : done === 0 ? "checklist" : "happy"} seed={done} size={56} />
             <div>
               <h1 id="ing-title" className="font-display text-2xl font-bold lg:text-3xl">Gather your ingredients</h1>
-              <p className="text-muted">{all ? "Everything's here. Nice!" : "Tick each one as you put it on the counter."}</p>
+              <p className="text-muted" aria-live="polite">{swapNote ? <span className="text-foreground">💬 {swapNote}</span> : all ? "Everything's here. Nice!" : "Tick each one as you put it on the counter."}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -188,8 +198,13 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
                       <label className="flex min-h-[48px] flex-1 cursor-pointer items-center gap-3">
                         <input type="checkbox" className="!min-h-0 !w-6 h-6 shrink-0 accent-[var(--leaf)]" checked={on} onChange={() => f.toggleCheck(ing.id)} />
                         <span aria-hidden className="w-7 text-center text-xl">{ing.icon ?? "•"}</span>
-                        <span className={clsx("min-w-0 leading-tight", on && "text-muted line-through")}>
+                        <span className={clsx("min-w-0 leading-tight", (on || ing.swap?.skipped) && "text-muted line-through")}>
                           <span className="font-semibold">{ing.name.toLowerCase() !== ing.nameEn.toLowerCase() ? ing.name : ing.nameEn}</span>
+                          {ing.swap && (
+                            <span className="block text-xs font-semibold text-leaf no-underline">
+                              {ing.swap.skipped ? `skipped — ${ing.swap.note ?? "fine without it"}` : `instead of ${ing.swap.from}${ing.swap.note ? ` · ${ing.swap.note}` : ""}`}
+                            </span>
+                          )}
                           {ing.nameHi && prefs.language !== "en" && <span className="text-sm text-muted" lang="hi"> · {ing.nameHi}</span>}
                           {/* English view: the name is already English, so only the prep note goes underneath. */}
                           {(ing.prep || (prefs.language !== "en" && ing.name.toLowerCase() !== ing.nameEn.toLowerCase())) && (
@@ -198,6 +213,27 @@ function IngredientsBody({ f }: { f: RecipeFlow & { recipe: Recipe; original: Re
                           {ing.modifiedBy && <span className="block text-sm text-leaf">changed: {ing.note}</span>}
                         </span>
                       </label>
+                      {ing.swap ? (
+                        <button className="min-h-[44px] shrink-0 rounded-xl px-2 text-sm font-semibold text-primary hover:bg-surface-2" onClick={() => saveSwap(id, ing.id, null)} aria-label={`Undo the swap for ${ing.swap.from}`}>
+                          ↩
+                        </button>
+                      ) : (
+                        <button
+                          className="min-h-[44px] shrink-0 rounded-xl px-1.5 text-muted hover:bg-surface-2 hover:text-foreground"
+                          disabled={swapping === ing.id}
+                          onClick={() => {
+                            setSwapping(ing.id);
+                            void askSwap(f.original, ing).then(({ reply }) => {
+                              setSwapping(null);
+                              setSwapNote(reply);
+                            });
+                          }}
+                          aria-label={`Don't have ${ing.name}? Get a swap`}
+                          title="Don't have it? Get a swap"
+                        >
+                          {swapping === ing.id ? "…" : "⇄"}
+                        </button>
+                      )}
                       <button
                         className="min-h-[44px] shrink-0 rounded-xl px-2 text-right hover:bg-surface-2"
                         data-tour={ing.id === firstEstimateId ? "amount-estimate" : undefined}

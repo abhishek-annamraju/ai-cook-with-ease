@@ -27,6 +27,7 @@ export interface CookProgress {
   stage?: RecipeStage; // last stage the cook moved to (for "continue where you left off")
   mult?: number; // ×½ / ×2 when the recipe doesn't say how many it serves
   prepDone?: string[]; // ticked preparation tasks
+  swaps?: Record<string, import("@/lib/recipe/swaps").Swap>; // "I don't have hing" → what they use instead (or skip)
 }
 
 /** Where "continue" should take the cook. */

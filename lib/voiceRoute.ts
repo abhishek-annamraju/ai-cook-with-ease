@@ -57,8 +57,9 @@ export function routePhrase(heard: string, ctx: RouteContext = {}): Route {
   const w = words(text);
   if (!w.length) return { via: "skip", reason: "silence" };
 
-  // nex's own voice coming back through the mic (speaker in a quiet kitchen).
-  if (ctx.lastSpoken && now - ctx.lastSpoken.at < 15_000 && w.length >= 3 && echoOf(text, ctx.lastSpoken.text) >= 0.7) {
+  // nex's own voice coming back through the mic. The mic is paused while nex talks, so an echo can only arrive
+  // in the moment after: a longer window would drop the cook repeating what nex just suggested ("what do I need?").
+  if (ctx.lastSpoken && now - ctx.lastSpoken.at < 2_500 && w.length >= 3 && echoOf(text, ctx.lastSpoken.text) >= 0.7) {
     return { via: "skip", reason: "echo of nex" };
   }
 

@@ -53,8 +53,7 @@ export function SourceLegend() {
   return (
     <p className="flex w-fit flex-wrap gap-x-3 gap-y-1 text-sm" aria-label="Amount labels" data-tour="amount-legend">
       <span><span className="q-creator font-bold">✓</span> said</span>
-      <span><span className="q-estimate font-bold">≈</span> guessed</span>
-      <span><span className="q-unknown font-bold">?</span> not said</span>
+      <span><span className="q-estimate font-bold">≈</span> estimate (not said exactly)</span>
       <span className="text-muted">· tap an amount for proof</span>
     </p>
   );
