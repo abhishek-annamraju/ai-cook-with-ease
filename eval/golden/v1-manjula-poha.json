@@ -1,0 +1,329 @@
+{
+  "id": "v1-manjula-poha",
+  "slot": 1,
+  "difficulty": "easy",
+  "url": "https://www.youtube.com/watch?v=9Am6QOuAcEE",
+  "title": "Poha (Flattened Rice)",
+  "channel": "Manjula's Kitchen",
+  "channelUrl": "https://www.youtube.com/user/Manjulaskitchen",
+  "durationSec": 331,
+  "uploadDate": null,
+  "language": [
+    "en"
+  ],
+  "writtenSource": "https://manjulaskitchen.com/poha-or-chudway-flattened-rice/",
+  "servings": "4",
+  "verifyFields": [
+    "uploadDate"
+  ],
+  "ingredients": [
+    {
+      "name": "thick poha",
+      "qty": "2",
+      "unit": "cup",
+      "source": "blog",
+      "aliases": [
+        "poha",
+        "flattened rice",
+        "chivda",
+        "chudway"
+      ]
+    },
+    {
+      "name": "green peas",
+      "qty": "1",
+      "unit": "cup",
+      "source": "blog",
+      "hindi": "matar",
+      "aliases": [
+        "peas"
+      ]
+    },
+    {
+      "name": "oil",
+      "qty": "2",
+      "unit": "tbsp",
+      "source": "blog"
+    },
+    {
+      "name": "mustard seeds",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "blog",
+      "hindi": "rai"
+    },
+    {
+      "name": "cardamom",
+      "qty": "3",
+      "unit": "piece",
+      "source": "blog",
+      "hindi": "elaichi"
+    },
+    {
+      "name": "turmeric",
+      "qty": "1/2",
+      "unit": "tsp",
+      "source": "blog",
+      "hindi": "haldi"
+    },
+    {
+      "name": "red chili powder",
+      "qty": "1/4",
+      "unit": "tsp",
+      "source": "blog",
+      "aliases": [
+        "red chilli powder",
+        "chili powder",
+        "lal mirch"
+      ]
+    },
+    {
+      "name": "green chili",
+      "qty": "1",
+      "unit": "piece",
+      "source": "blog",
+      "aliases": [
+        "green chilli",
+        "hari mirch"
+      ]
+    },
+    {
+      "name": "ginger",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "blog",
+      "hindi": "adrak"
+    },
+    {
+      "name": "salt",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "blog"
+    },
+    {
+      "name": "sugar",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "blog"
+    },
+    {
+      "name": "lemon juice",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "blog",
+      "aliases": [
+        "lemon",
+        "nimbu"
+      ]
+    },
+    {
+      "name": "cilantro",
+      "qty": "2",
+      "unit": "tbsp",
+      "source": "blog",
+      "hindi": "hara dhania",
+      "aliases": [
+        "coriander leaves",
+        "coriander",
+        "dhaniya"
+      ]
+    },
+    {
+      "name": "lemon slices",
+      "qty": "2",
+      "unit": "piece",
+      "source": "blog",
+      "note": "garnish"
+    },
+    {
+      "name": "chopped tomatoes",
+      "qty": "1/4",
+      "unit": "cup",
+      "source": "blog",
+      "aliases": [
+        "tomato"
+      ],
+      "note": "garnish"
+    },
+    {
+      "name": "water",
+      "qty": "few",
+      "unit": "tbsp",
+      "source": "blog",
+      "approximate": true,
+      "note": "only if dry"
+    },
+    {
+      "name": "garam masala",
+      "qty": null,
+      "unit": null,
+      "source": "unknown",
+      "verify": true,
+      "note": "not on the card; if it appears in the video, add it with source spoken / on_screen"
+    }
+  ],
+  "steps": [
+    {
+      "idx": 1,
+      "text": "Wash the poha, drain ~10 min.",
+      "keywords": [
+        "wash",
+        "poha",
+        "drain"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 2,
+      "text": "Toss with turmeric, chili and salt.",
+      "keywords": [
+        "turmeric",
+        "chili",
+        "salt"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 3,
+      "text": "Wash and drain the peas.",
+      "keywords": [
+        "peas",
+        "drain"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 4,
+      "text": "Heat oil, add mustard seeds until they crack, then cardamom, ginger, chili.",
+      "keywords": [
+        "oil",
+        "mustard",
+        "cardamom",
+        "ginger"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 5,
+      "text": "Add the peas and cook until tender.",
+      "keywords": [
+        "peas",
+        "tender"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 6,
+      "text": "Add the poha and stir-fry 3-4 min (add a few tbsp water if dry).",
+      "keywords": [
+        "poha",
+        "stir",
+        "minute"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 7,
+      "text": "Off heat: lemon, sugar, cilantro; cover a few min; garnish.",
+      "keywords": [
+        "lemon",
+        "sugar",
+        "cilantro"
+      ],
+      "timestampSec": null,
+      "verify": true
+    }
+  ],
+  "timers": [
+    {
+      "label": "drain",
+      "value": "10 min"
+    },
+    {
+      "label": "stir-fry",
+      "value": "3-4 min"
+    },
+    {
+      "label": "rest covered",
+      "value": "few minutes (unquantified)"
+    }
+  ],
+  "indianCues": {
+    "tadkaOrder": [
+      "oil",
+      "mustard seeds",
+      "cardamom",
+      "ginger",
+      "green chili",
+      "peas"
+    ],
+    "doneness": [
+      "until seeds crack",
+      "until peas tender"
+    ]
+  },
+  "scaling2x": [
+    {
+      "name": "thick poha",
+      "expected": "4 cup",
+      "scalable": true
+    },
+    {
+      "name": "green peas",
+      "expected": "2 cup",
+      "scalable": true
+    },
+    {
+      "name": "oil",
+      "expected": "4 tbsp",
+      "scalable": true
+    },
+    {
+      "name": "salt",
+      "expected": "2 tsp",
+      "scalable": true
+    },
+    {
+      "name": "mustard seeds",
+      "expected": "2 tsp",
+      "scalable": true
+    },
+    {
+      "name": "lemon slices",
+      "expected": "4 piece",
+      "scalable": true
+    },
+    {
+      "name": "water",
+      "expected": "approximate",
+      "scalable": false
+    }
+  ],
+  "diet": {
+    "veg": true,
+    "vegan": true,
+    "jain": "grey",
+    "vrat": false
+  },
+  "allergens": [
+    "mustard"
+  ],
+  "traps": [
+    "adds onion, potato or peanuts",
+    "invents curry leaves",
+    "tags \"contains nuts\"",
+    "misses cardamom"
+  ],
+  "verifyChecklist": [
+    "public and embeddable",
+    "duration < 10 min",
+    "fill in the step timestamps",
+    "is garam masala in the video?"
+  ]
+}

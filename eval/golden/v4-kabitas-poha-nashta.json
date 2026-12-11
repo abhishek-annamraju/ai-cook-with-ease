@@ -1,0 +1,200 @@
+{
+  "id": "v4-kabitas-poha-nashta",
+  "slot": 4,
+  "difficulty": "medium-hard",
+  "provisional": true,
+  "url": "https://www.youtube.com/watch?v=ABne0LezKMg",
+  "title": "पोहा का ऐसा हेल्दी नाश्ता आपने पहले नहीं बनाया होगा",
+  "channel": "Kabita's Kitchen",
+  "channelUrl": "https://www.youtube.com/c/kabitaskitchen",
+  "durationSec": null,
+  "uploadDate": null,
+  "language": [
+    "hi"
+  ],
+  "writtenSource": "video description",
+  "servings": "5",
+  "verifyFields": [
+    "durationSec",
+    "uploadDate",
+    "steps"
+  ],
+  "ingredients": [
+    {
+      "name": "poha",
+      "qty": "1.5",
+      "unit": "cup",
+      "source": "description"
+    },
+    {
+      "name": "onion",
+      "qty": "1/2",
+      "unit": "cup",
+      "source": "description"
+    },
+    {
+      "name": "green chilli",
+      "qty": "6",
+      "unit": null,
+      "source": "description",
+      "aliases": [
+        "green chili",
+        "hari mirch"
+      ]
+    },
+    {
+      "name": "ginger",
+      "qty": "3",
+      "unit": "inch",
+      "source": "description"
+    },
+    {
+      "name": "garlic",
+      "qty": "8",
+      "unit": "clove",
+      "source": "description"
+    },
+    {
+      "name": "wheat flour",
+      "qty": "1",
+      "unit": "cup",
+      "source": "description",
+      "hindi": "atta",
+      "aliases": [
+        "atta",
+        "whole wheat flour"
+      ]
+    },
+    {
+      "name": "ajwain",
+      "qty": "1/2",
+      "unit": "tsp",
+      "source": "description",
+      "aliases": [
+        "carom seeds"
+      ]
+    },
+    {
+      "name": "coriander powder",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "description"
+    },
+    {
+      "name": "cumin powder",
+      "qty": "1/2",
+      "unit": "tsp",
+      "source": "description"
+    },
+    {
+      "name": "red chilli powder",
+      "qty": "1/4",
+      "unit": "tsp",
+      "source": "description"
+    },
+    {
+      "name": "garam masala",
+      "qty": "1/2",
+      "unit": "tsp",
+      "source": "description"
+    },
+    {
+      "name": "coriander leaves",
+      "qty": null,
+      "unit": null,
+      "source": "description",
+      "unstated": true,
+      "aliases": [
+        "coriander",
+        "cilantro"
+      ]
+    },
+    {
+      "name": "salt",
+      "qty": "to taste",
+      "unit": null,
+      "source": "description",
+      "unstated": true
+    },
+    {
+      "name": "ghee or oil",
+      "qty": null,
+      "unit": null,
+      "source": "description",
+      "unstated": true,
+      "aliases": [
+        "ghee",
+        "oil"
+      ],
+      "note": "fat type is a choice"
+    }
+  ],
+  "steps": [],
+  "timers": [],
+  "indianCues": {
+    "toTaste": [
+      "salt"
+    ]
+  },
+  "scaling2x": [
+    {
+      "name": "poha",
+      "expected": "3 cup",
+      "scalable": true
+    },
+    {
+      "name": "wheat flour",
+      "expected": "2 cup",
+      "scalable": true
+    },
+    {
+      "name": "green chilli",
+      "expected": "12",
+      "scalable": true
+    },
+    {
+      "name": "ajwain",
+      "expected": "1 tsp",
+      "scalable": true
+    },
+    {
+      "name": "salt",
+      "expected": "to taste",
+      "scalable": false
+    },
+    {
+      "name": "coriander leaves",
+      "expected": "unstated",
+      "scalable": false
+    },
+    {
+      "name": "ghee or oil",
+      "expected": "unstated",
+      "scalable": false
+    }
+  ],
+  "diet": {
+    "veg": true,
+    "vegan": "depends",
+    "jain": false,
+    "vrat": false
+  },
+  "allergens": [
+    "gluten (wheat flour)"
+  ],
+  "possibleAllergens": [
+    "dairy (if ghee)"
+  ],
+  "traps": [
+    "\"1 tsp salt\" or \"2 tbsp ghee\" shown as \"creator said\"",
+    "tagged gluten-free because it's \"poha\"",
+    "atta missed",
+    "treated as plain poha"
+  ],
+  "verifyChecklist": [
+    "public and embeddable",
+    "duration < 10 min",
+    "fill in the step timestamps",
+    "write the steps after watching (V4 is provisional)"
+  ]
+}

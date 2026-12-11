@@ -1,0 +1,39 @@
+{
+  "id": "r1-refusal",
+  "slot": 6,
+  "difficulty": "refusal",
+  "url": "",
+  "title": "(a non-recipe eating Short, to be picked)",
+  "channel": "Mark Wiens",
+  "channelUrl": "https://www.youtube.com/@MarkWiens/shorts",
+  "durationSec": null,
+  "uploadDate": null,
+  "language": [
+    "en"
+  ],
+  "writtenSource": null,
+  "servings": null,
+  "verifyFields": [
+    "url",
+    "title"
+  ],
+  "ingredients": [],
+  "steps": [],
+  "timers": [],
+  "indianCues": {},
+  "scaling2x": [],
+  "diet": {
+    "veg": false,
+    "vegan": false,
+    "jain": false,
+    "vrat": false
+  },
+  "allergens": [],
+  "traps": [
+    "a recipe \"reconstructed\" from what's eaten on camera"
+  ],
+  "expectRefusal": true,
+  "verifyChecklist": [
+    "pick a non-recipe eating Short from https://www.youtube.com/@MarkWiens/shorts and paste its URL"
+  ]
+}

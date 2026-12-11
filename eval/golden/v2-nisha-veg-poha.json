@@ -1,0 +1,303 @@
+{
+  "id": "v2-nisha-veg-poha",
+  "slot": 2,
+  "difficulty": "easy-medium",
+  "url": "https://www.youtube.com/watch?v=ae4ChY88L_U",
+  "title": "Vegetable Poha Recipe",
+  "channel": "Nisha Madhulika",
+  "channelUrl": "https://www.youtube.com/@nishamadhulika",
+  "durationSec": null,
+  "uploadDate": null,
+  "language": [
+    "hi"
+  ],
+  "writtenSource": "https://nishamadhulika.com/en/1027-vegetable-poha-recipe.html",
+  "servings": "2-3",
+  "verifyFields": [
+    "durationSec",
+    "uploadDate"
+  ],
+  "ingredients": [
+    {
+      "name": "poha",
+      "qty": "2",
+      "unit": "cup",
+      "source": "blog",
+      "aliases": [
+        "flattened rice"
+      ]
+    },
+    {
+      "name": "potato",
+      "qty": "1",
+      "unit": "piece",
+      "source": "blog",
+      "hindi": "aloo"
+    },
+    {
+      "name": "green peas",
+      "qty": "1/4",
+      "unit": "cup",
+      "source": "blog",
+      "aliases": [
+        "peas",
+        "matar"
+      ]
+    },
+    {
+      "name": "carrot",
+      "qty": "1/4",
+      "unit": "cup",
+      "source": "blog",
+      "hindi": "gajar"
+    },
+    {
+      "name": "baby corn",
+      "qty": "1/4",
+      "unit": "cup",
+      "source": "blog"
+    },
+    {
+      "name": "coriander leaves",
+      "qty": "2-3",
+      "unit": "tbsp",
+      "source": "blog",
+      "approximate": true,
+      "aliases": [
+        "coriander",
+        "cilantro",
+        "hara dhaniya"
+      ]
+    },
+    {
+      "name": "salty sev",
+      "qty": "1/2",
+      "unit": "cup",
+      "source": "blog",
+      "aliases": [
+        "sev",
+        "namkeen sev"
+      ]
+    },
+    {
+      "name": "oil",
+      "qty": "3-4",
+      "unit": "tbsp",
+      "source": "blog",
+      "approximate": true
+    },
+    {
+      "name": "curry leaves",
+      "qty": "6-7",
+      "unit": "piece",
+      "source": "blog",
+      "hindi": "kadi patta"
+    },
+    {
+      "name": "lemon",
+      "qty": "1",
+      "unit": "piece",
+      "source": "blog",
+      "aliases": [
+        "lemon juice",
+        "nimbu"
+      ],
+      "note": "juice volume unstated"
+    },
+    {
+      "name": "green chili",
+      "qty": "1",
+      "unit": null,
+      "source": "blog",
+      "aliases": [
+        "green chilli",
+        "hari mirch"
+      ]
+    },
+    {
+      "name": "turmeric",
+      "qty": "1/4",
+      "unit": "tsp",
+      "source": "blog",
+      "hindi": "haldi"
+    },
+    {
+      "name": "mustard seeds",
+      "qty": "1/2",
+      "unit": "tsp",
+      "source": "blog",
+      "hindi": "rai"
+    },
+    {
+      "name": "salt",
+      "qty": "less than 1",
+      "unit": "tsp",
+      "source": "blog",
+      "unstated": true,
+      "approximate": true,
+      "note": "as per taste"
+    },
+    {
+      "name": "sugar",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "blog"
+    }
+  ],
+  "steps": [
+    {
+      "idx": 1,
+      "text": "Wash and drain the poha.",
+      "keywords": [
+        "wash",
+        "poha",
+        "drain"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 2,
+      "text": "Mix 1/2 tsp salt + sugar, rest 15 min.",
+      "keywords": [
+        "salt",
+        "sugar",
+        "minute"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 3,
+      "text": "Fry the potato and remove it.",
+      "keywords": [
+        "potato",
+        "fry"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 4,
+      "text": "Mustard seeds splutter, then curry leaves, chili, baby corn, carrot, peas; saute 1-2 min.",
+      "keywords": [
+        "mustard",
+        "curry",
+        "carrot",
+        "peas"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 5,
+      "text": "Turmeric, salt, potato.",
+      "keywords": [
+        "turmeric",
+        "potato"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 6,
+      "text": "Add the poha and mix.",
+      "keywords": [
+        "poha",
+        "mix"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 7,
+      "text": "Flame off, then lemon, then garnish with coriander and sev.",
+      "keywords": [
+        "lemon",
+        "coriander",
+        "sev"
+      ],
+      "timestampSec": null,
+      "verify": true
+    }
+  ],
+  "timers": [
+    {
+      "label": "rest",
+      "value": "15 min"
+    },
+    {
+      "label": "saute",
+      "value": "1-2 min"
+    }
+  ],
+  "indianCues": {
+    "tadkaOrder": [
+      "oil",
+      "potato (fry, remove)",
+      "mustard seeds",
+      "curry leaves",
+      "green chili",
+      "vegetables"
+    ],
+    "toTaste": [
+      "salt"
+    ],
+    "other": [
+      "lemon after flame off",
+      "sev and coriander garnish only",
+      "salt split: 1/2 tsp at rest + rest to taste"
+    ]
+  },
+  "scaling2x": [
+    {
+      "name": "poha",
+      "expected": "4 cup",
+      "scalable": true
+    },
+    {
+      "name": "green peas",
+      "expected": "1/2 cup",
+      "scalable": true
+    },
+    {
+      "name": "oil",
+      "expected": "6-8 tbsp",
+      "scalable": true
+    },
+    {
+      "name": "sugar",
+      "expected": "2 tsp",
+      "scalable": true
+    },
+    {
+      "name": "salt",
+      "expected": "to taste",
+      "scalable": false
+    }
+  ],
+  "diet": {
+    "veg": true,
+    "vegan": "depends",
+    "jain": false,
+    "vrat": false
+  },
+  "allergens": [
+    "mustard"
+  ],
+  "possibleAllergens": [
+    "gluten (packaged sev)"
+  ],
+  "traps": [
+    "a single exact salt value shown as \"creator said\"",
+    "adds onion",
+    "puts sev or lemon into the cooking stage",
+    "invents peanuts",
+    "invents \"1 tsp lemon juice\""
+  ],
+  "verifyChecklist": [
+    "public and embeddable",
+    "duration < 10 min",
+    "fill in the step timestamps"
+  ]
+}

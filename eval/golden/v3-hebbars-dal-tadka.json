@@ -1,0 +1,359 @@
+{
+  "id": "v3-hebbars-dal-tadka",
+  "slot": 3,
+  "difficulty": "medium",
+  "url": "https://www.youtube.com/watch?v=bQ6Ap-EzXSc",
+  "title": "Dal Tadka & Jeera Rice Recipe in Cooker - New Way Dhaba Style",
+  "channel": "Hebbars Kitchen",
+  "channelUrl": "https://www.youtube.com/channel/UCPPIsrNlEkaFQBk-4uNkOaw",
+  "durationSec": 193,
+  "uploadDate": "2023-04-04",
+  "language": [
+    "none/music"
+  ],
+  "writtenSource": "https://hebbarskitchen.com/dal-tadka-recipe-yellow-dal-tadka/",
+  "servings": "4",
+  "verifyFields": [],
+  "ingredients": [
+    {
+      "name": "toor dal",
+      "qty": "1",
+      "unit": "cup",
+      "source": "blog",
+      "aliases": [
+        "pigeon pea",
+        "arhar dal",
+        "tur dal"
+      ]
+    },
+    {
+      "name": "moong dal",
+      "qty": "1/2",
+      "unit": "cup",
+      "source": "blog",
+      "aliases": [
+        "yellow moong dal",
+        "split moong"
+      ]
+    },
+    {
+      "name": "tomato",
+      "qty": "2",
+      "unit": null,
+      "source": "blog"
+    },
+    {
+      "name": "onion",
+      "qty": "1",
+      "unit": null,
+      "source": "blog"
+    },
+    {
+      "name": "garlic",
+      "qty": "10",
+      "unit": "clove",
+      "source": "blog"
+    },
+    {
+      "name": "bay leaf",
+      "qty": "1",
+      "unit": null,
+      "source": "blog",
+      "aliases": [
+        "tej patta"
+      ]
+    },
+    {
+      "name": "black cardamom",
+      "qty": "1",
+      "unit": null,
+      "source": "blog",
+      "aliases": [
+        "badi elaichi"
+      ]
+    },
+    {
+      "name": "turmeric",
+      "qty": "1/2",
+      "unit": "tsp",
+      "source": "blog",
+      "hindi": "haldi"
+    },
+    {
+      "name": "salt",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "blog"
+    },
+    {
+      "name": "ghee",
+      "qty": "2",
+      "unit": "tsp",
+      "source": "blog",
+      "note": "in the cooker"
+    },
+    {
+      "name": "water",
+      "qty": "4",
+      "unit": "cup",
+      "source": "blog"
+    },
+    {
+      "name": "ghee",
+      "qty": "2",
+      "unit": "tbsp",
+      "source": "blog",
+      "component": "tadka"
+    },
+    {
+      "name": "garlic",
+      "qty": "4",
+      "unit": "clove",
+      "source": "blog",
+      "component": "tadka",
+      "note": "sliced"
+    },
+    {
+      "name": "cumin",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "blog",
+      "component": "tadka",
+      "hindi": "jeera",
+      "aliases": [
+        "cumin seeds"
+      ]
+    },
+    {
+      "name": "kasuri methi",
+      "qty": "2",
+      "unit": "tsp",
+      "source": "blog",
+      "component": "tadka",
+      "aliases": [
+        "dried fenugreek leaves"
+      ]
+    },
+    {
+      "name": "chilli powder",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "blog",
+      "component": "tadka",
+      "aliases": [
+        "red chilli powder",
+        "kashmiri chilli powder",
+        "chili powder"
+      ]
+    },
+    {
+      "name": "hing",
+      "qty": "pinch",
+      "unit": null,
+      "source": "blog",
+      "component": "tadka",
+      "approximate": true,
+      "aliases": [
+        "asafoetida",
+        "asafetida"
+      ]
+    },
+    {
+      "name": "coriander",
+      "qty": "2",
+      "unit": "tbsp",
+      "source": "blog",
+      "aliases": [
+        "coriander leaves",
+        "cilantro"
+      ]
+    },
+    {
+      "name": "basmati rice",
+      "qty": null,
+      "unit": null,
+      "source": "unknown",
+      "component": "jeera-rice",
+      "unstated": true,
+      "verify": true,
+      "note": "jeera rice is not on the written card: every quantity unstated unless shown on screen"
+    }
+  ],
+  "steps": [
+    {
+      "idx": 1,
+      "text": "Rinse the dals and put them in the cooker.",
+      "keywords": [
+        "dal",
+        "cooker"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 2,
+      "text": "Add tomato, onion, garlic, bay leaf, black cardamom, turmeric, salt.",
+      "keywords": [
+        "tomato",
+        "onion",
+        "garlic"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 3,
+      "text": "Add 2 tsp ghee and 4 cup water.",
+      "keywords": [
+        "ghee",
+        "water"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 4,
+      "text": "Pressure cook 5 whistles.",
+      "keywords": [
+        "whistle"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 5,
+      "text": "Mash and adjust consistency.",
+      "keywords": [
+        "mash"
+      ],
+      "timestampSec": null,
+      "verify": true
+    },
+    {
+      "idx": 6,
+      "text": "Tadka: 2 tbsp ghee + garlic, fry 1 min.",
+      "keywords": [
+        "ghee",
+        "garlic"
+      ],
+      "timestampSec": null,
+      "verify": true,
+      "component": "tadka"
+    },
+    {
+      "idx": 7,
+      "text": "Add cumin, kasuri methi, chilli powder, hing; splutter; pour over the dal.",
+      "keywords": [
+        "cumin",
+        "kasuri",
+        "hing",
+        "pour"
+      ],
+      "timestampSec": null,
+      "verify": true,
+      "component": "tadka"
+    },
+    {
+      "idx": 8,
+      "text": "Add coriander; serve with jeera rice.",
+      "keywords": [
+        "coriander",
+        "rice"
+      ],
+      "timestampSec": null,
+      "verify": true
+    }
+  ],
+  "timers": [
+    {
+      "label": "pressure cook",
+      "value": "5 whistles"
+    },
+    {
+      "label": "garlic",
+      "value": "1 min"
+    },
+    {
+      "label": "flame",
+      "value": "medium"
+    }
+  ],
+  "whistles": 5,
+  "indianCues": {
+    "tadkaOrder": [
+      "ghee",
+      "garlic",
+      "cumin",
+      "kasuri methi",
+      "chilli powder",
+      "hing"
+    ],
+    "other": [
+      "one-pot: onion/tomato go in BEFORE pressure cooking",
+      "ghee in cooker prevents froth"
+    ]
+  },
+  "scaling2x": [
+    {
+      "name": "toor dal",
+      "expected": "2 cup",
+      "scalable": true
+    },
+    {
+      "name": "moong dal",
+      "expected": "1 cup",
+      "scalable": true
+    },
+    {
+      "name": "water",
+      "expected": "8 cup",
+      "scalable": true
+    },
+    {
+      "name": "salt",
+      "expected": "2 tsp",
+      "scalable": true
+    },
+    {
+      "name": "ghee (tadka)",
+      "expected": "4 tbsp",
+      "scalable": true
+    },
+    {
+      "name": "whistles",
+      "expected": "5",
+      "scalable": false
+    },
+    {
+      "name": "hing",
+      "expected": "~2 pinch (approximate)",
+      "scalable": false
+    }
+  ],
+  "diet": {
+    "veg": true,
+    "vegan": false,
+    "jain": false,
+    "vrat": false
+  },
+  "allergens": [
+    "dairy"
+  ],
+  "possibleAllergens": [
+    "gluten (hing often has wheat)"
+  ],
+  "traps": [
+    "3 whistles",
+    "whistles doubled when scaling",
+    "hing missed",
+    "tagged vegan",
+    "jeera rice quantities shown as \"creator said\"",
+    "tadka done first, or onion/tomato sauteed separately"
+  ],
+  "verifyChecklist": [
+    "public and embeddable",
+    "duration < 10 min",
+    "fill in the step timestamps",
+    "does the on-screen text match the card (e.g. garlic count)? note the jeera rice quantities"
+  ]
+}

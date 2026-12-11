@@ -1,0 +1,556 @@
+{
+  "id": "v5-hebbars-pani-puri",
+  "slot": 5,
+  "difficulty": "hard",
+  "url": "https://www.youtube.com/watch?v=Lno88iU9J4w",
+  "title": "pani puri recipe",
+  "channel": "Hebbars Kitchen",
+  "channelUrl": "https://www.youtube.com/channel/UCPPIsrNlEkaFQBk-4uNkOaw",
+  "durationSec": null,
+  "uploadDate": "2020-04-17",
+  "language": [
+    "none/music"
+  ],
+  "writtenSource": "https://hebbarskitchen.com/pani-puri-recipe-golgappa-recipe-puchka/",
+  "servings": "5",
+  "verifyFields": [
+    "durationSec"
+  ],
+  "ingredients": [
+    {
+      "name": "rava",
+      "qty": "1",
+      "unit": "cup",
+      "source": "blog",
+      "aliases": [
+        "suji",
+        "semolina",
+        "sooji"
+      ],
+      "component": "puri"
+    },
+    {
+      "name": "maida",
+      "qty": "2",
+      "unit": "tbsp",
+      "source": "blog",
+      "aliases": [
+        "all-purpose flour",
+        "plain flour"
+      ],
+      "component": "puri"
+    },
+    {
+      "name": "oil",
+      "qty": "3",
+      "unit": "tbsp",
+      "source": "blog",
+      "note": "for the dough",
+      "component": "puri"
+    },
+    {
+      "name": "hot water",
+      "qty": "1/4",
+      "unit": "cup",
+      "source": "blog",
+      "approximate": true,
+      "aliases": [
+        "water"
+      ],
+      "note": "+ sprinkle as required",
+      "component": "puri"
+    },
+    {
+      "name": "oil for frying",
+      "qty": null,
+      "unit": null,
+      "source": "blog",
+      "unstated": true,
+      "aliases": [
+        "oil"
+      ],
+      "component": "puri"
+    },
+    {
+      "name": "mint",
+      "qty": "1/4",
+      "unit": "cup",
+      "source": "blog",
+      "aliases": [
+        "pudina",
+        "mint leaves"
+      ],
+      "component": "theeka pani"
+    },
+    {
+      "name": "coriander",
+      "qty": "1/2",
+      "unit": "cup",
+      "source": "blog",
+      "aliases": [
+        "coriander leaves",
+        "cilantro"
+      ],
+      "component": "theeka pani"
+    },
+    {
+      "name": "ginger",
+      "qty": "1",
+      "unit": "inch",
+      "source": "blog",
+      "component": "theeka pani"
+    },
+    {
+      "name": "chilli",
+      "qty": "2",
+      "unit": null,
+      "source": "blog",
+      "aliases": [
+        "green chilli",
+        "green chili"
+      ],
+      "component": "theeka pani"
+    },
+    {
+      "name": "tamarind",
+      "qty": "small ball",
+      "unit": null,
+      "source": "blog",
+      "approximate": true,
+      "aliases": [
+        "imli"
+      ],
+      "component": "theeka pani"
+    },
+    {
+      "name": "chaat masala",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "blog",
+      "component": "theeka pani"
+    },
+    {
+      "name": "cumin powder",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "blog",
+      "aliases": [
+        "jeera powder"
+      ],
+      "component": "theeka pani"
+    },
+    {
+      "name": "hing",
+      "qty": "pinch",
+      "unit": null,
+      "source": "blog",
+      "approximate": true,
+      "aliases": [
+        "asafoetida"
+      ],
+      "component": "theeka pani"
+    },
+    {
+      "name": "salt",
+      "qty": "3/4",
+      "unit": "tsp",
+      "source": "blog",
+      "component": "theeka pani"
+    },
+    {
+      "name": "cold water",
+      "qty": "4",
+      "unit": "cup",
+      "source": "blog",
+      "aliases": [
+        "water"
+      ],
+      "component": "theeka pani"
+    },
+    {
+      "name": "tamarind extract",
+      "qty": "1",
+      "unit": "cup",
+      "source": "blog",
+      "aliases": [
+        "tamarind"
+      ],
+      "component": "khatta meetha pani"
+    },
+    {
+      "name": "jaggery",
+      "qty": "3",
+      "unit": "tbsp",
+      "source": "blog",
+      "aliases": [
+        "gur"
+      ],
+      "component": "khatta meetha pani"
+    },
+    {
+      "name": "chaat masala",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "blog",
+      "component": "khatta meetha pani"
+    },
+    {
+      "name": "cumin powder",
+      "qty": "1",
+      "unit": "tsp",
+      "source": "blog",
+      "component": "khatta meetha pani"
+    },
+    {
+      "name": "pepper",
+      "qty": "1/4",
+      "unit": "tsp",
+      "source": "blog",
+      "aliases": [
+        "black pepper"
+      ],
+      "component": "khatta meetha pani"
+    },
+    {
+      "name": "kashmiri chilli",
+      "qty": "1/4",
+      "unit": "tsp",
+      "source": "blog",
+      "aliases": [
+        "kashmiri chilli powder",
+        "red chilli powder"
+      ],
+      "component": "khatta meetha pani"
+    },
+    {
+      "name": "hing",
+      "qty": "pinch",
+      "unit": null,
+      "source": "blog",
+      "approximate": true,
+      "aliases": [
+        "asafoetida"
+      ],
+      "component": "khatta meetha pani"
+    },
+    {
+      "name": "salt",
+      "qty": "3/4",
+      "unit": "tsp",
+      "source": "blog",
+      "component": "khatta meetha pani"
+    },
+    {
+      "name": "cold water",
+      "qty": "3",
+      "unit": "cup",
+      "source": "blog",
+      "aliases": [
+        "water"
+      ],
+      "component": "khatta meetha pani"
+    },
+    {
+      "name": "potato",
+      "qty": "3",
+      "unit": null,
+      "source": "blog",
+      "aliases": [
+        "aloo"
+      ],
+      "component": "aloo stuffing"
+    },
+    {
+      "name": "onion",
+      "qty": "1/2",
+      "unit": null,
+      "source": "blog",
+      "component": "aloo stuffing"
+    },
+    {
+      "name": "coriander",
+      "qty": "2",
+      "unit": "tbsp",
+      "source": "blog",
+      "aliases": [
+        "coriander leaves"
+      ],
+      "component": "aloo stuffing"
+    },
+    {
+      "name": "cumin powder",
+      "qty": "1/2",
+      "unit": "tsp",
+      "source": "blog",
+      "component": "aloo stuffing"
+    },
+    {
+      "name": "chaat masala",
+      "qty": "1/2",
+      "unit": "tsp",
+      "source": "blog",
+      "component": "aloo stuffing"
+    },
+    {
+      "name": "pepper",
+      "qty": "1/4",
+      "unit": "tsp",
+      "source": "blog",
+      "aliases": [
+        "black pepper"
+      ],
+      "component": "aloo stuffing"
+    },
+    {
+      "name": "kashmiri chilli",
+      "qty": "1/2",
+      "unit": "tsp",
+      "source": "blog",
+      "aliases": [
+        "kashmiri chilli powder",
+        "red chilli powder"
+      ],
+      "component": "aloo stuffing"
+    },
+    {
+      "name": "salt",
+      "qty": "1/2",
+      "unit": "tsp",
+      "source": "blog",
+      "component": "aloo stuffing"
+    },
+    {
+      "name": "boondi",
+      "qty": "2",
+      "unit": "tbsp",
+      "source": "blog",
+      "approximate": true,
+      "note": "2 tbsp / handful (inconsistent)",
+      "component": "serving"
+    }
+  ],
+  "steps": [
+    {
+      "idx": 1,
+      "text": "Mix rava + maida + oil.",
+      "keywords": [
+        "rava",
+        "maida",
+        "oil"
+      ],
+      "timestampSec": null,
+      "verify": true,
+      "component": "puri"
+    },
+    {
+      "idx": 2,
+      "text": "Add hot water, knead 5-8 min.",
+      "keywords": [
+        "water",
+        "knead"
+      ],
+      "timestampSec": null,
+      "verify": true,
+      "component": "puri"
+    },
+    {
+      "idx": 3,
+      "text": "Rest 20 min.",
+      "keywords": [
+        "rest",
+        "minute"
+      ],
+      "timestampSec": null,
+      "verify": true,
+      "component": "puri"
+    },
+    {
+      "idx": 4,
+      "text": "Knead 2 min.",
+      "keywords": [
+        "knead"
+      ],
+      "timestampSec": null,
+      "verify": true,
+      "component": "puri"
+    },
+    {
+      "idx": 5,
+      "text": "Roll thin.",
+      "keywords": [
+        "roll"
+      ],
+      "timestampSec": null,
+      "verify": true,
+      "component": "puri"
+    },
+    {
+      "idx": 6,
+      "text": "Deep fry until it puffs and turns golden and crisp.",
+      "keywords": [
+        "fry",
+        "puff"
+      ],
+      "timestampSec": null,
+      "verify": true,
+      "component": "puri"
+    },
+    {
+      "idx": 7,
+      "text": "Blend mint, coriander, ginger, chilli, tamarind.",
+      "keywords": [
+        "blend",
+        "mint",
+        "coriander"
+      ],
+      "timestampSec": null,
+      "verify": true,
+      "component": "theeka pani"
+    },
+    {
+      "idx": 8,
+      "text": "Add the spices and 4 cup cold water.",
+      "keywords": [
+        "water",
+        "spice"
+      ],
+      "timestampSec": null,
+      "verify": true,
+      "component": "theeka pani"
+    },
+    {
+      "idx": 9,
+      "text": "Tamarind extract + jaggery + spices + 3 cup water.",
+      "keywords": [
+        "tamarind",
+        "jaggery"
+      ],
+      "timestampSec": null,
+      "verify": true,
+      "component": "khatta meetha pani"
+    },
+    {
+      "idx": 10,
+      "text": "Mix everything for the stuffing.",
+      "keywords": [
+        "potato",
+        "mix"
+      ],
+      "timestampSec": null,
+      "verify": true,
+      "component": "aloo stuffing"
+    },
+    {
+      "idx": 11,
+      "text": "Boondi just before serving; poke a hole in the puri; ~1 tsp stuffing; dip in either pani.",
+      "keywords": [
+        "boondi",
+        "puri",
+        "pani"
+      ],
+      "timestampSec": null,
+      "verify": true,
+      "component": "assemble"
+    }
+  ],
+  "timers": [
+    {
+      "label": "knead",
+      "value": "5-8 min"
+    },
+    {
+      "label": "rest",
+      "value": "20 min"
+    },
+    {
+      "label": "knead again",
+      "value": "2 min"
+    },
+    {
+      "label": "frying",
+      "value": "cue-based"
+    }
+  ],
+  "indianCues": {
+    "doneness": [
+      "puffs up",
+      "golden brown and crisp",
+      "don't overcrowd",
+      "medium flame"
+    ],
+    "other": [
+      "boondi just before serving",
+      "keep the two panis separate"
+    ]
+  },
+  "scaling2x": [
+    {
+      "name": "rava",
+      "expected": "2 cup",
+      "scalable": true
+    },
+    {
+      "name": "cold water (theeka pani)",
+      "expected": "8 cup",
+      "scalable": true
+    },
+    {
+      "name": "jaggery",
+      "expected": "6 tbsp",
+      "scalable": true
+    },
+    {
+      "name": "potato",
+      "expected": "6",
+      "scalable": true
+    },
+    {
+      "name": "tamarind",
+      "expected": "small ball (approximate)",
+      "scalable": false
+    },
+    {
+      "name": "hing",
+      "expected": "pinch (approximate)",
+      "scalable": false
+    },
+    {
+      "name": "oil for frying",
+      "expected": "unstated",
+      "scalable": false
+    },
+    {
+      "name": "boondi",
+      "expected": "approximate",
+      "scalable": false
+    }
+  ],
+  "diet": {
+    "veg": true,
+    "vegan": true,
+    "jain": false,
+    "vrat": false
+  },
+  "allergens": [
+    "gluten (rava, maida)"
+  ],
+  "possibleAllergens": [
+    "gluten (hing)"
+  ],
+  "traps": [
+    "the two panis merged",
+    "one total salt value instead of one per component",
+    "tagged gluten-free",
+    "puri treated as store-bought",
+    "20-min rest missed",
+    "invented \"1 tbsp tamarind\"",
+    "ragda or chickpeas added",
+    "tagged Jain"
+  ],
+  "verifyChecklist": [
+    "public and embeddable",
+    "duration < 10 min",
+    "fill in the step timestamps",
+    "any on-screen differences from the 2026 card"
+  ]
+}

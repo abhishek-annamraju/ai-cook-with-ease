@@ -1,0 +1,42 @@
+{
+  "groundTruthRule": "Score \"creator said\" against what's said or shown in the video. The written recipe is the backup truth. Log every video-vs-text difference as a finding.",
+  "HING_MAY_CONTAIN_GLUTEN": true,
+  "cases": [
+    {
+      "id": "v1-manjula-poha",
+      "file": "v1-manjula-poha.json",
+      "slot": 1,
+      "difficulty": "easy"
+    },
+    {
+      "id": "v2-nisha-veg-poha",
+      "file": "v2-nisha-veg-poha.json",
+      "slot": 2,
+      "difficulty": "easy-medium"
+    },
+    {
+      "id": "v3-hebbars-dal-tadka",
+      "file": "v3-hebbars-dal-tadka.json",
+      "slot": 3,
+      "difficulty": "medium"
+    },
+    {
+      "id": "v4-kabitas-poha-nashta",
+      "file": "v4-kabitas-poha-nashta.json",
+      "slot": 4,
+      "difficulty": "medium-hard"
+    },
+    {
+      "id": "v5-hebbars-pani-puri",
+      "file": "v5-hebbars-pani-puri.json",
+      "slot": 5,
+      "difficulty": "hard"
+    },
+    {
+      "id": "r1-refusal",
+      "file": "r1-refusal.json",
+      "slot": 6,
+      "difficulty": "refusal"
+    }
+  ]
+}
