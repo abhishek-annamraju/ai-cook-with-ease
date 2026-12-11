@@ -262,3 +262,10 @@ describe("everything (else) is ready", () => {
     ]);
   });
 });
+
+describe("filler after the ingredient", () => {
+  it("'hing bhi nahi hai' is missing hing", async () => {
+    const { parseCommand } = await import("./voice");
+    expect(parseCommand("hing bhi nahi hai")).toMatchObject({ type: "missing", query: "hing" });
+  });
+});

@@ -113,8 +113,11 @@ export async function hear(
   let route = routeOf(text);
 
   // Auto hearing: the browser's words didn't make sense → re-hear the same audio with OpenAI (a few tenths of a cent).
+  // Anything naming an ingredient is double-checked too: the browser hears "hing bhi nahi hai" as "dal bhi nahi hai",
+  // which is a valid command, so acting on it unchecked does the wrong thing. "next" / "back" are trusted as heard.
   // (Not for a stitched phrase: the recording only holds its second half.)
-  if ((route.via === "ai" || route.via === "fix") && opts.retranscribe && !stitched) {
+  const namesSomething = route.via === "device" && ["check", "uncheck", "missing", "howMuch"].includes(route.command.type);
+  if ((route.via === "ai" || route.via === "fix" || namesSomething) && opts.retranscribe && !stitched) {
     onThinking?.(true);
     const better = await opts.retranscribe().catch(() => null);
     onThinking?.(false);

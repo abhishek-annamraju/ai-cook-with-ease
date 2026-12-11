@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LangToggle } from "@/components/ui/LangToggle";
+import { thinkingCue } from "@/lib/client/speech";
 import { MicPicker } from "@/components/ui/MicPicker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
@@ -336,7 +337,11 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
   // a stronger model when the cook says nex got it wrong ("no no, I meant…").
   const onPhrase = useCallback(
     async (heard: string, alternatives: string[], meta?: PhraseMeta) => {
-      const r = await hear(heard, alternatives, { stage: "cook", recipeId: recipe.id, step: step?.text ?? null, items: stepIngredients.map((g) => g.name), screen: cookScreen() }, setThinking, { retranscribe: meta?.retranscribe });
+      const think = (on: boolean) => {
+        setThinking(on);
+        thinkingCue(on, usePrefs.getState().voiceOn);
+      };
+      const r = await hear(heard, alternatives, { stage: "cook", recipeId: recipe.id, step: step?.text ?? null, items: stepIngredients.map((g) => g.name), screen: cookScreen() }, think, { retranscribe: meta?.retranscribe });
       if (r.via === "ai" && !r.commands.length && !r.say) setCaption({ text: "I didn't catch that. Could you say it another way?", mood: "confused" });
       r.commands.forEach((c, i) => (i === 0 ? runCommand(c) : setTimeout(() => runRef.current(c), 150 * i)));
       if (r.say) setTimeout(() => say(r.say!, "oops"), 150 * r.commands.length + 50);
@@ -650,13 +655,25 @@ function CookSession({ id, original, autoStart }: { id: string; original: Recipe
               ) : listener.work ? (
                 <span className="font-semibold text-leaf">{listener.work === "hearing" ? "Hearing you…" : "Writing it down…"}</span>
               ) : thinking ? (
-                <span className="text-muted">Working out what you meant…</span>
+                <span className="flex items-center gap-1.5 font-semibold text-primary" role="status">
+                  <span className="thinking-dots" aria-hidden>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  Working out what you meant…
+                </span>
               ) : checkIn ?? (caption && !caption.step ? caption.text : null) ?? (
                 <span className="text-muted">
                   {prefs.handsFree ? "Say “next”, “repeat”, or “nex, how long…?”" : "Tap 💬 to ask nex anything."}
                 </span>
               )}
             </p>
+            {speaking && (
+              <button className="chip shrink-0 !min-h-[32px] !px-2.5 text-xs font-bold" onClick={() => stopSpeaking()} aria-label="Stop nex talking">
+                ■ Stop
+              </button>
+            )}
             {listener.state === "listening" && <span className="shrink-0 text-xs font-bold text-leaf">● listening</span>}
             {prefs.handsFree && <MicPicker compact className="hidden shrink-0 md:flex" />}
             {listener.state === "idle" && (

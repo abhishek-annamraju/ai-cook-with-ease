@@ -7,6 +7,7 @@ import { usePrefs } from "@/lib/client/prefs";
 import { recognitionSupported, speak, speechSupported, stopSpeaking, useListener } from "@/lib/client/speech";
 import { matchIngredient, pickCommand, type VoiceCommand } from "@/lib/voice";
 import { askSwap } from "@/lib/client/swap";
+import { thinkingCue } from "@/lib/client/speech";
 import { MicPicker } from "@/components/ui/MicPicker";
 import { escalate, handOver, hear, missingQuestion, takeHandOver, type HearResult, type ScreenContext } from "@/lib/client/intent";
 import { askNex } from "@/components/cook/NexChat";
@@ -143,7 +144,12 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
   const [speaking, setSpeaking] = useState(false);
   const [lastSaid, setLastSaid] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
-  const [joined, setJoined] = useState<string | null>(null); // the whole phrase, when a pause split it (or OpenAI re-heard it)
+  const [joined, setJoined] = useState<string | null>(null);
+  /** The AI is working out what was said: shown, and a soft sound for a cook who isn't looking. */
+  const think = (on: boolean) => {
+    setThinking(on);
+    thinkingCue(on, usePrefs.getState().voiceOn);
+  }; // the whole phrase, when a pause split it (or OpenAI re-heard it)
   const say = (t: string) => {
     setLastSaid(t);
     if (!speechSupported() || !usePrefs.getState().voiceOn) return;
@@ -194,7 +200,7 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
     onPhrase: async (heard, alternatives, meta) => {
       // The orchestrator decides: on-device match (free), Claude Haiku for what it can't place, a stronger model to
       // fix a mistake ("no no, I meant…"), or ignore.
-      const r = await hear(heard, alternatives, ctx(), setThinking, { retranscribe: meta?.retranscribe });
+      const r = await hear(heard, alternatives, ctx(), think, { retranscribe: meta?.retranscribe });
       setJoined(r.heard && r.heard !== heard ? r.heard : null);
       apply(r, { text: r.heard ?? heard, alternatives });
     },
@@ -328,7 +334,16 @@ export function StageVoice({ voice, onGo }: { voice: StageVoiceProps; onGo?: (s:
           )}
           {listener.state === "denied" && <p className="font-semibold text-chilli">Microphone is blocked — allow it in the browser to use hands-free.</p>}
           <MicPicker />
-          {thinking && <p className="text-muted">nex is working out what you meant…</p>}
+          {thinking && (
+            <p className="flex items-center gap-1.5 font-semibold text-primary" role="status">
+              <span className="thinking-dots" aria-hidden>
+                <i />
+                <i />
+                <i />
+              </span>
+              nex is working out what you meant…
+            </p>
+          )}
           {!thinking && lastSaid && listener.state === "listening" && <p className="text-muted">nex: {lastSaid}</p>}
         </div>
       )}

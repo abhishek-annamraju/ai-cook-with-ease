@@ -35,6 +35,10 @@ export function useCloudListener(opts: {
   recordOnly?: boolean;
   /** The microphone to use (a headset); null = the system default. */
   micId?: string | null;
+  /** The mic is a headset: nex can't hear itself, so interrupting takes only a normal voice. */
+  headset?: boolean;
+  /** The cook started talking over nex: stop nex (barge-in). */
+  onBargeIn?: () => void;
 }) {
   const { enabled, visible, lang, idleMs, micId } = opts;
   const live = useRef(opts);
@@ -129,14 +133,34 @@ export function useCloudListener(opts: {
       let pre: Float32Array[] = [];
       let preLen = 0;
       let rec: Float32Array[] = [];
+      let loudMs = 0;
+      let bargeAt = 0;
+      const frameMs = (2048 / rate) * 1000;
+      const keepPre = (f: Float32Array, sec: number) => {
+        pre.push(f);
+        preLen += f.length;
+        while (preLen > rate * sec && pre.length > 1) preLen -= pre.shift()!.length;
+      };
       const onFrame = (f: Float32Array) => {
-        // nex is talking: don't record it (and don't let it count as the cook speaking).
+        // nex is talking: don't record nex — but if the cook clearly starts talking, nex stops (barge-in) and the
+        // last second of audio (kept here) starts their phrase. On headphones nex can't hear itself, so a normal
+        // voice is enough; on speakers it takes a louder, longer sound, so nex doesn't interrupt itself.
         if (live.current.paused) {
           vad.reset();
           rec = [];
           setWork((w) => (w === "hearing" ? null : w));
+          const level = rmsOf(f);
+          const need = live.current.headset ? Math.max(0.03, vad.noiseFloor * 3) : Math.max(0.09, vad.noiseFloor * 8);
+          loudMs = level >= need ? loudMs + frameMs : Math.max(0, loudMs - frameMs);
+          keepPre(f, 1.2);
+          if (live.current.onBargeIn && loudMs >= (live.current.headset ? 250 : 450)) {
+            loudMs = 0;
+            bargeAt = Date.now();
+            live.current.onBargeIn();
+          }
           return;
         }
+        loudMs = 0;
         const ev = vad.push(rmsOf(f), performance.now());
         speakingNow.current = vad.isSpeaking;
         if (ev?.type === "start") {
@@ -159,9 +183,7 @@ export function useCloudListener(opts: {
           if (!ev.noise && ev.spokeMs >= 250) send(chunks, rate);
           return;
         }
-        pre.push(f);
-        preLen += f.length;
-        while (preLen > rate * 0.4 && pre.length > 1) preLen -= pre.shift()!.length;
+        keepPre(f, Date.now() - bargeAt < 2500 ? 1.2 : 0.4); // right after a barge-in, keep the words said over nex
       };
       const sink = ctx.createGain();
       sink.gain.value = 0; // keeps the graph running without playing the mic back

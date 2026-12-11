@@ -420,6 +420,9 @@ export function useListener(opts: {
     onUnavailable: () => setHearingMode("browser"),
     recordOnly: mode === "auto",
     micId: mic.chosen,
+    headset: mic.headsetInUse,
+    // Barge-in (OpenAI hearing): the cook talks over nex → nex stops and listens.
+    onBargeIn: mode === "openai" ? () => stopSpeaking() : undefined,
   });
   const browser = useBrowserListener({
     ...opts,
@@ -466,4 +469,34 @@ export function chime() {
   } catch {
     /* no audio */
   }
+}
+
+/* ---------- "nex is thinking" — a soft sound, so a cook who isn't looking knows they were heard ---------- */
+let thinkTimer: ReturnType<typeof setTimeout> | null = null;
+/** Starts the thinking cue: after 0.4 s (quick answers stay silent) a soft rising two-note sound. */
+export function thinkingCue(on: boolean, enabled = true) {
+  if (thinkTimer) clearTimeout(thinkTimer);
+  thinkTimer = null;
+  if (!on || !enabled || typeof window === "undefined") return;
+  thinkTimer = setTimeout(() => {
+    try {
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new Ctx();
+      [0, 0.16].forEach((t, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.value = [523, 659][i];
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.22);
+        o.connect(g).connect(ctx.destination);
+        o.start(ctx.currentTime + t);
+        o.stop(ctx.currentTime + t + 0.25);
+      });
+      setTimeout(() => ctx.close(), 800);
+    } catch {
+      /* no audio */
+    }
+  }, 400);
 }

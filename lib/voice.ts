@@ -179,7 +179,7 @@ function parseAction(s: string): VoiceCommand | null {
   m =
     s.match(/^(?:i (?:do not|don'?t) have|(?:i )?don'?t have|i have no|no|we'?re out of|i'?m out of|out of|i ran out of|ran out of)\s+(?:any\s+)?(?:the\s+)?(.+?)(?:\s+(?:at home|today|right now))?$/) ??
     s.match(/^(?:the\s+)?(.+?)\s+(?:nahi hai|nahin hai|nahi he|nahi|nahin|नहीं है|नही है|नहीं|is missing|missing|khatam ho gaya|khatam ho gayi|khatam hai|is finished|is over)$/);
-  if (m && !NOT_A_THING.has(m[1])) return { type: "missing", query: m[1], said: s };
+  if (m && !NOT_A_THING.has(m[1])) return { type: "missing", query: m[1].replace(/\s+(bhi|also|too|bilkul|toh|to)$/i, ""), said: s }; // "hing bhi nahi hai" → hing
   m = s.match(/^(?:got|i'?ve got|i have|have|tick|check|added|taken|le liya|liya|mil gaya|(?:i'?ve |i )?(?:put out|took out|taken out|laid out|kept|set out|got out))\s+(?:the\s+)?(.+)$/) ?? s.match(/^(?:the\s+)?(.+?)\s+(?:are\s+|is\s+)?(?:done|ready|ticked|ho gaya|ho gayi|mil gaya|le liya)$/);
   if (m && !NOT_A_THING.has(m[1]) && !/^(next|agla|timer|step \d+)$/.test(m[1])) return { type: "check", ...splitItems(m[1]) };
   return null;

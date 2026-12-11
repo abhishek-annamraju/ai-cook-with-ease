@@ -18,12 +18,13 @@ interface MicState {
   chosen: string | null; // deviceId
   pinned: boolean; // the cook chose it themselves: no automatic switching
   notDefault: boolean; // chosen mic isn't the system default (the browser recognizer can't use it)
+  headsetInUse: boolean; // listening through headphones (nex can't hear itself: interrupting is easy)
   note: string | null; // "Listening with your AirPods" (shown once after an automatic switch)
 }
 
 const HEADSET = /headset|headphone|airpods|buds|bluetooth|hands-?free|earphone|earbud|jabra|bose|sony wh|sony wf|beats|boat|oneplus buds|galaxy buds|pixel buds/i;
 const KEY = "gk-mic";
-let state: MicState = { mics: [], chosen: null, pinned: false, notDefault: false, note: null };
+let state: MicState = { mics: [], chosen: null, pinned: false, notDefault: false, headsetInUse: false, note: null };
 const subs = new Set<() => void>();
 const set = (p: Partial<MicState>) => {
   state = { ...state, ...p };
@@ -84,7 +85,8 @@ export async function refreshMics(askPermission = false) {
   }
   const chosenMic = mics.find((m) => m.id === chosen);
   const notDefault = Boolean(chosenMic && def && def.groupId !== chosenMic.groupId);
-  set({ mics, chosen, notDefault, note: note ?? state.note });
+  const headsetInUse = chosenMic ? chosenMic.headset : HEADSET.test(def?.label ?? "");
+  set({ mics, chosen, notDefault, headsetInUse, note: note ?? state.note });
   save();
 }
 
